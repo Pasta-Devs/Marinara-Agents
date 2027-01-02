@@ -5,8 +5,11 @@ import {
   holdNewSlpFeedPosts,
   mergeSlpFeedFirstPage,
   newestSlpFeedTime,
+  noteSlpFeedWalk,
   refreshSlpFeedLoadedPosts,
   seenSlpFeedState,
+  slpFeedWalkWantsMore,
+  startSlpFeedWalk,
 } from "../packages/slurp2/src/engine/packages/client/src/slp/features/feed/slp-feed-refresh";
 
 // Shell polish after a real-phone test (see-through nav, content behind the nav, list ends clear
@@ -235,6 +238,186 @@ assert.deepEqual(
   "a post from inside page one below the reader's newest joins at its sort position",
 );
 
+// Fresh shell metadata wins, fresh copies update loaded posts, and a new Creator does not rewind
+// the reader's cursor.
+const metaCurrent = {
+  creators: [
+    {
+      profile: { id: "a", handle: "old" },
+      subscribed: false,
+      followed: true,
+      posts: [{ id: "a1", createdAt: at(10) }],
+    },
+  ],
+  viewer: { id: "v", name: "old" },
+  nextCursor: "cursor-2",
+};
+const metaFresh = {
+  creators: [
+    {
+      profile: { id: "a", handle: "new" },
+      subscribed: true,
+      followed: false,
+      posts: [{ id: "a1", createdAt: at(10), likes: 3 }],
+    },
+    {
+      profile: { id: "c", handle: "new-creator" },
+      subscribed: false,
+      followed: false,
+      posts: [{ id: "c1", createdAt: at(5) }],
+    },
+  ],
+  viewer: { id: "v", name: "new" },
+  nextCursor: "cursor-1",
+};
+const metaMerged = refreshSlpFeedLoadedPosts(metaCurrent, metaFresh);
+assert.equal(metaMerged.creators[0]!.profile.handle, "new", "fresh Creator metadata wins");
+assert.equal(metaMerged.creators[0]!.subscribed, true);
+assert.equal(metaMerged.creators[0]!.followed, false);
+assert.equal(metaMerged.viewer.name, "new", "fresh viewer metadata wins");
+assert.deepEqual(
+  metaMerged.creators[0]!.posts,
+  [{ id: "a1", createdAt: at(10), likes: 3 }],
+  "fresh copies update loaded posts",
+);
+assert.deepEqual(
+  metaMerged.creators[1]!.posts.map((post) => post.id),
+  ["c1"],
+  "a new Creator keeps its posts",
+);
+assert.equal(metaMerged.nextCursor, "cursor-2", "a new Creator does not rewind the reader's cursor");
+
+// An empty fresh page clears stale posts and takes fresh metadata.
+const stale = scope({ a: [["a1", 10]] }, "cursor-2");
+const emptyFresh = { ...scope({ a: [] }, null), viewer: { id: "v", name: "fresh" } };
+const cleared = refreshSlpFeedLoadedPosts(stale, emptyFresh);
+assert.equal(cleared, emptyFresh, "an empty fresh page clears the loaded backlog");
+assert.deepEqual(cleared.creators[0]!.posts, []);
+
+// A Creator gone from the fresh shell is dropped from the feed.
+const droppedCreator = refreshSlpFeedLoadedPosts(
+  scope({ a: [["a1", 10]], b: [["b1", 20]] }, "cursor-2"),
+  scope({ a: [["a1", 10]] }, "cursor-1"),
+);
+assert.deepEqual(
+  droppedCreator.creators.map((creator) => creator.profile.id),
+  ["a"],
+);
+
+// Cursor edges: no loaded pages takes the fresh cursor; a fully loaded feed stays fully loaded.
+assert.equal(
+  refreshSlpFeedLoadedPosts(scope({ a: [] }, null), scope({ a: [["a0", 1]] }, "cursor-1")).nextCursor,
+  "cursor-1",
+  "a scope with no loaded pages takes the fresh cursor",
+);
+assert.equal(
+  refreshSlpFeedLoadedPosts(
+    scope({ a: [["a1", 10]] }, null),
+    scope(
+      {
+        a: [
+          ["a0", 1],
+          ["a1", 10],
+        ],
+      },
+      "cursor-1",
+    ),
+  ).nextCursor,
+  null,
+  "a fully loaded feed stays fully loaded when a new post arrives",
+);
+
+// The deep reload stops after the pages the reader loaded instead of walking all history.
+const pageItems = (entries: [string, number][]) =>
+  entries.map(([id, minutes]) => ({ post: { id, createdAt: at(minutes) } }));
+const serverPage = (page: number) =>
+  pageItems(
+    Array.from({ length: 3 }, (_, index) => {
+      const postNumber = page * 3 + index + 1;
+      return [`p${postNumber}`, postNumber * 10] as [string, number];
+    }),
+  );
+const sixLoaded = scope(
+  {
+    a: [
+      ["p1", 10],
+      ["p2", 20],
+      ["p3", 30],
+      ["p4", 40],
+      ["p5", 50],
+      ["p6", 60],
+    ],
+  },
+  "cursor-3",
+);
+const pagesWalk = startSlpFeedWalk(sixLoaded);
+let fetchedPages = 1;
+noteSlpFeedWalk(pagesWalk, serverPage(0));
+let nextCursor: string | null = "cursor-1";
+while (slpFeedWalkWantsMore(pagesWalk, nextCursor, true)) {
+  fetchedPages += 1;
+  noteSlpFeedWalk(pagesWalk, serverPage(fetchedPages - 1));
+  nextCursor = fetchedPages < 5 ? `cursor-${fetchedPages}` : null;
+}
+assert.equal(fetchedPages, 2, "a deep reload fetches only the pages the reader had loaded");
+
+// A deleted cached post does not keep the deep reload walking past the reader's oldest post.
+const deleteWalk = startSlpFeedWalk(
+  scope(
+    {
+      a: [
+        ["p1", 10],
+        ["p-gone", 20],
+        ["p3", 30],
+      ],
+    },
+    "cursor-2",
+  ),
+);
+noteSlpFeedWalk(
+  deleteWalk,
+  pageItems([
+    ["p1", 10],
+    ["p2", 25],
+    ["p3", 30],
+  ]),
+);
+assert.equal(slpFeedWalkWantsMore(deleteWalk, "cursor-1", true), true, "a deleted cached post keeps the walk going");
+noteSlpFeedWalk(deleteWalk, pageItems([["p4", 40]]));
+assert.equal(
+  slpFeedWalkWantsMore(deleteWalk, "cursor-2", true),
+  false,
+  "the walk stops once it passes the reader's oldest cached post",
+);
+const pollWalk = startSlpFeedWalk(
+  scope(
+    {
+      a: [
+        ["p1", 10],
+        ["p2", 20],
+        ["p3", 30],
+        ["p4", 40],
+      ],
+    },
+    "cursor-2",
+  ),
+);
+noteSlpFeedWalk(
+  pollWalk,
+  pageItems([
+    ["p0", 5],
+    ["p1", 10],
+    ["p2", 20],
+  ]),
+);
+assert.equal(
+  slpFeedWalkWantsMore(pollWalk, "cursor-1", false),
+  true,
+  "a poll fetches until it covers the loaded count",
+);
+noteSlpFeedWalk(pollWalk, pageItems([["p3", 30]]));
+assert.equal(slpFeedWalkWantsMore(pollWalk, "cursor-2", false), false);
+
 // A post being commented on, and the posts already in front of it, stay put when new posts arrive.
 const pinned = holdNewSlpFeedPosts(
   [
@@ -268,24 +451,55 @@ assert.deepEqual(
   ["fresh"],
   "posting a comment on a held post keeps the posts around it in place",
 );
+const emptySeen = { key: "p:all", ids: new Set<string>() };
 const seenState = seenSlpFeedState(
-  { key: "p:all", ids: new Set<string>() },
+  emptySeen,
   "p:all",
   feed.map((item) => ({ post: item })),
   2,
 );
 assert.deepEqual([...seenState.ids], ["new", "seen1"], "the drawn posts are remembered for their mark");
-assert.deepEqual(
+assert.deepEqual([...emptySeen.ids], [], "a discarded render does not leak ids into the seen state");
+assert.equal(
+  seenSlpFeedState(
+    seenState,
+    "p:all",
+    feed.map((item) => ({ post: item })),
+    2,
+  ),
+  seenState,
+  "with nothing new drawn the state is kept",
+);
+const switchedSeen = seenSlpFeedState(
+  seenState,
+  "p:following",
+  feed.map((item) => ({ post: item })),
+  1,
+);
+assert.deepEqual([...switchedSeen.ids], ["new"], "switching persona or tab starts a fresh set");
+assert.deepEqual([...seenState.ids], ["new", "seen1"], "the old mark is untouched");
+const ownSeen = seenSlpFeedState(
+  { key: "p:all", ids: new Set<string>() },
+  "p:all",
   [
-    ...seenSlpFeedState(
-      seenState,
-      "p:following",
-      feed.map((item) => ({ post: item })),
-      1,
-    ).ids,
+    { post: { id: "own" }, own: true },
+    { post: { id: "other" }, own: false },
   ],
-  ["new"],
-  "switching persona or tab starts a fresh set",
+  2,
+  ({ own }) => own,
+);
+assert.deepEqual([...ownSeen.ids], ["other"], "the reader's own posts are not remembered as pinned");
+const ownSplit = holdNewSlpFeedPosts(
+  [{ post: { id: "own", createdAt: at(1) } }, { post: { id: "fresh-by-other", createdAt: at(5) } }],
+  new Date(at(10)).getTime(),
+  ({ post }) => post.id === "own",
+  null,
+  ownSeen.ids,
+);
+assert.deepEqual(
+  ownSplit.held.map((item) => item.post.id),
+  ["fresh-by-other"],
+  "an own post does not pin newer posts below it",
 );
 
 // No refresh action; new posts are checked every 30 s (not in the background) and use the pill.
@@ -300,7 +514,12 @@ assert.match(
 assert.match(hub, /const newestFeedAt = newestSlpFeedTime\(fullFeed\);/u);
 // A page-one poll merges into the loaded feed; a deep reload fetches every loaded page.
 assert.match(viewerHooks, /return deep \? fresh : refreshSlpFeedLoadedPosts\(cached/u);
-assert.match(viewerHooks, /let next = page\.nextCursor; next && \(deep \|\| page\.items\.length < loaded\);/u);
+assert.match(viewerHooks, /for \(let next = page\.nextCursor; slpFeedWalkWantsMore\(walk, next, deep\);\)/u);
+assert.match(viewerHooks, /noteSlpFeedWalk\(walk, page\.items\);/u);
+assert.match(
+  hub,
+  /if \(searchTerm\) return;\s*setSeen\(\(current\) => seenSlpFeedState\(current, feedMarkKey, feed, visibleFeedCount, isOwnSlpPost\)\);/u,
+);
 assert.match(
   hub,
   /holdNewSlpFeedPosts\(\s*fullFeed,\s*!searchTerm && feedMark\?\.key === feedMarkKey \? feedMark\.at : null,/u,

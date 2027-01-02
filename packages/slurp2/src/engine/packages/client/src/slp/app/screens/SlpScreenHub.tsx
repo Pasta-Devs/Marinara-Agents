@@ -6,7 +6,7 @@ import { isSlurpStory, SLP_CREATOR_FEED_WINDOW_SIZE, type SlurpViewerCreator } f
 import { SlurpMomentsShelf, SlurpMomentViewer } from "./SlpScreenMoments";
 import { slpShowPostInPlace } from "../../modules/post/SlpPostPurposeNote";
 import { ArrowUp, LayoutGrid, List, Search, UserRound } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useSlpDrawnCount } from "../../base/ui/slp-drawn-count";
 import { useSlpStoryRings } from "../../modules/story/SlpStoryRing";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -53,6 +53,8 @@ import { SlurpInlineSuggestedCreators } from "./SlpScreenSuggestedCreators";
 import { SlpHubDiscover } from "./SlpHubDiscover";
 import { useSlurpSettings, useTurnOnSlurpAutoPosting } from "../../features/settings/slp-settings-hooks";
 import { SlpHubTopCards } from "./SlpHubTopCards";
+
+const isOwnSlpPost = <T,>(item: { creator: T }) => (item.creator as { ownedByViewer?: boolean }).ownedByViewer === true;
 
 export function ViewerHub({
   personas,
@@ -171,8 +173,7 @@ export function ViewerHub({
     if (feedIsOnScreen) onFeedShown();
   }, [feedIsOnScreen, onFeedShown]);
   const searchTerm = useDeferredValue(search).trim().toLowerCase(); // filtering no longer blocks typing
-  // Search and Following come from the server, page by page; the loaded feed alone missed
-  // older posts. The derived view below still gives Stories, Creators and the "all" feed.
+  // Search and Following come from the server, page by page; the loaded feed alone missed older posts.
   const sliceActive = Boolean(searchTerm) || tab === "following";
   const slice = useSlurpViewerFeedSlice(scope?.viewer.entityId ?? null, searchTerm ? "all" : tab, search);
   const sliceItems = useMemo(() => {
@@ -228,8 +229,7 @@ export function ViewerHub({
       }
     : onLoadMore;
   const serverTotal = sliceActive ? slice.data?.pages[0]?.total : (scope as { total?: number } | undefined)?.total;
-  // The feed updates itself; posts that arrive while the reader is here wait behind the "New posts"
-  // pill (the mark is per persona and tab), so the list never jumps under their thumb.
+  // The feed updates itself; new posts wait behind the "New posts" pill per persona and tab.
   const feedMarkKey = `${scope?.viewer.id ?? ""}\u0000${tab}`;
   const [feedMark, setFeedMark] = useState<{ key: string; at: number } | null>(null);
   const newestFeedAt = newestSlpFeedTime(fullFeed);
@@ -238,15 +238,18 @@ export function ViewerHub({
   }, [feedMark?.key, feedMarkKey, newestFeedAt]);
   // A post being commented on, and the posts drawn in front of it, stay put; fresh posts wait for the pill.
   const keptPostId = postCardCtx.replyPostId === postCardCtx.replyKey ? postCardCtx.replyPostId : null;
-  const seen = useRef({ key: feedMarkKey, ids: new Set<string>() });
+  const [seen, setSeen] = useState({ key: feedMarkKey, ids: new Set<string>() });
   const { shown: feed, held: heldPosts } = holdNewSlpFeedPosts(
     fullFeed,
     !searchTerm && feedMark?.key === feedMarkKey ? feedMark.at : null,
-    ({ creator }) => (creator as { ownedByViewer?: boolean }).ownedByViewer === true,
+    isOwnSlpPost,
     keptPostId,
-    seen.current.ids,
+    seen.key === feedMarkKey ? seen.ids : undefined,
   );
-  seen.current = seenSlpFeedState(seen.current, feedMarkKey, feed, visibleFeedCount);
+  useEffect(() => {
+    if (searchTerm) return;
+    setSeen((current) => seenSlpFeedState(current, feedMarkKey, feed, visibleFeedCount, isOwnSlpPost));
+  }, [searchTerm, feedMarkKey, feed, visibleFeedCount]);
   const drawnFeedCount = useSlpDrawnCount(Math.min(feed.length, visibleFeedCount), `${feedMarkKey}:${searchTerm}`);
   // Up to three faces of who posted, newest first, one per Creator.
   const heldPosters = [
@@ -274,8 +277,7 @@ export function ViewerHub({
     toast.error(errorMessage(error, localizeUi("ui.slurp.empty.autoPostingError"))),
   );
   const autoPostingOff = slurpSettings?.autoPostingScheduleEnabled === false;
-  // "Create a persona" is a claim about the user's data, so it waits for the personas query to
-  // actually succeed instead of speaking for a cold or failed load.
+  // "Create a persona" waits for the personas query to succeed instead of speaking for a cold load.
   if (personas.length === 0) {
     if (personasError) {
       return (

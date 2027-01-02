@@ -40,47 +40,106 @@ export function mergeSlpFeedFirstPage<Scope extends FeedScope>(current: Scope | 
 
 /**
  * The loaded feed (page one plus every "Load more" page) for a cached scope whose page one the
- * server just re-sent. Unlike `mergeSlpFeedFirstPage`, this only ever adds to what the reader has:
- * every cached post stays in its place, pages that fell out of page one stay, the reader's cursor
- * stays, and posts the server has not sent yet go in at their own sort position. A background poll
- * or an unseen-count bump therefore never shortens the backlog the reader loaded.
+ * server just re-sent. Fresh shell metadata (profile, subscription, follow state, viewer) wins, and
+ * fresh copies of loaded posts replace their cached copies. Every cached post stays in its place,
+ * pages that fell out of page one stay, the reader's cursor stays, and posts the server has not sent
+ * yet go in at their own sort position. A background poll or an unseen-count bump therefore never
+ * shortens the backlog the reader loaded. An empty fresh page clears the loaded backlog.
  */
 export function refreshSlpFeedLoadedPosts<Scope extends FeedScope>(current: Scope | undefined, fresh: Scope): Scope {
   if (!current) return fresh;
-  const freshTimes = fresh.creators.flatMap((creator) => creator.posts.map((post) => time(post.createdAt)));
-  // No fresh posts to compare against: nothing to merge, so keep what the reader has.
-  if (freshTimes.length === 0) return current;
-  const oldestFresh = Math.min(...freshTimes);
+  const freshPosts = fresh.creators.flatMap((creator) => creator.posts);
+  // The server has nothing left for this scope: use its fresh shell instead of keeping stale posts.
+  if (freshPosts.length === 0) return fresh;
+  const oldestFresh = Math.min(...freshPosts.map((post) => time(post.createdAt)));
   const currentTimes = current.creators.flatMap((creator) => creator.posts.map((post) => time(post.createdAt)));
   const currentNewest = currentTimes.length ? Math.max(...currentTimes) : null;
-  const freshByCreator = new Map(fresh.creators.map((creator) => [creator.profile.id, creator.posts]));
-  const creators = current.creators.map((creator) => {
-    const freshPosts = freshByCreator.get(creator.profile.id) ?? [];
-    const known = new Set(creator.posts.map((post) => post.id));
+  const currentByCreator = new Map(current.creators.map((creator) => [creator.profile.id, creator]));
+  const creators = fresh.creators.map((creator) => {
+    const cachedCreator = currentByCreator.get(creator.profile.id);
+    // A Creator the reader's cache did not have keeps the posts the fresh page came with.
+    if (!cachedCreator) return creator;
+    const freshById = new Map(creator.posts.map((post) => [post.id, post]));
+    const cachedPosts = cachedCreator.posts.map((post) => freshById.get(post.id) ?? post);
+    const known = new Set(cachedCreator.posts.map((post) => post.id));
     // A missing post fills in only inside the range the reader loaded: at or below their newest
     // post and not older than the whole fresh page. A post above their newest came from a page
     // one that slipped past them (it waits for the pill) and one below it for Load more.
-    const incoming = freshPosts.filter((post) => {
+    const incoming = creator.posts.filter((post) => {
       if (known.has(post.id)) return false;
       const at = time(post.createdAt);
       if (currentNewest === null) return true;
       return at <= currentNewest && at >= oldestFresh;
     });
-    if (incoming.length === 0) return creator;
-    const all = [...creator.posts, ...incoming].sort(
+    const all = [...cachedPosts, ...incoming].sort(
       (left, right) => time(right.createdAt) - time(left.createdAt) || right.id.localeCompare(left.id),
     );
     return { ...creator, posts: all };
   });
-  // Creators the fresh shell gained (a new Creator) keep whatever posts came with them.
-  const freshOnly = fresh.creators.filter(
-    (creator) => !current.creators.some((known) => known.profile.id === creator.profile.id),
-  );
-  const nextCursor =
-    current.creators.length > 0 && freshOnly.length === 0
-      ? (current.nextCursor ?? null)
-      : (fresh.nextCursor ?? current.nextCursor ?? null);
-  return { ...fresh, creators: [...creators, ...freshOnly], nextCursor } as Scope;
+  // Keep the reader's cursor whenever they had loaded anything, so a new Creator or a fresh page
+  // cannot rewind Load more to page one. A scope with no loaded pages takes the fresh page's cursor.
+  const hadLoaded = currentTimes.length > 0 || Boolean(current.nextCursor);
+  const nextCursor = hadLoaded ? (current.nextCursor ?? null) : (fresh.nextCursor ?? null);
+  return { ...fresh, creators, nextCursor } as Scope;
+}
+
+/** Progress of one page walk: the cached posts to recover and what the walk has seen so far. */
+export type SlpFeedWalk = {
+  cachedIds: ReadonlySet<string>;
+  cachedCount: number;
+  oldestCachedAt: number | null;
+  seenIds: Set<string>;
+  itemCount: number;
+  oldestFetchedAt: number | null;
+};
+
+export function startSlpFeedWalk(cached: FeedScope | undefined): SlpFeedWalk {
+  const posts = cached?.creators.flatMap((creator) => creator.posts) ?? [];
+  const times = posts.map((post) => time(post.createdAt));
+  return {
+    cachedIds: new Set(posts.map((post) => post.id)),
+    cachedCount: posts.length,
+    oldestCachedAt: times.length ? Math.min(...times) : null,
+    seenIds: new Set<string>(),
+    itemCount: 0,
+    oldestFetchedAt: null,
+  };
+}
+
+export function noteSlpFeedWalk<Item extends { post: { id: string; createdAt: string } }>(
+  walk: SlpFeedWalk,
+  items: readonly Item[],
+): void {
+  walk.itemCount += items.length;
+  for (const item of items) {
+    walk.seenIds.add(item.post.id);
+    const at = time(item.post.createdAt);
+    if (walk.oldestFetchedAt === null || at < walk.oldestFetchedAt) walk.oldestFetchedAt = at;
+  }
+}
+
+/**
+ * Whether the viewer feed walk should fetch the next page. A poll walks until it has at least as
+ * many items as the reader had loaded. A deep reload stops as soon as every cached post is back, or
+ * once the walk has passed the reader's oldest cached post (so a post deleted elsewhere does not
+ * walk to the end of the server's history).
+ */
+export function slpFeedWalkWantsMore(walk: SlpFeedWalk, next: unknown, deep: boolean): boolean {
+  if (!next) return false;
+  if (!deep) return walk.itemCount < walk.cachedCount;
+  if (walk.cachedIds.size === 0) return false;
+  let missing = false;
+  for (const id of walk.cachedIds) {
+    if (!walk.seenIds.has(id)) {
+      missing = true;
+      break;
+    }
+  }
+  if (!missing) return false;
+  if (walk.oldestFetchedAt !== null && walk.oldestCachedAt !== null && walk.oldestFetchedAt < walk.oldestCachedAt) {
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -114,16 +173,26 @@ export function holdNewSlpFeedPosts<Item extends { post: { createdAt: string; id
   return { shown, held };
 }
 
-/** Remembers the posts drawn so far for one mark, starting fresh when the mark (persona or tab) changes. */
-export function seenSlpFeedState(
+/**
+ * Remembers the posts drawn so far for one mark, starting fresh when the mark (persona or tab)
+ * changes. Returns a new Set instead of mutating `state` so a discarded render cannot leak ids, and
+ * returns the same state when nothing new was drawn. The reader's own posts are not recorded.
+ */
+export function seenSlpFeedState<Item extends { post: { id: string } }>(
   state: { key: string; ids: Set<string> },
   key: string,
-  shown: readonly { post: { id: string } }[],
+  shown: readonly Item[],
   drawn: number,
+  isOwn?: (item: Item) => boolean,
 ): { key: string; ids: Set<string> } {
-  const next = state.key === key ? state : { key, ids: new Set<string>() };
-  for (const item of shown.slice(0, drawn)) next.ids.add(item.post.id);
-  return next;
+  const base = state.key === key ? state : { key, ids: new Set<string>() };
+  let ids: Set<string> | null = null;
+  for (const item of shown.slice(0, drawn)) {
+    if (isOwn?.(item) || base.ids.has(item.post.id) || ids?.has(item.post.id)) continue;
+    ids ??= new Set(base.ids);
+    ids.add(item.post.id);
+  }
+  return ids ? { key, ids } : base;
 }
 
 /** The mark for a feed: its newest post's time, or null while it is empty. */

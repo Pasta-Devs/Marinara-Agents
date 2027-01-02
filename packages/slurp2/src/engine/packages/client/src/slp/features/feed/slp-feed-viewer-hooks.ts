@@ -16,7 +16,12 @@ import type { SlurpPageCursor } from "../../base/state/slp-page-cursor.js";
 import { cursorQuery } from "../../base/state/slp-page-cursor.js";
 import { slpKeys } from "../../base/state/slp-query-keys.js";
 import type { SlurpViewerScope } from "../../base/state/slp-state-types.js";
-import { refreshSlpFeedLoadedPosts } from "./slp-feed-refresh.js";
+import {
+  noteSlpFeedWalk,
+  refreshSlpFeedLoadedPosts,
+  slpFeedWalkWantsMore,
+  startSlpFeedWalk,
+} from "./slp-feed-refresh.js";
 import { markSlpProfilePostsStale } from "./slp-feed-post-hooks.js";
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 
@@ -71,24 +76,25 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
       const cached = qc.getQueryData<SlurpViewerScope & { nextCursor?: SlurpPageCursor | null }>(
         slpKeys.viewer(personaId ?? "none"),
       );
-      // A quiet Creator posts nothing new, so a deep reload walks every page while one post is
-      // still missing; `loaded` stops it. Without a cached backlog it is a plain first page.
       const deep = slpFeedDeepReload.delete(personaId!) && Boolean(cached);
-      const loaded = deep && cached ? cached.creators.reduce((sum, creator) => sum + creator.posts.length, 0) : 0;
+      const walk = startSlpFeedWalk(cached);
       const page = await api.get<FeedResponse>(
         `/slurp2/slurp/viewer/feed?personaId=${encodedPersonaId}&tab=all&limit=20`,
         { signal },
       );
-      // A deep reload walks every page the reader had loaded, so every post comes back fresh, and
-      // keeps the older pages when a new post pushed them off page one.
-      for (let next = page.nextCursor; next && (deep || page.items.length < loaded);) {
+      noteSlpFeedWalk(walk, page.items);
+      // A deep reload walks the pages the reader had loaded and stops once their cached posts are
+      // back (or the walk passed their oldest post), so every loaded post comes back fresh without
+      // walking the rest of the server's history.
+      for (let next = page.nextCursor; slpFeedWalkWantsMore(walk, next, deep);) {
         const more = await api.get<FeedResponse>(
           `/slurp2/slurp/viewer/feed?personaId=${encodedPersonaId}&tab=all&limit=20${cursorQuery(next)}`,
           { signal },
         );
-        page.items.push(...more.items.filter((item) => !page.items.some((known) => known.post.id === item.post.id)));
+        const added = more.items.filter((item) => !page.items.some((known) => known.post.id === item.post.id));
+        page.items.push(...added);
+        noteSlpFeedWalk(walk, added);
         next = page.nextCursor = more.nextCursor;
-        if (!deep && page.items.length >= loaded) break;
       }
       const postsByCreator = new Map<string, SlurpViewerScope["creators"][number]["posts"]>();
       for (const item of page.items) {
