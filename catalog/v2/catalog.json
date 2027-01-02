@@ -5334,13 +5334,13 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "7872dd4df674ed14ef1b3ff003ee441bc27369c3bb7b69c3efc1a95ccd7f1e65",
-            "bytes": 152396
+            "sha256": "ef901017801521ffc1f3465f66f54e41755687da166d34c6129b2df141ee9fba",
+            "bytes": 152415
           },
           {
             "path": "phone-server.js",
-            "sha256": "eb58a3e8eade46a873142ac207083d8a27b64fd1b68e34748f523e9bdcbaaeee",
-            "bytes": 611142
+            "sha256": "384c0c934e00095726dea5264cb94759d7e2c632a53fabe054d4b8688f7532ef",
+            "bytes": 611161
           },
           {
             "path": "client.js",
@@ -5364,8 +5364,8 @@
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/hierarchical-maps.png",
       "artifact": {
         "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.10.0.zip",
-        "sha256": "e72a988e4d86b2ce148962021aa26639137bb4607efeb5027fe022a2505fb754",
-        "bytes": 1242912
+        "sha256": "58581a41ef362e005063353ef81b9ed05e9c26ec5451a502c2b21ca231b7185c",
+        "bytes": 1242950
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/agents/hierarchical-maps.md"
     },

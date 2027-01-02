@@ -46,6 +46,15 @@ async function main() {
     ),
     false,
   );
+  // A numbered remark in a sentence is no list, before or after the answer.
+  for (const whole of [
+    'Here are the places [1, and the map: {"places":[]}',
+    '{"places":[]}\nNote [2, see above',
+    '{"places":[]}\n  As asked [null, nothing else',
+  ])
+    assert.equal(isCutOffJsonAnswer(whole, "stop"), false, whole);
+  for (const fenced of ['```json\n[0, {"place":"place_1"}', '{"places":[]}\n  [1, 2,'])
+    assert.equal(isCutOffJsonAnswer(fenced, "stop"), true, fenced);
   assert.equal(isCutOffJsonAnswer('[{"place":"place_1"}]\nDone.', "stop"), false);
   assert.equal(isCutOffJsonAnswer('```json\n{"places":[]}\n```', "stop"), false);
   const prefixedBalancedMalformed = `Model note [unfinished\n${balancedMalformed}`;
