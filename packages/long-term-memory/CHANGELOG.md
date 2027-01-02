@@ -1,5 +1,9 @@
 # Long-Term Memory changelog
 
+## 1.8.19 — 2027-01-02
+
+- Importing a long chat no longer fails with "A projected section exceeds the 20,000-character text limit." When a memory is full, only the change that does not fit waits in Review, which tells you why. The rest of that chat piece is saved. Pieces that failed this way can be imported again.
+
 ## 1.8.18 — 2027-01-01
 
 - Memories opens faster when you have many chats and source notes. Since 1.8.12 it collected every name in your source notes each time you opened the page or saved a memory, and the whole Engine waited for that.
