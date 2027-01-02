@@ -3599,7 +3599,7 @@ export function bibleGrowthMessages({
     '{"characters": [{"id": "<the id given with their bible>", "changed": true, "bible": {"<field>": "<its new value>"}}]}',
     "RULES",
     "- One entry for each character below. changed is true only when the arc left a lasting change in them; false when they came out of it the same, and then bible is left out.",
-    `- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look), their wounds (wound, traumas)${friends.length ? ", their ties to each other (web) and how a friend sees the love interests (onLis, onHer)" : " and their ties to each other (web)"} included: a wound this arc healed is rewritten as what is left of it, or taken out of a list, and a lasting new one is added.`,
+    `- bible holds only the fields that changed, each one whole, in the shape it has in their bible now. Any field may change, their appearance (look), their wounds (wound, traumas)${friends.length ? ", the love interests' ties to each other (web) and how a friend sees the love interests and her love life (onLis, onHer)" : " and their ties to each other (web)"} included: a wound this arc healed is rewritten as what is left of it, or taken out of a list, and a lasting new one is added.`,
     ...(friends.length ? [`- A friend stays a platonic friend, never a love interest. In onLis, ${FRIEND_VIEW}.`] : []),
     "- Write a change as who they are now, not as what happened to them: the story memory already holds the events.",
     "- Keep what did not change word for word.",

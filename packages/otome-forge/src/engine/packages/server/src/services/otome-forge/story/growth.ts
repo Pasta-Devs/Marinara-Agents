@@ -49,7 +49,7 @@ import {
 } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { checkBible, saveBible } from "../setup/bible.js";
-import { ageChangeProblem, friendAgeProblem, saveFriendBible, withCast } from "../setup/friend-bible.js";
+import { ageChangeProblem, saveFriendBible, withCast } from "../setup/friend-bible.js";
 import { checkPlayerBible, savePlayerBible } from "../setup/player-bible.js";
 import { BIBLE_GROWTH_TOKENS, type ArcDeps } from "./arc.js";
 
@@ -159,7 +159,7 @@ export function growthChanges(
       // As POST /runs/:run/friends/:li/bible checks an edit, with their card kept whatever the reply says of it.
       const parsed = FriendBibleSchema.safeParse({ ...(bible as Fields), arcana: current.arcana });
       if (!parsed.success) return issuesOf(parsed.error);
-      const problem = ageChangeProblem(current.age, parsed.data) || friendAgeProblem(parsed.data);
+      const problem = ageChangeProblem(current.age, parsed.data);
       if (problem) return problem;
       const checked = withCast(parsed.data, units);
       return { ...checked, onLis: { ...current.onLis, ...checked.onLis } };

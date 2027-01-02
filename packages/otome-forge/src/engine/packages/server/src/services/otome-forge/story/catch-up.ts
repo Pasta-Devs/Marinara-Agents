@@ -239,6 +239,7 @@ async function readFamily(deps: CatchUpDeps, runId: string, run: RunDocuments, o
   const nameOf = (li: LiId) => units.find((unit) => unit.id === li)?.name ?? "";
   const weddings = validItems(WeddingSchema, value.weddings).filter((row) => nameOf(row.li));
   const children = validItems(ChildSchema, value.children).filter((row) => nameOf(row.li));
+  let wrote = false;
   await deps.store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
     // Dated by the chapter it happened in; with none named it is kept without a date, never under a wrong one.
     const at = ({ chapter }: Happened) =>
@@ -248,7 +249,9 @@ async function readFamily(deps: CatchUpDeps, runId: string, run: RunDocuments, o
     for (const row of weddings) next = keepFirst(next, who(row.li), "wedding", row.line, at(row));
     for (const row of children) next = keepChild(next, who(row.li), row, at(row));
     // Read for good only once both were answered.
-    return value.weddings && value.children ? { ...next, familyRead: true as const } : next;
+    if (value.weddings && value.children) next = { ...next, familyRead: true };
+    wrote = next !== state;
+    return next;
   });
-  return true;
+  return wrote;
 }

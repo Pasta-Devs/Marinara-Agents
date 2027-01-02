@@ -1349,7 +1349,7 @@ test("#3229: the growth call asks about her friends, and without any it reads as
   assert.ok(asked.includes("For every love interest, for every friend and for the protagonist, decide whether"));
   assert.ok(
     asked.includes(
-      "their wounds (wound, traumas), their ties to each other (web) and how a friend sees the love interests (onLis, onHer) included: ",
+      "their wounds (wound, traumas), the love interests' ties to each other (web) and how a friend sees the love interests and her love life (onLis, onHer) included: ",
     ),
   );
   assert.ok(
