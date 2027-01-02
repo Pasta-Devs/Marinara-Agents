@@ -108,7 +108,8 @@ assert.deepEqual(
 assert.equal(holdNewSlpFeedPosts(feed, null).shown.length, 3, "no mark yet: everything shows");
 
 // A poll merge never drops a loaded page: the reader's backlog stays, fresh posts join at their
-// sort position, and a new post pushed onto page one does not shorten what was loaded.
+// sort position, newer posts included, and a new post pushed onto page one does not shorten what
+// was loaded. The Hub's pill holds the newer ones; a deep walk drops posts the server removed.
 const backlog = scope(
   {
     a: [
@@ -142,10 +143,10 @@ const polled = refreshSlpFeedLoadedPosts(
 assert.deepEqual(
   polled.creators.map((creator) => creator.posts.map((post) => post.id)),
   [
-    ["a1", "a2", "a-old"],
+    ["a0", "a1", "a2", "a-old"],
     ["b1", "b2", "b-old"],
   ],
-  "a page-one poll keeps the loaded backlog and merges fresh posts in order",
+  "a page-one poll keeps the loaded backlog, admits newer posts and merges fresh posts in order",
 );
 assert.equal(polled.nextCursor, "cursor-3", "the cursor after the loaded pages is kept");
 const quietCreator = scope({ c: [["c1", 400]] }, "cursor-2");
@@ -178,65 +179,125 @@ assert.deepEqual(
       "cursor-2",
     ),
   ).creators[0].posts.map((post) => post.id),
-  ["c1"],
-  "a post from elsewhere on page one, above the reader's newest, does not pop into the backlog",
+  ["c0", "c1"],
+  "a post newer than the reader's newest is admitted and waits behind the pill",
 );
-assert.deepEqual(
-  refreshSlpFeedLoadedPosts(
-    quietCreator,
-    scope(
-      {
-        c: [
-          ["c1", 400],
-          ["c-older", 900],
-        ],
-      },
-      "cursor-4",
-    ),
-  ).creators[0].posts.map((post) => post.id),
-  ["c1", "c-older"],
-  "a post from inside page one joins at its sort position",
+
+const pageItems = (entries: [string, number][]) =>
+  entries.map(([id, minutes]) => ({ post: { id, createdAt: at(minutes) } }));
+// A walk drops cached timeline posts the server no longer returns inside the range it covered,
+// and keeps the older pages it did not reach. Shelf Stories are not part of the range.
+const walkedScope = scope(
+  {
+    a: [
+      ["gone", 1],
+      ["a1", 10],
+      ["kept-old", 900],
+    ],
+  },
+  "cursor-3",
 );
-assert.deepEqual(
-  refreshSlpFeedLoadedPosts(quietCreator, scope({ c: [["c-old-fresh", 1200]] }, "cursor-9")).creators[0].posts.map(
-    (post) => post.id,
+const walkGone = startSlpFeedWalk(walkedScope);
+noteSlpFeedWalk(
+  walkGone,
+  pageItems([
+    ["a1", 10],
+    ["p15", 15],
+  ]),
+  0,
+  "cursor-1",
+);
+const walkRemoved = refreshSlpFeedLoadedPosts(
+  walkedScope,
+  scope(
+    {
+      a: [
+        ["a1", 10],
+        ["p15", 15],
+      ],
+    },
+    "cursor-1",
   ),
-  ["c1", "c-old-fresh"],
-  "a post older than the reader's backlog still joins when the fresh page reaches back past it",
+  walkGone,
 );
 assert.deepEqual(
-  refreshSlpFeedLoadedPosts(
-    quietCreator,
-    scope(
-      {
-        c: [
-          ["c0", 5],
-          ["c1", 400],
-        ],
-      },
-      "cursor-2",
-    ),
-  ).creators[0].posts.map((post) => post.id),
-  ["c1"],
-  "a post above the reader's newest fits only inside the fresh page and waits for the pill otherwise",
+  walkRemoved.creators[0]!.posts.map((post) => post.id),
+  ["a1", "p15", "kept-old"],
+  "a walk drops a post the server removed inside the fetched range and keeps the unfetched backlog",
 );
+assert.equal(walkRemoved.nextCursor, "cursor-3", "the walk keeps the reader's cursor");
+const walkEnd = startSlpFeedWalk(
+  scope(
+    {
+      a: [
+        ["gone", 1],
+        ["a1", 10],
+      ],
+    },
+    null,
+  ),
+);
+noteSlpFeedWalk(walkEnd, pageItems([["a1", 10]]), 0, null);
 assert.deepEqual(
   refreshSlpFeedLoadedPosts(
-    scope({ a: [["a1", 10]] }, "cursor-2"),
     scope(
       {
         a: [
-          ["a0", 1],
+          ["gone", 1],
           ["a1", 10],
-          ["a2", 20],
         ],
       },
-      "cursor-3",
+      null,
     ),
-  ).creators[0].posts.map((post) => post.id),
-  ["a1", "a2"],
-  "a post from inside page one below the reader's newest joins at its sort position",
+    scope({ a: [["a1", 10]] }, null),
+    walkEnd,
+  ).creators[0]!.posts.map((post) => post.id),
+  ["a1"],
+  "a walk that reaches the end removes every missing cached post",
 );
+const storyCached = {
+  creators: [
+    {
+      profile: { id: "a" },
+      posts: [
+        { id: "s1", createdAt: at(50) },
+        { id: "old", createdAt: at(900), story: true },
+      ],
+    },
+  ],
+  nextCursor: "cursor-2",
+};
+const storyWalk = startSlpFeedWalk(storyCached);
+assert.equal(storyWalk.cachedIds.has("old"), false, "a shelf Story is not a walk target");
+noteSlpFeedWalk(
+  storyWalk,
+  [{ post: { id: "s1", createdAt: at(50) } }, { post: { id: "active", createdAt: at(900), story: true } }],
+  0,
+  "cursor-5",
+);
+assert.equal(storyWalk.itemCount, 1, "a shelf Story on page one is not counted");
+assert.equal(storyWalk.oldestFetchedAt, new Date(at(50)).getTime(), "a shelf Story does not extend the fetched range");
+assert.equal(
+  slpFeedWalkWantsMore(storyWalk, "cursor-5", true),
+  false,
+  "an expired shelf Story does not keep the walk paging",
+);
+const storyWalked = refreshSlpFeedLoadedPosts(storyCached, scope({ a: [["s1", 50]] }, "cursor-5"), storyWalk);
+assert.deepEqual(
+  storyWalked.creators[0]!.posts.map((post) => post.id),
+  ["s1", "old"],
+  "a shelf Story the server stopped sending is not removed as a deleted timeline post",
+);
+const metaStory = {
+  creators: [
+    {
+      profile: { id: "a" },
+      posts: [{ id: "s2", createdAt: at(40), metadata: { noodlerPostType: "story" } }],
+    },
+  ],
+  nextCursor: null,
+};
+assert.equal(startSlpFeedWalk(metaStory).cachedIds.size, 0, "story metadata marks a shelf Story too");
 
 // Fresh shell metadata wins, fresh copies update loaded posts, and a new Creator does not rewind
 // the reader's cursor.
@@ -328,8 +389,6 @@ assert.equal(
 );
 
 // The deep reload stops after the pages the reader loaded instead of walking all history.
-const pageItems = (entries: [string, number][]) =>
-  entries.map(([id, minutes]) => ({ post: { id, createdAt: at(minutes) } }));
 const serverPage = (page: number) =>
   pageItems(
     Array.from({ length: 3 }, (_, index) => {
@@ -352,11 +411,16 @@ const sixLoaded = scope(
 );
 const pagesWalk = startSlpFeedWalk(sixLoaded);
 let fetchedPages = 1;
-noteSlpFeedWalk(pagesWalk, serverPage(0));
+noteSlpFeedWalk(pagesWalk, serverPage(0), 0, "cursor-1");
 let nextCursor: string | null = "cursor-1";
 while (slpFeedWalkWantsMore(pagesWalk, nextCursor, true)) {
   fetchedPages += 1;
-  noteSlpFeedWalk(pagesWalk, serverPage(fetchedPages - 1));
+  noteSlpFeedWalk(
+    pagesWalk,
+    serverPage(fetchedPages - 1),
+    fetchedPages - 1,
+    fetchedPages < 5 ? `cursor-${fetchedPages}` : null,
+  );
   nextCursor = fetchedPages < 5 ? `cursor-${fetchedPages}` : null;
 }
 assert.equal(fetchedPages, 2, "a deep reload fetches only the pages the reader had loaded");
@@ -381,14 +445,19 @@ noteSlpFeedWalk(
     ["p2", 25],
     ["p3", 30],
   ]),
+  0,
+  "cursor-1",
 );
 assert.equal(slpFeedWalkWantsMore(deleteWalk, "cursor-1", true), true, "a deleted cached post keeps the walk going");
-noteSlpFeedWalk(deleteWalk, pageItems([["p4", 40]]));
+noteSlpFeedWalk(deleteWalk, pageItems([["p4", 40]]), 1, "cursor-2");
 assert.equal(
   slpFeedWalkWantsMore(deleteWalk, "cursor-2", true),
   false,
   "the walk stops once it passes the reader's oldest cached post",
 );
+
+// A poll fetches until it covers the loaded count; when new posts pushed the loaded ones out of
+// page one, it keeps paging until it reaches the reader's newest cached post.
 const pollWalk = startSlpFeedWalk(
   scope(
     {
@@ -408,15 +477,66 @@ noteSlpFeedWalk(
     ["p0", 5],
     ["p1", 10],
     ["p2", 20],
+    ["p3", 30],
   ]),
+  0,
+  "cursor-1",
+);
+assert.equal(slpFeedWalkWantsMore(pollWalk, "cursor-1", false), false, "a poll stops once it covers the loaded count");
+noteSlpFeedWalk(pollWalk, pageItems([["p4", 40]]), 1, "cursor-2");
+const pushedWalk = startSlpFeedWalk(
+  scope(
+    {
+      a: [
+        ["p1", 10],
+        ["p2", 20],
+      ],
+    },
+    "cursor-2",
+  ),
+);
+noteSlpFeedWalk(
+  pushedWalk,
+  pageItems([
+    ["p0", 5],
+    ["p1", 10],
+  ]),
+  0,
+  "cursor-1",
 );
 assert.equal(
-  slpFeedWalkWantsMore(pollWalk, "cursor-1", false),
-  true,
-  "a poll fetches until it covers the loaded count",
+  slpFeedWalkWantsMore(pushedWalk, "cursor-1", false),
+  false,
+  "the poll stops once page one reaches the reader's newest cached post",
 );
-noteSlpFeedWalk(pollWalk, pageItems([["p3", 30]]));
-assert.equal(slpFeedWalkWantsMore(pollWalk, "cursor-2", false), false);
+const buriedWalk = startSlpFeedWalk(scope({ a: [["p1", 10]] }, "cursor-2"));
+noteSlpFeedWalk(
+  buriedWalk,
+  pageItems([
+    ["new1", 1],
+    ["new2", 5],
+  ]),
+  0,
+  "cursor-1",
+);
+assert.equal(
+  slpFeedWalkWantsMore(buriedWalk, "cursor-1", false),
+  true,
+  "a page one of only newer posts keeps the poll paging",
+);
+noteSlpFeedWalk(buriedWalk, pageItems([["p1", 10]]), 1, "cursor-2");
+assert.equal(
+  slpFeedWalkWantsMore(buriedWalk, "cursor-2", false),
+  false,
+  "the poll stops once it reaches the reader's cached newest post",
+);
+const newestAtEnd = startSlpFeedWalk(scope({ a: [["p1", 10]] }, null));
+noteSlpFeedWalk(newestAtEnd, pageItems([["p0", 5]]), 0, "cursor-1");
+assert.equal(slpFeedWalkWantsMore(newestAtEnd, "cursor-1", false), true);
+noteSlpFeedWalk(newestAtEnd, pageItems([["p0b", 7]]), 1, "cursor-2");
+assert.equal(slpFeedWalkWantsMore(newestAtEnd, "cursor-2", false), true);
+noteSlpFeedWalk(newestAtEnd, pageItems([["p1", 10]]), 2, "cursor-3");
+assert.equal(slpFeedWalkWantsMore(newestAtEnd, "cursor-3", false), false);
 
 // A post being commented on, and the posts already in front of it, stay put when new posts arrive.
 const pinned = holdNewSlpFeedPosts(
@@ -512,10 +632,14 @@ assert.match(
   /refetchInterval: enabled && personaId \? 30_000 : false,\s*refetchIntervalInBackground: false/u,
 );
 assert.match(hub, /const newestFeedAt = newestSlpFeedTime\(fullFeed\);/u);
-// A page-one poll merges into the loaded feed; a deep reload fetches every loaded page.
-assert.match(viewerHooks, /return deep \? fresh : refreshSlpFeedLoadedPosts\(cached/u);
-assert.match(viewerHooks, /for \(let next = page\.nextCursor; slpFeedWalkWantsMore\(walk, next, deep\);\)/u);
-assert.match(viewerHooks, /noteSlpFeedWalk\(walk, page\.items\);/u);
+// A page-one poll merges into the loaded feed; a deep reload walks the loaded pages and merges too.
+assert.match(viewerHooks, /return refreshSlpFeedLoadedPosts\(cached as typeof fresh \| undefined, fresh, walk\);/u);
+assert.match(
+  viewerHooks,
+  /for \(let next = page\.nextCursor; slpFeedWalkWantsMore\(walk, next, deep\); pages \+= 1\)/u,
+);
+assert.match(viewerHooks, /noteSlpFeedWalk\(walk, page\.items, 0, page\.nextCursor\);/u);
+assert.match(viewerHooks, /noteSlpFeedWalk\(walk, added, pages\);/u);
 assert.match(
   hub,
   /if \(searchTerm\) return;\s*setSeen\(\(current\) => seenSlpFeedState\(current, feedMarkKey, feed, visibleFeedCount, isOwnSlpPost\)\);/u,

@@ -4,10 +4,9 @@
 // - posts that arrive while the reader is on the feed wait behind a "New posts" pill instead of
 //   pushing what they are reading down the screen.
 
-type FeedScope = {
-  creators: { profile: { id: string }; posts: { id: string; createdAt: string }[] }[];
-  nextCursor?: unknown;
-};
+type FeedPost = { id: string; createdAt: string; story?: boolean; metadata?: Record<string, unknown> | null };
+type FeedCreator = { profile: { id: string }; posts: FeedPost[] };
+type FeedScope = { creators: FeedCreator[]; nextCursor?: unknown };
 
 const time = (value: string) => new Date(value).getTime();
 
@@ -19,127 +18,184 @@ const time = (value: string) => new Date(value).getTime();
  */
 export function mergeSlpFeedFirstPage<Scope extends FeedScope>(current: Scope | undefined, fresh: Scope): Scope {
   if (!current || !fresh.nextCursor) return fresh;
-  const freshTimes = fresh.creators.flatMap((creator) => creator.posts.map((post) => time(post.createdAt)));
+  const freshTimes: number[] = [];
+  for (const creator of fresh.creators) for (const post of creator.posts) freshTimes.push(time(post.createdAt));
   if (freshTimes.length === 0) return fresh;
-  const oldestFresh = Math.min(...freshTimes);
-  const loadedByCreator = new Map(
-    current.creators.map((creator) => [
-      creator.profile.id,
-      creator.posts.filter((post) => time(post.createdAt) < oldestFresh),
-    ]),
-  );
+  let oldestFresh = freshTimes[0]!;
+  for (const at of freshTimes) if (at < oldestFresh) oldestFresh = at;
+  const loadedByCreator = new Map<string, FeedPost[]>();
+  for (const creator of current.creators) {
+    const older: FeedPost[] = [];
+    for (const post of creator.posts) if (time(post.createdAt) < oldestFresh) older.push(post);
+    if (older.length) loadedByCreator.set(creator.profile.id, older);
+  }
   let kept = 0;
   const creators = fresh.creators.map((creator) => {
-    const freshIds = new Set(creator.posts.map((post) => post.id));
-    const older = (loadedByCreator.get(creator.profile.id) ?? []).filter((post) => !freshIds.has(post.id));
+    const freshIds = new Set<string>();
+    for (const post of creator.posts) freshIds.add(post.id);
+    const older: FeedPost[] = [];
+    for (const post of loadedByCreator.get(creator.profile.id) ?? []) if (!freshIds.has(post.id)) older.push(post);
     kept += older.length;
     return older.length ? { ...creator, posts: [...creator.posts, ...older] } : creator;
   });
   return kept ? ({ ...fresh, creators, nextCursor: current.nextCursor ?? null } as Scope) : fresh;
 }
 
-/**
- * The loaded feed (page one plus every "Load more" page) for a cached scope whose page one the
- * server just re-sent. Fresh shell metadata (profile, subscription, follow state, viewer) wins, and
- * fresh copies of loaded posts replace their cached copies. Every cached post stays in its place,
- * pages that fell out of page one stay, the reader's cursor stays, and posts the server has not sent
- * yet go in at their own sort position. A background poll or an unseen-count bump therefore never
- * shortens the backlog the reader loaded. An empty fresh page clears the loaded backlog.
- */
-export function refreshSlpFeedLoadedPosts<Scope extends FeedScope>(current: Scope | undefined, fresh: Scope): Scope {
-  if (!current) return fresh;
-  const freshPosts = fresh.creators.flatMap((creator) => creator.posts);
-  // The server has nothing left for this scope: use its fresh shell instead of keeping stale posts.
-  if (freshPosts.length === 0) return fresh;
-  const oldestFresh = Math.min(...freshPosts.map((post) => time(post.createdAt)));
-  const currentTimes = current.creators.flatMap((creator) => creator.posts.map((post) => time(post.createdAt)));
-  const currentNewest = currentTimes.length ? Math.max(...currentTimes) : null;
-  const currentByCreator = new Map(current.creators.map((creator) => [creator.profile.id, creator]));
-  const creators = fresh.creators.map((creator) => {
-    const cachedCreator = currentByCreator.get(creator.profile.id);
-    // A Creator the reader's cache did not have keeps the posts the fresh page came with.
-    if (!cachedCreator) return creator;
-    const freshById = new Map(creator.posts.map((post) => [post.id, post]));
-    const cachedPosts = cachedCreator.posts.map((post) => freshById.get(post.id) ?? post);
-    const known = new Set(cachedCreator.posts.map((post) => post.id));
-    // A missing post fills in only inside the range the reader loaded: at or below their newest
-    // post and not older than the whole fresh page. A post above their newest came from a page
-    // one that slipped past them (it waits for the pill) and one below it for Load more.
-    const incoming = creator.posts.filter((post) => {
-      if (known.has(post.id)) return false;
-      const at = time(post.createdAt);
-      if (currentNewest === null) return true;
-      return at <= currentNewest && at >= oldestFresh;
-    });
-    const all = [...cachedPosts, ...incoming].sort(
-      (left, right) => time(right.createdAt) - time(left.createdAt) || right.id.localeCompare(left.id),
-    );
-    return { ...creator, posts: all };
-  });
-  // Keep the reader's cursor whenever they had loaded anything, so a new Creator or a fresh page
-  // cannot rewind Load more to page one. A scope with no loaded pages takes the fresh page's cursor.
-  const hadLoaded = currentTimes.length > 0 || Boolean(current.nextCursor);
-  const nextCursor = hadLoaded ? (current.nextCursor ?? null) : (fresh.nextCursor ?? null);
-  return { ...fresh, creators, nextCursor } as Scope;
-}
+/** Active Stories ride along with page one outside the cursor; they are not cursor-paged posts. */
+const isShelfStory = (post: { story?: boolean; metadata?: Record<string, unknown> | null }) =>
+  post.story === true || post.metadata?.noodlerPostType === "story";
 
-/** Progress of one page walk: the cached posts to recover and what the walk has seen so far. */
+type WalkItem = {
+  post: { id: string; createdAt: string; story?: boolean; metadata?: Record<string, unknown> | null };
+};
+
+/** Progress of one viewer feed walk: the cached timeline posts and what the walk has seen so far. */
 export type SlpFeedWalk = {
   cachedIds: ReadonlySet<string>;
-  cachedCount: number;
+  newestCachedAt: number | null;
   oldestCachedAt: number | null;
   seenIds: Set<string>;
   itemCount: number;
   oldestFetchedAt: number | null;
+  atEnd: boolean;
 };
 
+/** What a walk has covered so far (read from the hook, written by `noteSlpFeedWalk`). */
+export type SlpFeedWalkProgress = Pick<
+  SlpFeedWalk,
+  "cachedIds" | "newestCachedAt" | "oldestCachedAt" | "seenIds" | "itemCount" | "oldestFetchedAt" | "atEnd"
+>;
+
 export function startSlpFeedWalk(cached: FeedScope | undefined): SlpFeedWalk {
-  const posts = cached?.creators.flatMap((creator) => creator.posts) ?? [];
+  const posts: FeedPost[] = [];
+  for (const creator of cached?.creators ?? [])
+    for (const post of creator.posts) if (!isShelfStory(post)) posts.push(post);
   const times = posts.map((post) => time(post.createdAt));
   return {
     cachedIds: new Set(posts.map((post) => post.id)),
-    cachedCount: posts.length,
+    newestCachedAt: times.length ? Math.max(...times) : null,
     oldestCachedAt: times.length ? Math.min(...times) : null,
     seenIds: new Set<string>(),
     itemCount: 0,
     oldestFetchedAt: null,
+    atEnd: false,
   };
 }
 
-export function noteSlpFeedWalk<Item extends { post: { id: string; createdAt: string } }>(
+/** Notes a fetched page. Shelf Stories only ride along with page one and are not counted. */
+export function noteSlpFeedWalk<Item extends WalkItem>(
   walk: SlpFeedWalk,
   items: readonly Item[],
+  page: number,
+  next?: unknown,
 ): void {
-  walk.itemCount += items.length;
   for (const item of items) {
+    if (page === 0 && isShelfStory(item.post)) continue;
+    walk.itemCount += 1;
     walk.seenIds.add(item.post.id);
     const at = time(item.post.createdAt);
     if (walk.oldestFetchedAt === null || at < walk.oldestFetchedAt) walk.oldestFetchedAt = at;
   }
+  if (page === 0 && next === null) walk.atEnd = true;
 }
 
 /**
- * Whether the viewer feed walk should fetch the next page. A poll walks until it has at least as
- * many items as the reader had loaded. A deep reload stops as soon as every cached post is back, or
- * once the walk has passed the reader's oldest cached post (so a post deleted elsewhere does not
- * walk to the end of the server's history).
+ * Whether the viewer feed walk should fetch the next page. A deep reload stops once every cached
+ * post is back, or once it has covered the loaded range (the end of the feed, or past the reader's
+ * oldest cached post), so a post deleted elsewhere does not walk the rest of the server's history.
+ * A poll stops once it has covered the loaded count, and keeps going when new posts pushed the
+ * loaded ones back, until it reaches the reader's newest cached post or the end.
  */
 export function slpFeedWalkWantsMore(walk: SlpFeedWalk, next: unknown, deep: boolean): boolean {
   if (!next) return false;
-  if (!deep) return walk.itemCount < walk.cachedCount;
-  if (walk.cachedIds.size === 0) return false;
-  let missing = false;
-  for (const id of walk.cachedIds) {
-    if (!walk.seenIds.has(id)) {
-      missing = true;
-      break;
+  if (deep) {
+    if (walk.cachedIds.size === 0) return false;
+    if ([...walk.cachedIds].every((id) => walk.seenIds.has(id))) return false;
+    if (walk.oldestFetchedAt !== null && walk.oldestCachedAt !== null && walk.oldestFetchedAt < walk.oldestCachedAt) {
+      return false;
     }
+    return true;
   }
-  if (!missing) return false;
-  if (walk.oldestFetchedAt !== null && walk.oldestCachedAt !== null && walk.oldestFetchedAt < walk.oldestCachedAt) {
-    return false;
-  }
+  const reachedCachedNewest =
+    walk.oldestFetchedAt === null || walk.newestCachedAt === null || walk.oldestFetchedAt <= walk.newestCachedAt;
+  if (reachedCachedNewest && walk.itemCount >= walk.cachedIds.size) return false;
   return true;
+}
+
+/**
+ * The loaded feed (page one plus every "Load more" page) for a cached scope whose page one the
+ * server just re-sent. Fresh shell metadata (profile, subscription, follow state, viewer) wins, and
+ * fresh copies of loaded posts replace their cached copies. Every fresh post is admitted, newer
+ * ones included; `holdNewSlpFeedPosts` then shows the reader's own posts and holds the rest behind
+ * the "New posts" pill. After a walk (`walk` present) cached timeline posts the server no longer
+ * returned inside the range the walk covered are dropped; pages the walk did not reach stay. Shelf
+ * Stories ride along with page one outside the cursor, so a walk neither expects them back nor
+ * treats them as covered; a page-one poll cannot tell an expired Story from a deleted post and
+ * keeps cached ones. A Creator that left the shell is dropped from the feed, and a fresh page with
+ * no posts clears the loaded backlog. The reader's cursor stays once any page was loaded, so the
+ * backlog never shrinks.
+ */
+export function refreshSlpFeedLoadedPosts<Scope extends FeedScope>(
+  current: Scope | undefined,
+  fresh: Scope,
+  walk?: SlpFeedWalkProgress,
+): Scope {
+  if (!current) return fresh;
+  let freshPostCount = 0;
+  for (let index = 0; index < fresh.creators.length; index += 1) {
+    freshPostCount += fresh.creators[index]!.posts.length;
+  }
+  if (freshPostCount === 0) return fresh;
+  const currentByCreator = new Map<string, FeedCreator>();
+  let cachedCount = 0;
+  for (let index = 0; index < current.creators.length; index += 1) {
+    const cachedCreator = current.creators[index]!;
+    currentByCreator.set(cachedCreator.profile.id, cachedCreator);
+    cachedCount += cachedCreator.posts.length;
+  }
+  const walked = walk !== undefined && (walk.oldestFetchedAt !== null || walk.atEnd);
+  const walkedAll = walk !== undefined && walk.atEnd;
+  const oldestFetchedAt = walk?.oldestFetchedAt ?? null;
+  // A shelf Story old enough to sit below the fetched range is not inside it. The walk never
+  // fetches Stories, so one riding along on page one is kept whatever its time.
+  const covered = (post: FeedPost) =>
+    walked &&
+    !isShelfStory(post) &&
+    (walkedAll || (oldestFetchedAt !== null && time(post.createdAt) >= oldestFetchedAt));
+  const creators: FeedCreator[] = [];
+  for (let index = 0; index < fresh.creators.length; index += 1) {
+    const freshCreator = fresh.creators[index]!;
+    const cachedCreator = currentByCreator.get(freshCreator.profile.id);
+    if (!cachedCreator) {
+      creators.push(freshCreator);
+      continue;
+    }
+    const freshById = new Map<string, FeedPost>();
+    for (let postIndex = 0; postIndex < freshCreator.posts.length; postIndex += 1) {
+      const post = freshCreator.posts[postIndex]!;
+      freshById.set(post.id, post);
+    }
+    const kept: FeedPost[] = [];
+    const known = new Set<string>();
+    for (let postIndex = 0; postIndex < cachedCreator.posts.length; postIndex += 1) {
+      const post = cachedCreator.posts[postIndex]!;
+      known.add(post.id);
+      if (freshById.has(post.id)) kept.push(freshById.get(post.id)!);
+      else if (!covered(post)) kept.push(post);
+    }
+    const added: FeedPost[] = [];
+    for (let postIndex = 0; postIndex < freshCreator.posts.length; postIndex += 1) {
+      const post = freshCreator.posts[postIndex]!;
+      if (!known.has(post.id)) added.push(post);
+    }
+    const all = [...kept, ...added].sort(
+      (left, right) => time(right.createdAt) - time(left.createdAt) || right.id.localeCompare(left.id),
+    );
+    creators.push({ ...freshCreator, posts: all });
+  }
+  const hadLoaded = cachedCount > 0 || Boolean(current.nextCursor);
+  const nextCursor = hadLoaded ? (current.nextCursor ?? null) : (fresh.nextCursor ?? null);
+  return { ...fresh, creators, nextCursor } as Scope;
 }
 
 /**
