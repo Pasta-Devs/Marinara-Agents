@@ -11,7 +11,8 @@ import { Play, SkipForward } from "lucide-react";
 const FILM_FADE_MS = 500;
 
 interface CgFilmProps {
-  url: string;
+  /** What the player plays: the film's file in memory (hooks/use-film-file.ts), or its address. */
+  src: string;
   /** Who is in it, for its accessible name. */
   names: string[];
   /** Its sound's volume, 0 to 1. An iPhone ignores it: there the phone's own volume and `muted` decide. */
@@ -24,7 +25,7 @@ interface CgFilmProps {
 }
 
 export const CgFilm = forwardRef<HTMLDivElement, CgFilmProps>(function CgFilm(
-  { url, names, volume, muted, onEnd, onFail },
+  { src, names, volume, muted, onEnd, onFail },
   ref,
 ) {
   const { t } = useTranslation();
@@ -77,7 +78,7 @@ export const CgFilm = forwardRef<HTMLDivElement, CgFilmProps>(function CgFilm(
       <video
         ref={video}
         className="of-film-video"
-        src={url}
+        src={src}
         muted={muted}
         playsInline
         preload="auto"

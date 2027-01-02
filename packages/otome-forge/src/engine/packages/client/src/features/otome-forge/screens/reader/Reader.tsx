@@ -65,6 +65,7 @@ import {
   type SpeakOutcome,
 } from "../../hooks/use-otome-audio";
 import { useOtomeHaptics } from "../../hooks/use-otome-haptics";
+import { useFilmFile } from "../../hooks/use-film-file";
 import { useReader, useReducedMotion, type ReaderState } from "../../hooks/use-reader";
 import { accentOf } from "../../lib/accent";
 import {
@@ -332,6 +333,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const cgIntro = !!cgUrl && reading && !cgShown.has(cgId);
   const endCgIntro = () => {
     if (!cgIntro) return;
+    // The film still loads: the reader waits on this line for it, until Continue.
+    if (film.late) setFilmWait(reader.lineKey);
     setCgShown((shown) => new Set(shown).add(cgId));
     void reader.markCgSeen();
   };
@@ -339,6 +342,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
   const cgFilm = cgUrl && reading ? (cg?.film ?? null) : null;
   const filmUrl = cgFilm?.url ?? "";
   const canFilm = videosOn(view.world) && !view.ended;
+  // Its file loads from the moment the scene is open, usually lines before the picture comes.
+  const filmFile = useFilmFile(reader.cg?.film?.url ?? null);
   const pictureStopped = cg?.art?.state === "failed" || cg?.art?.state === "stopped";
   const film = filmStep({
     film: cgFilm,
@@ -350,6 +355,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
     waiting: !!reader.lineKey && filmWait === reader.lineKey && !dialog && !reader.review,
     speaking: !!reader.lineKey && voiceState.key === reader.lineKey && voiceState.outcome === null,
     canMake: canFilm,
+    loaded: filmFile !== null,
   });
   /** The picture's pan or its film has the stage, and the interface is faded. */
   const covered = cgIntro || film.playing;
@@ -609,7 +615,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
         <CgFilm
           key={filmUrl}
           ref={filmRef}
-          url={filmUrl}
+          src={filmFile ?? filmUrl}
           names={cg.cast}
           volume={audio?.audioSettings.sfxVolume ?? 1}
           muted={audio ? audio.audioSettings.muted || audio.audioSettings.sfxVolume <= 0 : false}
@@ -793,6 +799,7 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
             onWait={() => setFilmWait(reader.lineKey)}
             onContinue={() => {
               setFilmWait(null);
+              setFilmAsked(null);
               reader.advance();
             }}
             onPlay={() => setFilmAsked(filmUrl)}

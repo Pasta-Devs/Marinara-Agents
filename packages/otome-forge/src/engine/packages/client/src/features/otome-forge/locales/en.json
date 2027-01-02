@@ -1803,6 +1803,7 @@
   "ui.otomeForge.reader.filmFailedExplicit": "Your Explicit videos connection couldn’t make this animated scene. Try again, or choose another in Settings → Images & videos.",
   "ui.otomeForge.reader.filmLabel": "Animated scene with {{names}}",
   "ui.otomeForge.reader.filmLabelPlain": "Animated scene",
+  "ui.otomeForge.reader.filmLoading": "This moment’s animated scene is loading. It plays as soon as it’s ready.",
   "ui.otomeForge.reader.filmMaking": "This moment’s animated scene is still being made.",
   "ui.otomeForge.reader.filmNew": "New animated scene",
   "ui.otomeForge.reader.filmPlay": "Play",

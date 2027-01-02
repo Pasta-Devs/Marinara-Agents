@@ -701,11 +701,12 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
       waiting: false,
       speaking: false,
       canMake: true,
+      loaded: true,
       ...now,
     });
   const quiet = { playing: false, held: false, offer: null };
   const playing = { ...quiet, playing: true };
-  const offered = (offer: "making" | "play" | "again", held = false) => ({ ...quiet, offer, held });
+  const offered = (offer: "making" | "loading" | "play" | "again", held = false) => ({ ...quiet, offer, held });
 
   assert.deepEqual(step(null, { intro: true, waiting: true }), quiet, "a picture without a film");
   assert.deepEqual(step(film("waiting-consent"), { waiting: true }), quiet, "the picture asks, not the film");
@@ -745,4 +746,19 @@ test("#3169: a film plays in the pan's place once, waits for a player who asked,
   assert.deepEqual(step(film("pending", url), { watched: true }), offered("making"));
   assert.deepEqual(step(film("failed", url), { reducedMotion: true }), offered("play"), "the old one is still there");
   assert.deepEqual(step(film("failed", url), { watched: true }), offered("again"));
+
+  // #3214: never before its whole file is here. The pan goes on over the loading, then the reader waits on the line.
+  const loading = { loaded: false };
+  assert.deepEqual(step(film("ready", url), { ...loading, intro: true }), { ...quiet, late: true });
+  assert.deepEqual(step(film("ready", url), { ...loading, waiting: true }), offered("loading", true));
+  assert.deepEqual(step(film("ready", url), { ...loading, waiting: true, speaking: true }), offered("loading", true));
+  assert.deepEqual(step(film("ready", url), { ...loading, asked: true }), offered("loading", true), "Play was tapped");
+  assert.deepEqual(
+    step(film("ready", url), { ...loading, asked: true, reducedMotion: true }),
+    offered("loading", true),
+  );
+  // Nobody waits for one that only loads behind: read on after Continue, watched, or while a new one is made.
+  assert.deepEqual(step(film("ready", url), loading), offered("play"));
+  assert.deepEqual(step(film("ready", url), { ...loading, intro: true, watched: true }), quiet);
+  assert.deepEqual(step(film("pending", url), { ...loading, intro: true }), quiet);
 });
