@@ -82,6 +82,9 @@ async function main() {
     { readLtmDebugLog },
     { LongTermMemoryDraftStore },
     { setLtmSourcesHidden },
+    { projectLongTermMemoryDraftReview },
+    { applyLongTermMemoryDraft },
+    { projectLtmDraftOntoNotes },
   ] = await Promise.all([
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/sources/interop.ts"),
@@ -92,6 +95,9 @@ async function main() {
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/maintenance/debug-log.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-store.ts"),
     import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/hidden-sources.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-review.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/reconciliation.ts"),
+    import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/drafts/draft-projector.ts"),
   ]);
 
   const speaker = (row: FixtureMessage) => row.role;
@@ -3025,11 +3031,338 @@ async function main() {
         ],
         "Conversation day and week summaries carry their own days",
       );
+
+      // Issue #3212: a memory with no room left holds back only the change that does not fit. The rest of the piece is
+      // saved, the change waits in Review with its reason, and the piece is not read again.
+      const fullRoot = join(dataDir, "full", "long-term-memory");
+      const fullStorage = new LongTermMemoryStorage(fullRoot);
+      const fullChat = { ...sealChat, id: "chat-full", name: "Full" };
+      chats.push(fullChat);
+      messages.set(fullChat.id, [
+        message(fullChat.id, "f1", "user", `${"x".repeat(23_950)} Mira Vance arrives.`),
+        message(fullChat.id, "f2", "assistant", `${"y".repeat(23_950)} The bell falls.`),
+        message(fullChat.id, "f3", "user", `${"z".repeat(23_950)} The gate burns.`),
+      ]);
+      respond = (prompt) => {
+        const from = { target: prompt.sourceNote.id, relation: "extracted_from" };
+        const mira = (text: string, fields: Record<string, unknown> = {}) =>
+          unit({
+            bucket: "character_fact",
+            subjectId: "mira_vance",
+            sectionKey: "traits",
+            title: "Mira Vance traits",
+            text,
+            subjectNames: ["Mira Vance"],
+            links: [from],
+            ...fields,
+          });
+        const event = (subjectId: string, title: string) =>
+          unit({
+            bucket: "timeline_event",
+            subjectId,
+            sectionKey: "event",
+            title,
+            text: `${title}.`,
+            claimKind: "change",
+            links: [from],
+          });
+        if (prompt.sourceText.includes("Mira Vance arrives")) return [mira("Mira Vance is a lamplighter.")];
+        if (prompt.sourceText.includes("The bell falls"))
+          return [mira("Mira Vance carries a brass key."), event("bell_falls", "The bell falls")];
+        return [
+          mira("Mira Vance now guards the gate.", {
+            claimKind: "change",
+            links: [from, { target: "timeline_gate_burns", relation: "caused_by" }],
+          }),
+          event("gate_burns", "The gate burns"),
+        ];
+      };
+      const importFullPiece = async (entryId: string) => {
+        const result = (await importPackageInterop(
+          {
+            source: "messages",
+            chatId: fullChat.id,
+            sourceIds: [`${fullChat.id}:messages:${entryId}`],
+            destinationScope: { chatId: fullChat.id },
+            extract: true,
+            applyLowRisk: true,
+            limit: 100,
+          },
+          fullRoot,
+          new AbortController().signal,
+        )) as any;
+        return result.imported[0];
+      };
+      const miraNote = async () => (await fullStorage.listNotes({ type: "character" }))[0]!;
+      const eventTitles = async () =>
+        (await fullStorage.listNotes({ type: "timeline_event" })).map((item) => item.title).sort();
+      const reviewOf = async (draftId: string) => {
+        const review = await projectLongTermMemoryDraftReview({ root: fullRoot });
+        const drafts = review.sources.flatMap((source) => source.drafts);
+        return {
+          blocked: drafts.find((item) => item.draft.id === draftId)!.blockReasons,
+          rows: review.sources
+            .flatMap((source) => source.targets.flatMap((target) => target.rows))
+            .filter((row) => row.draftId === draftId),
+        };
+      };
+      await importFullPiece("f1");
+      const roomy = await miraNote();
+      const { contributions: _contributions, ...roomyTraits } = roomy.sections.traits!;
+      const withTraits = (text: string) => ({ sections: { ...roomy.sections, traits: { ...roomyTraits, text } } });
+      await fullStorage.updateNote(roomy.id, withTraits("a".repeat(19_990)));
+
+      const second = await importFullPiece("f2");
+      assert.equal(second.extractionStatus, "succeeded", `a full memory does not fail the piece: ${second.error}`);
+      assert.deepEqual(await eventTitles(), ["The bell falls"], "the piece's unrelated event is saved");
+      const secondReview = await reviewOf(second.draft.id);
+      assert.deepEqual(secondReview.blocked, [], "the piece's other suggestions stay listed in Review");
+      assert.deepEqual(
+        secondReview.rows.map((row) => [noteIdOf(row.mutation), row.diagnostics.map((item) => item.code)]),
+        [[roomy.id, ["projection_limit_exceeded"]]],
+        "only the change that does not fit waits, with its reason",
+      );
+      assert.equal((await miraNote()).sections.traits!.text, "a".repeat(19_990), "the full memory is unchanged");
+      assert.deepEqual(
+        (await previewPackageInterop({ source: "messages", chatId: fullChat.id, limit: 100 }, fullRoot)).samples
+          .filter(({ sourceId }) => sourceId.endsWith(":f2"))
+          .map(({ status, freshness }) => ({ status, freshness })),
+        [{ status: "imported", freshness: "current" }],
+        "the piece counts as read, so the next import skips it",
+      );
+      const acceptHeld = () =>
+        applyLongTermMemoryDraft(second.draft.id, {
+          root: fullRoot,
+          mutationIds: secondReview.rows.map((row) => row.mutation.id),
+          rebuildIndexes: false,
+        });
+      await assert.rejects(acceptHeld, { code: "projection_limit_exceeded" }, "adding it by hand still needs room");
+      await fullStorage.updateNote(roomy.id, withTraits("Mira Vance is a lamplighter."));
+      await acceptHeld();
+      assert.match((await miraNote()).sections.traits!.text, /brass key/, "once shortened, the change can be added");
+
+      // A memory also runs out of links. Here the piece's own link takes the last place, so the change fits but the
+      // link to its event does not, and the change waits with it.
+      const linked = await miraNote();
+      await fullStorage.updateNote(roomy.id, {
+        links: [
+          ...linked.links,
+          ...Array.from({ length: 249 - linked.links.length }, (_, index) => ({
+            target: linked.links[0]!.target,
+            relation: "involves" as const,
+            aspect: `aspect ${index}`,
+          })),
+        ],
+      });
+      const third = await importFullPiece("f3");
+      assert.equal(third.extractionStatus, "succeeded", `a memory full of links does not fail it: ${third.error}`);
+      assert.deepEqual(await eventTitles(), ["The bell falls", "The gate burns"], "its event is saved");
+      const thirdReview = await reviewOf(third.draft.id);
+      assert.deepEqual(thirdReview.blocked, []);
+      const gateBurns = (await fullStorage.listNotes({ type: "timeline_event" })).find(
+        (item) => item.title === "The gate burns",
+      )!;
+      // Each waiting change as "what it changes: why it waits".
+      const reasonsOf = (rows: typeof thirdReview.rows) =>
+        rows
+          .map(({ mutation, diagnostics }) => {
+            const what = mutation.kind === "add_link" ? `link ${mutation.link.target}` : mutation.kind;
+            return `${noteIdOf(mutation)} ${what}: ${diagnostics.map((item) => item.code).join()}`;
+          })
+          .sort();
+      assert.deepEqual(
+        reasonsOf(thirdReview.rows),
+        [
+          `${roomy.id} append_section: waits_for_full_memory`,
+          `${roomy.id} link ${third.draft.source.sourceNoteId}: waits_for_full_memory`,
+          `${roomy.id} link ${gateBurns.id}: projection_limit_exceeded`,
+        ].sort(),
+        "the link that does not fit waits, and so does the change that needs it, each with its reason",
+      );
+
+      // A piece that is read again updates its event, which can itself be full. What rests on the event's new text waits
+      // with it, and so does what rests on that: a new memory, an event that names it, and a change that event caused.
+      await fullStorage.updateNote(roomy.id, { links: linked.links });
+      const { contributions: _eventContributions, ...eventSection } = gateBurns.sections.event!;
+      const withEventText = (text: string) => ({ sections: { event: { ...eventSection, text } } });
+      await fullStorage.updateNote(gateBurns.id, withEventText("b".repeat(19_990)));
+      const gateSource = third.draft.source.sourceNoteId as string;
+      const evidence = [`source_note:${gateSource}`];
+      const fromGate = { target: gateSource, relation: "extracted_from" };
+      const change = (id: number, fields: Record<string, unknown>) => ({
+        id: `10000000-0000-4000-8000-00000000000${id}`,
+        claimKind: "change",
+        risk: "low",
+        confidence: 0.9,
+        summary: "Read the gate piece again",
+        evidence,
+        ...fields,
+      });
+      const newNote = (id: string, type: string, sectionKey: string, text: string, links: unknown[]) => ({
+        kind: "create_note",
+        note: {
+          id,
+          title: text,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: third.draft.scope,
+          tags: [],
+          keywords: [],
+          links: [fromGate, ...links],
+          sections: { [sectionKey]: { text, updatedAt: new Date().toISOString(), evidence } },
+        },
+      });
+      const again = await new LongTermMemoryDraftStore(fullRoot).createDraft({
+        source: third.draft.source,
+        scope: third.draft.scope,
+        modes: third.draft.modes,
+        response: {
+          summary: "Read the gate piece again",
+          mutations: [
+            change(1, { kind: "append_section", noteId: gateBurns.id, sectionKey: "event", text: "It smoulders on." }),
+            change(2, { kind: "set_keywords", noteId: gateBurns.id, keywords: ["smoulder"] }),
+            change(
+              3,
+              newNote("world_gate_post", "world", "facts", "The gate post is ash.", [
+                { target: gateBurns.id, relation: "caused_by" },
+              ]),
+            ),
+            change(
+              4,
+              newNote("timeline_dawn_watch", "timeline_event", "event", "The dawn watch begins.", [
+                { target: "world_gate_post", relation: "involves" },
+              ]),
+            ),
+            change(5, {
+              kind: "append_section",
+              noteId: roomy.id,
+              sectionKey: "traits",
+              text: "Keeps the dawn watch.",
+            }),
+            change(6, {
+              kind: "add_link",
+              noteId: roomy.id,
+              link: { target: "timeline_dawn_watch", relation: "caused_by" },
+            }),
+            change(7, newNote("timeline_rain_stops", "timeline_event", "event", "The rain stops.", [])),
+          ],
+        },
+      } as never);
+      const againApplied = await applyLongTermMemoryDraft(again.id, {
+        root: fullRoot,
+        autoApplyLowRiskOnly: true,
+        rebuildIndexes: false,
+      });
+      const numberOf = (id: string) => Number(id.slice(-1));
+      assert.deepEqual(
+        againApplied.appliedMutationIds.map(numberOf).sort(),
+        [2, 7],
+        "what does not rest on it is saved",
+      );
+      const againReview = await reviewOf(again.id);
+      assert.deepEqual(againReview.blocked, []);
+      assert.deepEqual(
+        againReview.rows
+          .map((row) => [numberOf(row.mutation.id), ...row.diagnostics.map((item) => item.code)].join(" "))
+          .sort(),
+        [
+          "1 projection_limit_exceeded",
+          "3 waits_for_full_memory",
+          "4 waits_for_full_memory",
+          "5 waits_for_full_memory",
+          "6 waits_for_full_memory",
+        ],
+        "every waiting change says why",
+      );
+      await fullStorage.updateNote(gateBurns.id, withEventText("The gate burns."));
+      await applyLongTermMemoryDraft(again.id, {
+        root: fullRoot,
+        mutationIds: againReview.rows.map((row) => row.mutation.id),
+        rebuildIndexes: false,
+      });
+      assert.match((await miraNote()).sections.traits!.text, /dawn watch/, "with room, they can be added together");
+
+      // A new memory can itself have too many links once its source link is added. Its own changes and the ones that link
+      // to it wait with it.
+      const { note: crowded } = newNote("timeline_long_march", "timeline_event", "event", "The long march.", []);
+      const march = await new LongTermMemoryDraftStore(fullRoot).createDraft({
+        source: third.draft.source,
+        scope: third.draft.scope,
+        modes: third.draft.modes,
+        response: {
+          summary: "Read the march piece",
+          mutations: [
+            change(1, {
+              kind: "create_note",
+              note: {
+                ...crowded,
+                links: Array.from({ length: 250 }, (_, index) => ({
+                  target: gateBurns.id,
+                  relation: "involves",
+                  aspect: `part_${index}`,
+                })),
+              },
+            }),
+            change(2, { kind: "set_keywords", noteId: crowded.id, keywords: ["march"] }),
+            change(3, {
+              kind: "add_link",
+              noteId: roomy.id,
+              link: { target: crowded.id, relation: "caused_by" },
+            }),
+            change(4, newNote("timeline_camp_rests", "timeline_event", "event", "The camp rests.", [])),
+          ],
+        },
+      } as never);
+      const marchApplied = await applyLongTermMemoryDraft(march.id, {
+        root: fullRoot,
+        autoApplyLowRiskOnly: true,
+        rebuildIndexes: false,
+      });
+      assert.deepEqual(marchApplied.appliedMutationIds.map(numberOf), [4], "only the unrelated event is saved");
+      const marchReview = await reviewOf(march.id);
+      assert.deepEqual(marchReview.blocked, []);
+      assert.deepEqual(
+        marchReview.rows
+          .map((row) => [numberOf(row.mutation.id), ...row.diagnostics.map((item) => item.code)].join(" "))
+          .sort(),
+        ["1 projection_limit_exceeded", "2 waits_for_full_memory", "3 waits_for_full_memory"],
+        "a new memory that does not fit keeps every change that needs it waiting",
+      );
+
+      // Only a lack of room makes a change wait. One that could never be saved still fails.
+      const { subjects: _subjects, ...unbound } = await miraNote();
+      assert.throws(
+        () =>
+          projectLtmDraftOntoNotes({
+            notes: new Map([[unbound.id, unbound]]),
+            mutations: [
+              {
+                id: "10000000-0000-4000-8000-000000003212",
+                claimKind: "static",
+                kind: "set_subjects",
+                risk: "low",
+                confidence: 0.8,
+                summary: "Two subjects on one character",
+                evidence,
+                noteId: unbound.id,
+                subjects: [
+                  { kind: "character", id: "a" },
+                  { kind: "character", id: "b" },
+                ],
+              },
+            ],
+            context: { source: third.draft.source, scope: unbound.scope, modes: unbound.modes },
+            timestamp: new Date().toISOString(),
+            holdOverLimit: true,
+          }),
+        { code: "projection_invalid" },
+      );
     },
     [() => releaseRuntime?.(), () => rm(dataDir, { recursive: true, force: true })],
   );
   process.stdout.write(
-    "Long-Term Memory chat transcript import regression: pieces, speakers, scope, mode, branches, append freshness, kept piece cuts, previous-piece context, chat import detail, and Engine story dates ok\n",
+    "Long-Term Memory chat transcript import regression: pieces, speakers, scope, mode, branches, append freshness, kept piece cuts, previous-piece context, chat import detail, Engine story dates, and full memories ok\n",
   );
 }
 

@@ -3,6 +3,7 @@ import {
   ltmDraftReviewResponseSchema,
   type LtmDraftBlockReason,
   type LtmDraftFreshness,
+  type LtmDraftMutation,
   type LtmDraftReviewDraft,
   type LtmDraftReviewMutation,
   type LtmDraftReviewResponse,
@@ -12,7 +13,7 @@ import {
   type LtmExtractionDiagnostic,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { noteIdForLtmDraftMutation, projectLtmDraftOntoNotes } from "./draft-projector.js";
+import { changesWaitingForHeld, noteIdForLtmDraftMutation, projectLtmDraftOntoNotes } from "./draft-projector.js";
 import { LongTermMemoryDraftStore } from "./draft-store.js";
 import { nowIso, uniqueStrings } from "../ltm-utils.js";
 import { isLtmSourceExtractionFingerprintCurrent } from "../extraction/source-hash.js";
@@ -82,8 +83,32 @@ export async function projectLongTermMemoryDraftReview(
           mutations: draft.mutations,
           context: { source: draft.source, scope: draft.scope, modes: draft.modes },
           timestamp: nowIso(),
+          holdOverLimit: true,
         });
         const mutations = new Map(draft.mutations.map((mutation) => [mutation.id, mutation]));
+        const waiting = projection.held.length
+          ? changesWaitingForHeld({
+              ...projection,
+              notes: new Map([
+                ...(await storage.getNotesByIds(linkTargets(draft.mutations, projection.notes))),
+                ...projection.notes,
+              ]),
+              mutations: draft.mutations,
+              sourceNoteId,
+            })
+          : new Set<string>();
+        const addRows = (
+          noteId: string,
+          note: { title?: string; type: LtmNote["type"] },
+          rows: LtmDraftReviewMutation[],
+        ) => {
+          if (!source) return;
+          const target = source.targets.get(noteId);
+          if (target) {
+            target.rows.push(...rows);
+            target.title ??= note.title;
+          } else source.targets.set(noteId, { noteId, title: note.title, noteType: note.type, rows });
+        };
         for (const note of projection.projections) {
           // Read at review time, so a memory shared after extraction still says so before you accept.
           const shared = Boolean(note.before && isSharedLtmScopedTarget(note.before.scope, draft.scope));
@@ -94,23 +119,41 @@ export async function projectLongTermMemoryDraftReview(
             diagnostics: [
               ...(rowDiagnostics.get(item.mutationId) ?? []),
               ...suspiciousResolvedThreadDiagnostics(item, note.after, openThreads),
+              ...(waiting.has(item.mutationId) ? [waitsForFullMemoryDiagnostic(item.mutationId, note.noteId)] : []),
               ...(shared ? [sharedMemoryUpdateDiagnostic(item.mutationId, note.noteId)] : []),
             ],
             changes: item.changes,
           }));
-          if (source) {
-            const target = source.targets.get(note.noteId);
-            if (target) {
-              target.rows.push(...rows);
-              target.title ??= note.after.title;
-            } else
-              source.targets.set(note.noteId, {
-                noteId: note.noteId,
-                title: note.after.title,
-                noteType: note.after.type,
-                rows,
-              });
-          }
+          addRows(note.noteId, note.after, rows);
+        }
+        const newNotes = new Map(
+          draft.mutations.flatMap((mutation) =>
+            mutation.kind === "create_note" ? [[mutation.note.id, mutation.note] as const] : [],
+          ),
+        );
+        for (const item of projection.held) {
+          const mutation = mutations.get(item.mutationId)!;
+          const before = overlay.get(item.noteId);
+          const saved = projection.notes.get(item.noteId);
+          const note = saved ?? newNotes.get(item.noteId);
+          if (!note) continue;
+          addRows(item.noteId, note, [
+            {
+              draftId: draft.id,
+              mutation,
+              disposition: item.disposition,
+              diagnostics: [
+                ...(rowDiagnostics.get(item.mutationId) ?? []),
+                saved || mutation.kind === "create_note"
+                  ? memoryFullDiagnostic(item.mutationId, item.noteId)
+                  : waitsForFullMemoryDiagnostic(item.mutationId, item.noteId),
+                ...(before && isSharedLtmScopedTarget(before.scope, draft.scope)
+                  ? [sharedMemoryUpdateDiagnostic(item.mutationId, item.noteId)]
+                  : []),
+              ],
+              changes: [],
+            },
+          ]);
         }
         if (!blockReasons.length) for (const note of projection.projections) overlay.set(note.noteId, note.after);
       } catch (error) {
@@ -202,6 +245,37 @@ function sharedMemoryUpdateDiagnostic(mutationId: string, noteId: string): LtmEx
     message:
       "This memory is shared beyond this source, for example with a character or persona. Accepting adds this change everywhere it is shared; reject it to keep the change out.",
   };
+}
+
+function memoryFullDiagnostic(mutationId: string, noteId: string): LtmExtractionDiagnostic {
+  return {
+    severity: "warning",
+    code: "projection_limit_exceeded",
+    mutationId,
+    noteId,
+    message: "This memory is full, so this change does not fit. Remove some of its text or links, then add the change.",
+  };
+}
+
+function waitsForFullMemoryDiagnostic(mutationId: string, noteId: string): LtmExtractionDiagnostic {
+  return {
+    severity: "warning",
+    code: "waits_for_full_memory",
+    mutationId,
+    noteId,
+    message:
+      "This change goes with another one that does not fit because a memory is full. Make room for that one, then add them together.",
+  };
+}
+
+/** Everything the changed memories link to, with the links still waiting in the draft. */
+function linkTargets(mutations: LtmDraftMutation[], notes: ReadonlyMap<string, LtmNote>) {
+  return uniqueStrings(
+    mutations.flatMap((mutation) => [
+      ...(notes.get(noteIdForLtmDraftMutation(mutation))?.links ?? []).map((link) => link.target),
+      ...(mutation.kind === "add_link" ? [mutation.link.target] : []),
+    ]),
+  );
 }
 
 function noteText(note: LtmNote) {
