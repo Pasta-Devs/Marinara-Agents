@@ -36,8 +36,8 @@
 //     the quiz and the sheet (SH/mc-quiz.ts)
 //   intimacyMessages: an older bible's missing intimacy block (S/intimacy.ts)
 //   whenIntimateMessages: how the cast of an older NSFW story are when intimate (#3222, S/intimacy.ts)
-//   catchUpMessages: the ties and friends' views missing since someone joined, and once per older story its weddings
-//     and children (#3227, S/story/catch-up.ts)
+//   catchUpMessages: the ties and friends' views missing since someone joined, and, in a call of its own once per older
+//     story, its weddings and children (#3227, S/story/catch-up.ts)
 //   musicScenario: what P14, the music brief per cue, describes (the premise, then the setting). P14 itself is the
 //     kit's forgeMusicBriefMessages, sent by the kit's createForgeMusicPromptService from S/audio/music.ts
 //     createMusicBriefs with SH/cues.ts MUSIC_SCENES and MUSIC_MEDIUM. musicBriefMessages builds that same prompt for
@@ -2148,9 +2148,9 @@ export interface CatchUpInput {
 }
 
 /**
- * The one call, made before a main chapter is planned (S/story/catch-up.ts), that writes what the cast's bibles lack
- * since someone joined, and once per older story the weddings and children no summary recorded. Each part is asked for
- * only when it is missing.
+ * What is written before a main chapter is planned (S/story/catch-up.ts): what the cast's bibles lack since someone
+ * joined, or once per older story the weddings and children no summary recorded (`family`, its own call, as its memory
+ * holds what only one of them may know). Each part is asked for only when it is missing.
  */
 export function catchUpMessages({
   world,
@@ -3106,10 +3106,10 @@ function webBlock(
       // says only that they have just come, so once both bibles have the tie, its history and debt are the bible's too.
       const ofA = unitOf(row.a)?.bible?.web[row.b];
       const ofB = unitOf(row.b)?.bible?.web[row.a];
+      // One bible may have a stance and the other none yet: the row's own stands in for the one that is missing.
+      const [fromA, fromB] = [ofA?.stance.trim(), ofB?.stance.trim()];
       const stance =
-        ofA?.stance.trim() && ofB?.stance.trim()
-          ? `${name(row.a)}: ${ofA.stance.trim()}; ${name(row.b)}: ${ofB.stance.trim()}`
-          : row.stance;
+        fromA || fromB ? `${name(row.a)}: ${fromA || row.stance}; ${name(row.b)}: ${fromB || row.stance}` : row.stance;
       const { history, debt } = (isNewcomerRow(row) && ofA && ofB) || row;
       return `- ${name(row.a)} and ${name(row.b)}: ${stance}. ${history} Debt: ${debt}${secrets && row.secret ? ` Secret: ${row.secret}` : ""}`;
     })

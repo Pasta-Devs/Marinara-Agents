@@ -962,6 +962,11 @@ export type StoryContext = ForgeMemoryContext & {
    * a chapter context saved from it is marked current (chapterContextOf), and one that is not may be replaced by it.
    */
   settled?: boolean;
+  /**
+   * #3227: the story, its saved memory or its small memories could not be read (logged), so this tells less than there
+   * is. Good enough for a prompt, never for what is written once from it (S/story/catch-up.ts).
+   */
+  unread?: true;
   /** #2509: the key of the previous chapter it sends in full, whose last scene a chapter's looks carry on from. */
   previous?: string;
   /** #2614: the run's memory size it was read at (World.memoryTokens; the default when none is saved). */
@@ -1831,6 +1836,7 @@ export async function recallText(deps: RecallDeps, runId: string, options: Recal
   }
   if (earlier.some((completed) => atPlace.has(completed))) context.byPlace = true;
   if (settled) context.settled = true;
+  if (unread || (memory && (!result || result.poolFailed))) context.unread = true;
   context.memoryTokens = memoryTokens;
   if (previousKey) context.previous = previousKey;
   // Only a pool that was read: one that failed sends none, and is chosen again on the next call.

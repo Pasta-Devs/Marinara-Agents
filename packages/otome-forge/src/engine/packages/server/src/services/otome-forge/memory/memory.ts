@@ -657,7 +657,7 @@ export function createOtomeMemory({
     runId: string,
     units: ReadonlyArray<{ id: string; name: string }>,
     raw: unknown,
-    sourceId?: string,
+    source?: StorySource,
   ) {
     if (!raw || typeof raw !== "object") return;
     const found = Object.entries(raw as Record<string, unknown>).flatMap(([name, fields]) => {
@@ -669,8 +669,9 @@ export function createOtomeMemory({
       });
     });
     if (!found.length) return;
-    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      const at = finishedAt(state, sourceId);
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, async (state) => {
+      if (!(await stillReads(runId, source))) return state;
+      const at = finishedAt(state, source?.id);
       return found.reduce((next, { unit, field, sentence }) => keepFirst(next, unit, field, sentence, at), state);
     });
   }
@@ -683,7 +684,7 @@ export function createOtomeMemory({
     runId: string,
     units: ReadonlyArray<{ id: string; name: string }>,
     raw: unknown,
-    sourceId?: string,
+    source?: StorySource,
   ) {
     const found = (Array.isArray(raw) ? raw : []).flatMap((entry: unknown) => {
       const { li, name, line } = (entry ?? {}) as Record<string, unknown>;
@@ -696,11 +697,20 @@ export function createOtomeMemory({
         : [];
     });
     if (!found.length) return;
-    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, (state) => {
-      const at = finishedAt(state, sourceId);
+    await store.updateDoc(runDocTarget("state", stateId(runId)), normalizeState, async (state) => {
+      if (!(await stillReads(runId, source))) return state;
+      const at = finishedAt(state, source?.id);
       return found.reduce((next, { unit, child }) => keepChild(next, unit, child, at), state);
     });
   }
+
+  /**
+   * True while a chapter still reads as it did when its summary was asked for (`asked`). Checked inside each
+   * revision-checked write of what the summary reported: the player may edit a line while the model reads, or while
+   * another write wins the previous attempt, and what they took out must not be recorded.
+   */
+  const stillReads = async (runId: string, asked?: StorySource) =>
+    !asked || (await readSources(runId)).find((candidate) => candidate.id === asked.id)?.content === asked.content;
 
   /** The day a chapter was finished (its summary can run later, after a Retry), else now. */
   const finishedAt = (state: ReturnType<typeof normalizeState>, sourceId?: string) =>
@@ -1087,10 +1097,7 @@ export function createOtomeMemory({
         if (ref && learned?.length) {
           await store.updateDoc(runDocTarget("state", stateId(request.runId)), normalizeState, async (state) => {
             const at = state.chapters[ref]?.completed;
-            // Do this inside each revision-checked attempt. A line edit may have landed while
-            // the provider was reading, or while another write was winning the previous attempt.
-            const currentSource = (await readSources(request.runId)).find((candidate) => candidate.id === ref);
-            if (!at || !currentSource || currentSource.content !== asks.source?.content) return state;
+            if (!at || !asks.source || !(await stillReads(request.runId, asks.source))) return state;
             const lis = { ...state.lis };
             for (const { li, fact, proof, via } of learned) {
               const current = lis[li];
@@ -1100,8 +1107,8 @@ export function createOtomeMemory({
             return { ...state, lis };
           });
         }
-        if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.sourceId);
-        if (asks.children) await recordChildren(request.runId, asks.units, reply.children, asks.sourceId);
+        if (asks.firsts) await recordFirsts(request.runId, asks.units, reply.firsts, asks.source);
+        if (asks.children) await recordChildren(request.runId, asks.units, reply.children, asks.source);
         if (asks.promises && asks.sourceId)
           await recordPromises(request.runId, asks.units, reply.promises, asks.sourceId, asks.open);
         return reply.summary.trim();

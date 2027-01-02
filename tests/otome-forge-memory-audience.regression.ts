@@ -432,6 +432,31 @@ test("a chapter summary records each romantic first once, never asks again for o
   assert.equal(old.lis[KAI]!.children, undefined);
 });
 
+test("#3227: a wedding or a child the player edits out while the summary is written is not recorded", async () => {
+  const sources = [{ ...SOURCES[0]! }];
+  const late = (messages: Array<{ content: string }>) => {
+    const input = JSON.parse(messages.at(-1)!.content);
+    if (!input.source) return JSON.stringify({ summary: "CONDENSED" });
+    // The chapter loses the line while the model still answers from the old one.
+    sources[0] = { ...sources[0]!, content: "They only shook hands." };
+    return JSON.stringify({
+      summary: "S",
+      firsts: { Kai: { wedding: "Kai and Ava married on the quay." } },
+      children: [{ li: "Kai", name: "Mila", line: "Mila was born in the lighthouse." }],
+    });
+  };
+  const { store, memory } = await setup(undefined, { replies: [late], sources });
+  await store.updateDoc(runDocTarget("state", stateId(RUN)), normalizeState, (state) => ({
+    ...state,
+    chapters: { ...state.chapters, "main-1": { completed: "2026-02-14T19:00:00.000Z", applied: [] } as never },
+  }));
+  assert.equal(await memory.maintain({ runId: RUN, debugMode: false }), true);
+  assert.equal((await settle(memory)).reason, "source-changed");
+  const state = (await store.readDoc(stateId(RUN), normalizeState))!;
+  assert.deepEqual([state.lis[KAI]!.wedding, state.lis[KAI]!.children], [null, undefined]);
+  assert.deepEqual(state.timeline, []);
+});
+
 test("#3227: a chapter summary records the wedding and each child once, dated, and every prompt about them knows", async () => {
   const WED = "Kai and Ava married on the quay.";
   const replies: Record<string, object> = {
