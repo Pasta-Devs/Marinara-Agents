@@ -3550,7 +3550,7 @@ test("Otome Hearth End picture shows once animated scenes are on, on by default,
   await expect(endPicture).toBeChecked();
   const row = (name: string) =>
     root.locator(".of-switch-row").filter({ has: page.getByRole("switch", { name, exact: true }) });
-  await expect(row("End picture")).toContainText("1 more image per scene");
+  await expect(row("End picture")).toContainText("1 more image and 1 more model call per scene");
   const films = row("Make animated scenes");
   await expect(films).toContainText("up to 2 images");
   await endPicture.uncheck();

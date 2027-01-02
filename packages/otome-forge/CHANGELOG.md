@@ -3,8 +3,8 @@
 ## 0.99.0 — 2027-01-02
 
 - Animated scenes now keep people looking more like themselves. The video model gets a picture of each person in the scene, in the clothes they wear there, when it can take such pictures. This costs nothing.
-- New: End picture, in Settings → Images & videos under Animated scenes. Otome Hearth also paints the last frame of each animated scene, so the video has a planned start and end. It's on by default and costs 1 more image per scene, so each one now costs up to 2 images, 1 model call and 1 video. Turn it off to keep 1 image. Video models that can't end on a picture skip it, and so do older versions of Marinara Engine.
-- If the end picture fails, the scene is made without it. Try again uses the one you already have and doesn't pay for it twice.
+- New: End picture, in Settings → Images & videos under Animated scenes. Otome Hearth also paints the last frame of each animated scene, so the video has a planned start and end. It's on by default and costs 1 more image and 1 more model call (Image prompts) per scene, so each scene's video now takes up to 2 images. Turn it off to keep 1. Video models that can't end on a picture skip it, and so do older versions of Marinara Engine.
+- If the end picture fails, the scene is made without it. Try again uses the one you already have, unless you changed the scene or your image settings.
 
 ## 0.98.3 — 2027-01-02
 

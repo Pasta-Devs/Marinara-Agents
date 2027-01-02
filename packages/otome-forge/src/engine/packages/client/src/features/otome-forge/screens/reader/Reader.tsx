@@ -940,8 +940,8 @@ function ReaderScene({ runKey, chapterKey, view, startNode, onExit, exitLabel, o
                 : t("ui.otomeForge.reader.cgQuiet")
           }
           initial={reader.review.initial}
-          {...(reader.review.target.kind === "cg" && canFilm && cg?.film && endPicture
-            ? { images: 2, video: true }
+          {...(reader.review.target.kind === "cg" && canFilm && reader.cg?.film
+            ? { images: endPicture ? 2 : 1, video: true }
             : {})}
           busy={reader.review.busy}
           error={reader.review.error}

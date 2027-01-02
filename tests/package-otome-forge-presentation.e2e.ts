@@ -1963,6 +1963,45 @@ test("Otome Hearth imageless play: old locations and key moments can be painted 
   expect(posts(calls, "/api/audio/generate")).toEqual([]);
 });
 
+test("#3218: the prompt review of an animated scene's picture names the video and the end picture, also once its line has passed", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [endPicture, cost] of [
+    [undefined, "Paints up to 2 images and makes 1 video"],
+    [false, "Paints 1 image and makes 1 video"],
+  ] as const) {
+    const fixture = createSceneStub({ ask: true, audio: false });
+    fixture.stub.view.world.videos = {
+      enabled: true,
+      connectionId: "conn-video",
+      rating: "suggestive",
+      maxSeconds: 45,
+      ...(endPicture === undefined ? {} : { endPicture }),
+    };
+    Object.assign(fixture.beat0.cg, { at: 1, film: { state: "waiting-consent", at: now() } });
+    fixture.beat0.segments[2].place = "The Stairwell";
+    await stubRoutes(page, (call) => fixture.answer(call), []);
+    let written: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (written = resolve));
+    await page.route("**/art/cg/prompt", async (route) => {
+      await gate;
+      await route.fallback();
+    });
+    const root = await openStory(page, { reviewPrompts: true });
+    await root.getByRole("button", { name: "Continue", exact: true }).first().click();
+    await expect(displayedLine(root)).toHaveText("Rain needles the glass dome.");
+    await next(root);
+    await root.getByRole("button", { name: "Paint this moment", exact: true }).click();
+    // The scene moves on to another place while the prompt is written, so the moment is no longer on screen.
+    await next(root);
+    await expect(displayedLine(root)).toHaveText("I should have stayed away. I didn’t.");
+    written();
+    const review = page.getByRole("dialog");
+    await expect(review.getByText(cost, { exact: true })).toBeVisible();
+  }
+});
+
 test("#3154: Paint this scene asks for a picture of the line being read, and reading goes on while it paints", async ({
   page,
 }, testInfo) => {

@@ -3167,7 +3167,7 @@
   "ui.otomeForge.settings.filmSecondsHint": "From {{min}} to {{max}}. Each scene takes the time its moment needs, up to this. Some video models only make shorter or longer scenes.",
   "ui.otomeForge.settings.filmSecondsInvalid": "Enter a whole number from {{min}} to {{max}}.",
   "ui.otomeForge.settings.endPicture": "End picture",
-  "ui.otomeForge.settings.endPictureHint": "Paints the last frame of each animated scene too, so the video has a planned start and end. That’s 1 more image per scene. Video models that can’t end on a picture skip it.",
+  "ui.otomeForge.settings.endPictureHint": "Paints the last frame of each animated scene too, so the video has a planned start and end. That’s 1 more image and 1 more model call per scene. Video models that can’t end on a picture skip it.",
   "ui.otomeForge.settings.videoRating": "Video rating",
   "ui.otomeForge.settings.videoRatingHint": "Separate from Heat and the image rating: it decides what animated scenes may show.",
   "ui.otomeForge.settings.videoRatingExplicitText": "Nudity and sex may appear in animated scenes under Explicit Heat.",
