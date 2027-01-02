@@ -1,3 +1,13 @@
+## 1.10.0 — 2027-01-02
+
+- "Expand with AI" is now "AI tools" and does more. Edit places rewrites places you already have, such as "it is winter now". Link lore suggests lorebook entries for your places. Both show every change, and only what you tick goes on the map.
+- Add places can put new places next to the chosen one, for example a second world.
+- Everywhere inside: one lore link can count for every place inside a building or town. Tidy links finds links you can replace this way.
+- Places on the maps are round markers with full names. The whole map fits on the screen.
+- Double-click a place on the story map to go inside. The editor's More menu opens the World Maps settings.
+- The story model gets up to 100 known places instead of 50, as a shorter list.
+- On a phone, the first tap on a place in the editor selects it, and the second opens its details.
+
 ## 1.9.4 — 2026-12-30
 
 - Map generation reads your lorebook entries, character cards, game setup and scenario whole. Before, each lorebook entry was cut after 1,000 characters and the setup with its cards after 16,000, so details near the end never reached the map. A map made from many long entries sends more text to your model. (#3145)

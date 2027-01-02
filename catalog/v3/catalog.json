@@ -5297,7 +5297,7 @@
         },
         "id": "hierarchical-maps",
         "name": "World Maps",
-        "version": "1.9.4",
+        "version": "1.10.0",
         "description": "Adds world maps to Roleplay and Game, from whole regions down to single rooms, with art and travel between places. Add the agent in Chat settings → Agents → Tracker agents for Roleplay and Game modes.",
         "engine": {
           "min": "2.5.1",
@@ -5334,18 +5334,18 @@
           },
           {
             "path": "server.mjs",
-            "sha256": "472c3b2b0ee1c8bb1bb418b654d15c3fe0bef8165b19221c7e9b0e1c7942110e",
-            "bytes": 137986
+            "sha256": "f14f2e2aba549fcea82335e44516fb834c300e90635af7323ef4f4b0575a4dad",
+            "bytes": 152191
           },
           {
             "path": "phone-server.js",
-            "sha256": "852102d327a1015ac1a925d3bc4230d218b49a29a8d9d4d4e2d0a99e2b1bb2eb",
-            "bytes": 596575
+            "sha256": "9e23bb881820ef54fbab8c90270bc683146aea81fb0f8f9fda45e29f82d44321",
+            "bytes": 610937
           },
           {
             "path": "client.js",
-            "sha256": "d658a5cc498c90c7b76a2cdc790b3ac259d3fbab47113a17d9e25438f6e20cba",
-            "bytes": 441432
+            "sha256": "6eabdacd7ea6777a8f3c574d821fb43f8b56a842366ee7448a5aafccc3392099",
+            "bytes": 475637
           }
         ],
         "permissions": [
@@ -5363,9 +5363,9 @@
       "category": "tracker",
       "iconUrl": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artwork/agent-covers/hierarchical-maps.png",
       "artifact": {
-        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.9.4.zip",
-        "sha256": "b7223af7eb31c5d401f4ea2c73f6a463a3451f56110238aa8de01b785e5b13e6",
-        "bytes": 1178805
+        "url": "https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/main/artifacts/hierarchical-maps-1.10.0.zip",
+        "sha256": "dde044bae26828a12afdc6a153bd59070fb5a3917a5232362423aa9b49a9ecc8",
+        "bytes": 1241578
       },
       "documentationUrl": "https://github.com/Pasta-Devs/Marinara-Engine/blob/main/docs/agents/hierarchical-maps.md"
     },
