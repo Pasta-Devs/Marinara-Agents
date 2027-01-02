@@ -151,6 +151,7 @@ function normalizeVideos(data: unknown): VideoSettings | undefined {
       rating: normalizeImageRating,
       maxSeconds: z.number().int().min(FILM_SECONDS_MIN).max(FILM_SECONDS_MAX),
       style: z.string().max(IMAGE_STYLE_MAX).optional(),
+      endPicture: z.boolean().optional(),
     },
     defaultVideos,
     data,

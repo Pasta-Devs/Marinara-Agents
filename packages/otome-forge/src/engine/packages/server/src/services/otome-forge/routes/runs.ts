@@ -308,6 +308,7 @@ const SettingsBody = z.object({
       rating: z.enum(IMAGE_RATINGS).optional(),
       maxSeconds: z.number().int().min(FILM_SECONDS_MIN).max(FILM_SECONDS_MAX).optional(),
       style: ImageStyleSchema.optional(),
+      endPicture: z.boolean().optional(),
     })
     .optional(),
   connections: ConnectionsSchema.optional(),

@@ -259,6 +259,8 @@ export interface VideoSettings {
   maxSeconds: number;
   /** The player's own words for how the films look (IMAGE_STYLE_MAX at most); their first picture is painted in it. */
   style?: string;
+  /** #3218: false once the player switched End picture off (SH/content.ts endPictureOn). */
+  endPicture?: boolean;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
