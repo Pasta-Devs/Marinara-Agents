@@ -12,6 +12,7 @@ import {
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/onboarding/assets.ts";
 
 type App = {
+  listen: (options: { port: number; host: string }) => Promise<unknown>;
   inject: (options: unknown) => Promise<{ statusCode: number; body: string; rawPayload: Buffer }>;
   close: () => Promise<void>;
 };
@@ -89,6 +90,17 @@ async function importEngine<T>(relativePath: string): Promise<T> {
   return import(pathToFileURL(join(engineRoot, relativePath)).href) as Promise<T>;
 }
 
+/** The Engine loads packages once its server listens, and answers 503 for a package that is still starting. */
+async function startPackages(app: App) {
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  for (let tries = 0; tries < 300; tries += 1) {
+    const status = await app.inject({ method: "GET", url: "/api/long-term-memory/status" });
+    if (status.statusCode !== 503) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("Long-Term Memory was still starting after 30 seconds");
+}
+
 async function main() {
   const artifactManifest = JSON.parse(
     unzip(["-p", artifactPath, "manifest.json"], `read ${artifactPath}/manifest.json`),
@@ -151,6 +163,7 @@ async function main() {
       assert.equal(installed.version, artifactManifest.version);
       catalogOnline = false;
       app = await buildApp();
+      await startPackages(app);
       assert.equal((await app.inject({ method: "GET", url: "/api/long-term-memory/status" })).statusCode, 200);
       // The first start copied the old folder into the package's own folder and left the old folder as it was.
       const durableRoot = join(dataDir, "package-data/long-term-memory/long-term-memory");
@@ -214,6 +227,7 @@ async function main() {
       await app.close();
       app = null;
       app = await buildApp();
+      await startPackages(app);
       assert.equal(
         (await app.inject({ method: "GET", url: "/api/long-term-memory/notes/world_artifact_lifecycle" })).statusCode,
         200,
@@ -253,6 +267,7 @@ async function main() {
       assert.equal(reinstalled.version, artifactManifest.version);
       catalogOnline = false;
       app = await buildApp();
+      await startPackages(app);
       assert.equal((await app.inject({ method: "GET", url: "/api/long-term-memory/status" })).statusCode, 200);
       assertSnapshot(durableRoot, afterMigration);
       assertSnapshot(legacyRoot, legacyBefore);
