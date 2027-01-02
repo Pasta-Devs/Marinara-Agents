@@ -184,6 +184,9 @@ export function growthChanges(
   return changes;
 }
 
+/** The identity line of the look among a change's fields, if the look is one of them. */
+const identityOf = (fields: Fields = {}) => (fields.look as { identityLine?: string } | undefined)?.identityLine;
+
 /** A stored value as its JSON reads, so one that has been through the record compares with one that has not. */
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null));
 
@@ -250,7 +253,14 @@ export async function growBibles(
       arc: input.arc.number,
       at: new Date().toISOString(),
       applied: false,
-      characters: growthChanges(reply.value, input, { lenient: true, skipped }) as GrowthChange[],
+      characters: (growthChanges(reply.value, input, { lenient: true, skipped }) as GrowthChange[]).map((change) => {
+        const unit = [...input.units, ...(input.friends ?? []).map((friend) => friend.unit)].find(
+          ({ id }) => id === change.id,
+        );
+        return unit && identityOf(change.before) !== identityOf(change.after)
+          ? { ...change, appearance: unit.identityLine }
+          : change;
+      }),
     };
     record = (await deps.store.mutateDoc(target, normalizeGrowth, (current) => current ?? written)) ?? written;
   }
@@ -268,8 +278,8 @@ export async function growBibles(
     }
     // Who they are by now decides how; someone who is neither a friend nor a love interest any more is skipped.
     const unit = await deps.store.readDoc(unitId(runId, change.id), normalizeUnit);
-    if (unit?.friend) await saveFriendBible(deps.store, runId, change.id, write);
-    else if (unit?.bible) await saveBible(deps, runId, change.id, write);
+    if (unit?.friend) await saveFriendBible(deps.store, runId, change.id, write, change.appearance);
+    else if (unit?.bible) await saveBible(deps, runId, change.id, write, undefined, change.appearance);
   }
   await deps.store.updateDoc(target, normalizeGrowth, (current) => (current ? { ...current, applied: true } : current));
 }

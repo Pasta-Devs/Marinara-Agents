@@ -43,13 +43,15 @@ export const ageChangeProblem = (from: number, bible: Pick<FriendBible, "age">):
 /**
  * Saves the bible `write` makes of the one a friend has. Their look lives on the unit too (the next paint reads it
  * there): a line the change touched steers it, and one left as it was keeps what the unit has (a look she met them in,
- * an appearance edited in Your cast). The unit as saved; 404 when there is no such friend.
+ * an appearance edited in Your cast). `appearance` is the unit's identity line that the story's own change was written
+ * from: one the player has set since stays. The unit as saved; 404 when there is no such friend.
  */
 export async function saveFriendBible(
   store: Pick<OtomeStore, "updateDoc">,
   runId: string,
   id: LiId,
   write: (current: FriendBible) => FriendBible,
+  appearance?: string,
 ): Promise<Unit> {
   const unit = await store.updateDoc(runDocTarget("unit", unitId(runId, id)), normalizeUnit, (current) => {
     if (!current.friend) throw notFound("friend");
@@ -58,7 +60,10 @@ export async function saveFriendBible(
     return {
       ...current,
       friend,
-      identityLine: friend.look.identityLine === identityLine ? current.identityLine : friend.look.identityLine,
+      identityLine:
+        friend.look.identityLine === identityLine || (appearance !== undefined && current.identityLine !== appearance)
+          ? current.identityLine
+          : friend.look.identityLine,
       outfitLine: friend.look.outfitLine === outfitLine ? current.outfitLine : friend.look.outfitLine,
     };
   });

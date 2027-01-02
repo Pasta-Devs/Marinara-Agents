@@ -953,6 +953,7 @@ test("#2689: a changed character's fields are saved with their look lines, an un
       changed: true,
       before: { want: kai.bible!.want, look: kai.bible!.look, mask: kai.bible!.mask },
       after: { want: "GROWN-WANT: to let someone else keep the lights", look: kaiLook, mask: kaiMask },
+      appearance: kai.identityLine,
     },
     { id: MIR, changed: false },
     { id: SOL, changed: false },
@@ -1365,6 +1366,41 @@ test("#3229: the growth call asks about her friends, and without any it reads as
   assert.equal(sent.replace(block, ""), user);
   const [child] = messages([friendCard({ age: 11 }, "Wren")]);
   assert.match(child, /\n- Wren is a child, under 18\. Nothing sexual or romantic ever involves them, /u);
+});
+
+test("#3229: an Image appearance the player sets while the growth call runs stays, a love interest's and a friend's", async () => {
+  const t = await arcEnded({ runKey: "r-growth-ababab" }, { mc: false });
+  await seedFriend(t, { identityLine: "PLAYER-KAVEH" });
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    identityLine: "PLAYER-KAI",
+  }));
+  const run = (await readRun(t.store, t.runId))!;
+  const looks = {
+    [KAI]: run.units.find((unit) => unit.id === KAI)!.bible!.look,
+    [KAVEH]: run.friends![0]!.friend!.look,
+  };
+  const grown = (id: string) => ({ ...looks[id]!, identityLine: "GROWN-IDENTITY", outfitLine: "GROWN-OUTFIT" });
+  await t.store.mutateDoc(runDocTarget("growth", growthId(t.runId, 1)), normalizeGrowth, () => ({
+    arc: 1,
+    at,
+    applied: false,
+    characters: [KAI, KAVEH].map((id) => ({
+      id,
+      changed: true,
+      before: { look: looks[id] },
+      after: { look: grown(id) },
+      appearance: "WHAT-THE-CALL-READ",
+    })),
+  }));
+  const next = await t.call("POST", "/runs/:run/arcs", { choice: "continue" });
+  assert.equal(next.status, 200, JSON.stringify(next.body));
+  const after = (await readRun(t.store, t.runId))!;
+  const kai = after.units.find((unit) => unit.id === KAI)!;
+  const kaveh = after.friends![0]!;
+  assert.deepEqual([kai.bible!.look, kaveh.friend!.look], [grown(KAI), grown(KAVEH)], "the bibles carry the change");
+  assert.deepEqual([kai.identityLine, kai.outfitLine], ["PLAYER-KAI", "GROWN-OUTFIT"]);
+  assert.deepEqual([kaveh.identityLine, kaveh.outfitLine], ["PLAYER-KAVEH", "GROWN-OUTFIT"]);
 });
 
 test("#3229: a growth record naming someone who is no friend any more does not hold up the next arc", async () => {

@@ -13,6 +13,8 @@ export interface GrowthChange {
   before?: Record<string, unknown>;
   /** Only when changed: the same fields as they are now. */
   after?: Record<string, unknown>;
+  /** Only when their looks changed: the Image appearance on their unit as the call read it ("" when it had none). */
+  appearance?: string;
 }
 
 export interface GrowthRecord {
@@ -34,6 +36,7 @@ const GrowthSchema: ZodType<GrowthRecord> = z.object({
       changed: z.boolean(),
       before: z.record(z.string(), z.unknown()).optional(),
       after: z.record(z.string(), z.unknown()).optional(),
+      appearance: z.string().optional(),
     }),
   ),
 });
