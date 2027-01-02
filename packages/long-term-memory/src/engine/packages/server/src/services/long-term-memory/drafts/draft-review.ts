@@ -126,10 +126,16 @@ export async function projectLongTermMemoryDraftReview(
           }));
           addRows(note.noteId, note.after, rows);
         }
+        const newNotes = new Map(
+          draft.mutations.flatMap((mutation) =>
+            mutation.kind === "create_note" ? [[mutation.note.id, mutation.note] as const] : [],
+          ),
+        );
         for (const item of projection.held) {
           const mutation = mutations.get(item.mutationId)!;
           const before = overlay.get(item.noteId);
-          const note = projection.notes.get(item.noteId) ?? (mutation.kind === "create_note" ? mutation.note : null);
+          const saved = projection.notes.get(item.noteId);
+          const note = saved ?? newNotes.get(item.noteId);
           if (!note) continue;
           addRows(item.noteId, note, [
             {
@@ -138,7 +144,9 @@ export async function projectLongTermMemoryDraftReview(
               disposition: item.disposition,
               diagnostics: [
                 ...(rowDiagnostics.get(item.mutationId) ?? []),
-                memoryFullDiagnostic(item.mutationId, item.noteId),
+                saved || mutation.kind === "create_note"
+                  ? memoryFullDiagnostic(item.mutationId, item.noteId)
+                  : waitsForFullMemoryDiagnostic(item.mutationId, item.noteId),
                 ...(before && isSharedLtmScopedTarget(before.scope, draft.scope)
                   ? [sharedMemoryUpdateDiagnostic(item.mutationId, item.noteId)]
                   : []),

@@ -3283,6 +3283,53 @@ async function main() {
       });
       assert.match((await miraNote()).sections.traits!.text, /dawn watch/, "with room, they can be added together");
 
+      // A new memory can itself have too many links once its source link is added. Its own changes and the ones that link
+      // to it wait with it.
+      const { note: crowded } = newNote("timeline_long_march", "timeline_event", "event", "The long march.", []);
+      const march = await new LongTermMemoryDraftStore(fullRoot).createDraft({
+        source: third.draft.source,
+        scope: third.draft.scope,
+        modes: third.draft.modes,
+        response: {
+          summary: "Read the march piece",
+          mutations: [
+            change(1, {
+              kind: "create_note",
+              note: {
+                ...crowded,
+                links: Array.from({ length: 250 }, (_, index) => ({
+                  target: gateBurns.id,
+                  relation: "involves",
+                  aspect: `part_${index}`,
+                })),
+              },
+            }),
+            change(2, { kind: "set_keywords", noteId: crowded.id, keywords: ["march"] }),
+            change(3, {
+              kind: "add_link",
+              noteId: roomy.id,
+              link: { target: crowded.id, relation: "caused_by" },
+            }),
+            change(4, newNote("timeline_camp_rests", "timeline_event", "event", "The camp rests.", [])),
+          ],
+        },
+      } as never);
+      const marchApplied = await applyLongTermMemoryDraft(march.id, {
+        root: fullRoot,
+        autoApplyLowRiskOnly: true,
+        rebuildIndexes: false,
+      });
+      assert.deepEqual(marchApplied.appliedMutationIds.map(numberOf), [4], "only the unrelated event is saved");
+      const marchReview = await reviewOf(march.id);
+      assert.deepEqual(marchReview.blocked, []);
+      assert.deepEqual(
+        marchReview.rows
+          .map((row) => [numberOf(row.mutation.id), ...row.diagnostics.map((item) => item.code)].join(" "))
+          .sort(),
+        ["1 projection_limit_exceeded", "2 waits_for_full_memory", "3 waits_for_full_memory"],
+        "a new memory that does not fit keeps every change that needs it waiting",
+      );
+
       // Only a lack of room makes a change wait. One that could never be saved still fails.
       const { subjects: _subjects, ...unbound } = await miraNote();
       assert.throws(

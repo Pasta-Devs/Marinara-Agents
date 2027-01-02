@@ -171,17 +171,21 @@ function projectWithinLimits(options: LtmDraftMutationGroupOptions) {
   const kept: LtmDraftMutation[] = [];
   const held: LtmHeldMutation[] = [];
   for (const mutation of options.mutations) {
-    try {
-      projection = projectMutationGroup({ ...options, mutations: [...kept, mutation] });
-      kept.push(mutation);
-    } catch (error) {
-      if (!isProjectionLimitError(error)) throw error;
-      held.push({
-        mutationId: mutation.id,
-        noteId: noteIdForLtmDraftMutation(mutation),
-        disposition: dispositionForMutation(projection?.after ?? options.existing, mutation),
-      });
+    // When a new memory itself does not fit, there is nothing to add its other changes to, so they are held with it.
+    if (options.existing || projection || mutation.kind === "create_note") {
+      try {
+        projection = projectMutationGroup({ ...options, mutations: [...kept, mutation] });
+        kept.push(mutation);
+        continue;
+      } catch (error) {
+        if (!isProjectionLimitError(error)) throw error;
+      }
     }
+    held.push({
+      mutationId: mutation.id,
+      noteId: noteIdForLtmDraftMutation(mutation),
+      disposition: dispositionForMutation(projection?.after ?? options.existing, mutation),
+    });
   }
   return { projection, held };
 }
@@ -221,7 +225,8 @@ export function projectLtmDraftOntoNotes(options: {
 
 /**
  * The changes that fit but have to wait for a held one: their event, its new text or the link to it did not fit, or
- * they belong to a new memory that waits. `notes` must include the events the changed memories link to.
+ * they belong or link to a new memory that is held or waits. `notes` must include the events the changed memories link
+ * to.
  */
 export function changesWaitingForHeld(options: {
   notes: ReadonlyMap<string, LtmNote>;
@@ -242,7 +247,9 @@ export function changesWaitingForHeld(options: {
     const leftNoteIds = new Set(left.map(noteIdForLtmDraftMutation));
     const missingNoteIds = new Set(
       left.flatMap((mutation) =>
-        mutation.kind === "create_note" && newNoteIds.has(mutation.note.id) ? [mutation.note.id] : [],
+        mutation.kind === "create_note" && (newNoteIds.has(mutation.note.id) || !options.notes.has(mutation.note.id))
+          ? [mutation.note.id]
+          : [],
       ),
     );
     const leftTextNoteIds = new Set(
