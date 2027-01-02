@@ -333,7 +333,7 @@ export function SlpHubDiscover({
             <div className="grid grid-cols-2 gap-2.5 @min-[40rem]:grid-cols-3 @min-[40rem]:gap-3">{cards}</div>
           ) : discover.active ? (
             <SlpEmptyState
-              title={localizeUi("ui.slurp.discover.noMatches", { defaultValue: "No Creators match these filters" })}
+              title={localizeUi("ui.slurp.discover.noMatches", { defaultValue: "No creators match these filters" })}
               action={localizeUi("ui.slurp.discover.clearFilters", { defaultValue: "Clear filters" })}
               onAction={discover.clear}
             />

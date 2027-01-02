@@ -50,9 +50,13 @@ import {
   slpRefreshRuns,
   slpCreatorCreatorReplyClaims,
 } from "../../../db/schema/slurp.js";
-import { newId, now } from "../../../utils/id-generator.js";
+import { newId } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import { slurpDramaStageFactor } from "../world/slp-drama-storage.js";
+import {
+  reconcileSlurpPublicHandles,
+  relinkSlurpPersonaActivityOnce,
+} from "../creators/slp-persona-identity-storage.js";
 import { pruneRefreshRuns as pruneSlpRefreshRuns } from "@social-kit/refresh-run-retention";
 import { enqueueSlurpFinancial } from "../../base/host/slp-financial-queue.js";
 import {
@@ -63,15 +67,9 @@ import {
 } from "../../modules/creators/slp-creator-state.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import { SLURP_SETTINGS_KEY, SLURP_CREATOR_STATE_KEY, slurpViewerSettingsKey } from "./slp-storage-constants.js";
-import {
-  normalizeSlpAccountSettings,
-  normalizeHandle,
-  nextAvailablePublicHandle,
-  isToggleInteractionType,
-} from "../../modules/records/slp-storage-model.js";
+import { normalizeSlpAccountSettings, isToggleInteractionType } from "../../modules/records/slp-storage-model.js";
 import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import type {
-  AccountRow,
   DeleteStoredInteractionCommand,
   InsertInteractionCommand,
 } from "../../modules/records/slp-storage-model.js";
@@ -350,38 +348,12 @@ export function createSlurpStorageContext(db: DB) {
     });
   };
 
-  const reconcilePublicHandles = () => {
-    if (publicHandleReconciliation) return publicHandleReconciliation;
-    publicHandleReconciliation = db
-      .transaction(async (tx) => {
-        const rows = await tx.select().from(slpAccounts).where(eq(slpAccounts.platform, "slurp"));
-        const groups = new Map<string, AccountRow[]>();
-        for (const row of rows) {
-          const normalized = normalizeHandle(row.handle, row.entityId);
-          const group = groups.get(normalized);
-          if (group) group.push(row);
-          else groups.set(normalized, [row]);
-        }
-
-        const reserved = new Set(groups.keys());
-        for (const [base, group] of groups) {
-          group.sort(
-            (left, right) =>
-              String(left.createdAt).localeCompare(String(right.createdAt)) || left.id.localeCompare(right.id),
-          );
-          const keeper = group.find((row) => row.handle === base) ?? group[0]!;
-          for (const duplicate of group) {
-            if (duplicate.id === keeper.id) continue;
-            const handle = nextAvailablePublicHandle(base, reserved);
-            reserved.add(handle);
-            await tx.update(slpAccounts).set({ handle, updatedAt: now() }).where(eq(slpAccounts.id, duplicate.id));
-          }
-          if (keeper.handle !== base) {
-            await tx.update(slpAccounts).set({ handle: base, updatedAt: now() }).where(eq(slpAccounts.id, keeper.id));
-          }
-        }
-      })
-      .catch((error) => {
+  /** `fresh` after an edit that can change who may share a handle; otherwise once per storage. */
+  const reconcilePublicHandles = (fresh = false) => {
+    if (fresh) publicHandleReconciliation = null;
+    publicHandleReconciliation ??= relinkSlurpPersonaActivityOnce(db)
+      .then(() => reconcileSlurpPublicHandles(db))
+      .catch((error: unknown) => {
         publicHandleReconciliation = null;
         throw error;
       });
@@ -421,7 +393,7 @@ export function createSlurpStorageContext(db: DB) {
         content: input.content?.trim() || null,
         imageUrl: input.imageUrl?.trim() || null,
         actorSnapshot: JSON.stringify(snapshotForAccount(input.actor)),
-        createdAt: now(),
+        createdAt: slurpWorldNow().toISOString(),
       });
     } catch (error) {
       const toggleKeys = ["postId", "actorAccountId", "type", "parentInteractionId"];
@@ -603,7 +575,7 @@ export function createSlurpStorageContext(db: DB) {
           content: optionId,
           imageUrl,
           actorSnapshot: JSON.stringify(snapshotForAccount(currentActor)),
-          createdAt: now(),
+          createdAt: slurpWorldNow().toISOString(),
         });
       }
       const updated = await tx.select().from(slpInteractions).where(eq(slpInteractions.id, voteId));

@@ -14,7 +14,7 @@
 // Date Night's places or a place the story has painted) and, if she likes, what they do. Each love interest comes on
 // one such date per local week (from Monday); it pays as a won date does, its affection split among everyone on it.
 // Pure TypeScript: types, constants and pure functions.
-import type { ActivityGrant, BackgroundPlan, Grievance, LiId, LiState, Paint } from "./api-types";
+import type { ActivityGrant, BackgroundPlan, Grievance, LiId, LiState, Paint, WindowPlan } from "./api-types";
 import type { MusicMood } from "./faces";
 import type { GiftId } from "./shop";
 import type { ItemView } from "./wish";
@@ -192,12 +192,17 @@ export interface DateEntry {
   gift?: GiftId;
 }
 
-/** #3034: one player invitation per run, until saved or cancelled. The player's words stay private. */
-export type DatePlanning = BackgroundPlan;
+/**
+ * #3034: one date planned per run, until saved or cancelled. The player's words stay private. #3107: a Wish date and one
+ * a love interest asked for say what opens their screen again (`open`).
+ */
+export type DatePlanning = BackgroundPlan | (WindowPlan & { open: PlannedOpen });
+export type PlannedOpen = { item: string } | { invite: { li: LiId; message: string } };
 
 /** GET /runs/:run/dates */
 export interface DatesView {
-  plan?: DatePlanning;
+  /** The date being planned in the background, or how the last one ended; null for none. Absent from an older server. */
+  plan?: DatePlanning | null;
   /** Finished dates, newest first. */
   dates: DateEntry[];
   /** #2303: every date not counted yet (one read to its end included), newest first. */

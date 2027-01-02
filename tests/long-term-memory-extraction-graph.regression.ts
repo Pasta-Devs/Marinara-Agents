@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion } from "./regression-helpers.ts";
 import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 
 async function main() {
   const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
@@ -13,8 +14,6 @@ async function main() {
     diagnosticsRequireExtractionReview,
     evidenceUnitMessages,
     evidenceUnitResponseFormat,
-    SAVED_SECTIONS_CHARACTER_CHARS,
-    SAVED_SECTIONS_TOTAL_CHARS,
     parseEvidenceUnitPayload,
   } = await import(`${source}/extraction/evidence-unit-extraction.ts`);
   const { compileLtmEvidenceUnits } = await import(`${source}/extraction/evidence-unit-compiler.ts`);
@@ -650,29 +649,28 @@ async function main() {
   assert.ok(participantPrompt([{ id: listedCharacter, title: "Mira Vale" }]).includes(listedRule));
   assert.ok(!participantPrompt([]).includes(listedRule));
   assert.ok(participantPrompt([]).includes("with involves (target char_<that unit's subjectId>)"));
-  // Issue #2733: a listed character this piece names gets its saved section text, newest first and within the caps,
-  // with the rule to add only new or changed facts. A listed character the piece does not name gets none.
+  // Issue #2733: a listed character this piece names gets its saved section text, with the rule to add only new or
+  // changed facts. A listed character the piece does not name gets none.
   const savedCharacter = (id: string, title: string, text: string) => ({
     id,
     title,
     sections: { identity: { text: `${title} is a courier.` }, backstory: { text } },
   });
+  const savedMessages = (sourceText: string, characters: any[], languageModel: any = {}) =>
+    evidenceUnitMessages({
+      sourceNote: chat,
+      sourceText,
+      scope: {},
+      modes: ["roleplay"],
+      sourceHash: sourceHashForLtmSourceNote(chat),
+      mode: "roleplay",
+      resolveSubjectNames: true,
+      languageModel,
+      previousPiece: { tail: "", events: [], threads: [], characters, relationships: [] },
+    } as any);
   const savedPrompt = (sourceText: string, characters: any[]) =>
-    JSON.parse(
-      String(
-        evidenceUnitMessages({
-          sourceNote: chat,
-          sourceText,
-          scope: {},
-          modes: ["roleplay"],
-          sourceHash: sourceHashForLtmSourceNote(chat),
-          mode: "roleplay",
-          resolveSubjectNames: true,
-          previousPiece: { tail: "", events: [], threads: [], characters, relationships: [] },
-        } as any)[1]?.content,
-      ),
-    ).previousPiece;
-  const longText = "Grew up by the docks. ".repeat(200);
+    JSON.parse(savedMessages(sourceText, characters)[1].content).previousPiece;
+  const longText = `${"Grew up by the docks. ".repeat(200)}Left for Vell at last.`;
   const savedCharacters = [
     savedCharacter("char_mira_vale", "Mira Vale", "Mira Vale grew up in the archive."),
     savedCharacter("char_ilse_dorn", "Ilse Dorn", longText),
@@ -681,10 +679,8 @@ async function main() {
     ),
     savedCharacter("char_tom_reed", "Tom Reed", "Tom Reed keeps the gate."),
   ];
-  const saved = savedPrompt(
-    "Mira hands Ilse the ledger while Aren, Bram, Cato, Dara and Edda watch the gate.",
-    savedCharacters,
-  );
+  const savedSource = "Mira hands Ilse the ledger while Aren, Bram, Cato, Dara and Edda watch the gate.";
+  const saved = savedPrompt(savedSource, savedCharacters);
   const savedOf = (id: string) => saved.characters.find((item: any) => item.id === id)?.savedSections;
   assert.deepEqual(
     savedOf("char_mira_vale"),
@@ -692,20 +688,30 @@ async function main() {
     "a character named by first name shows its saved sections whole",
   );
   assert.equal(savedOf("char_tom_reed"), undefined, "a listed character the piece does not name shows none");
-  const shownLength = (sections: Record<string, string> = {}) =>
-    Object.values(sections).reduce((total, text) => total + text.length, 0);
-  const ilseShown = shownLength(savedOf("char_ilse_dorn"));
-  assert.ok(
-    ilseShown <= SAVED_SECTIONS_CHARACTER_CHARS && ilseShown > SAVED_SECTIONS_CHARACTER_CHARS - 10,
-    `a long memory is cut at the cap: ${ilseShown}`,
-  );
-  assert.ok(savedOf("char_ilse_dorn").backstory.endsWith("…"), "a cut section says it was cut");
-  const totalShown = saved.characters.reduce((total: number, item: any) => total + shownLength(item.savedSections), 0);
-  assert.ok(
-    totalShown <= SAVED_SECTIONS_TOTAL_CHARS,
-    `all shown section text stays within the total cap: ${totalShown}`,
-  );
-  assert.equal(savedOf("char_edda"), undefined, "a character past the total cap shows none");
+  for (const id of ["char_ilse_dorn", "char_edda"])
+    assert.equal(savedOf(id).backstory, longText, `a long memory is shown to its end: ${id}`);
+  // On a small window only the long saved texts end sooner; without room for any, the prompt goes without them.
+  const [wholeSystem, wholeUser] = savedMessages(savedSource, savedCharacters);
+  const promptTokens = Math.ceil((wholeSystem.content.length + wholeUser.content.length) / 4);
+  for (const [window, shows] of [
+    [promptTokens + 2_000, true],
+    [promptTokens - 7_500, false],
+  ] as const) {
+    const messages = savedMessages(
+      savedSource,
+      savedCharacters,
+      fittingModel(window, () => ""),
+    );
+    const { sourceText, previousPiece, ...rest } = JSON.parse(messages[1].content);
+    assert.equal(messages[0].content, wholeSystem.content, "the instructions stay whole");
+    assert.equal(sourceText, savedSource, "the source stays whole");
+    assert.deepEqual(Object.keys(rest).length, Object.keys(JSON.parse(wholeUser.content)).length - 2);
+    assert.equal(previousPiece.characters.length, savedCharacters.length);
+    const mira = previousPiece.characters[0].savedSections;
+    assert.equal(mira?.backstory, shows ? "Mira Vale grew up in the archive." : undefined);
+    assert.equal(Boolean(previousPiece.savedSectionsRule), shows);
+    assert.ok((previousPiece.characters[1].savedSections?.backstory ?? "").length < longText.length);
+  }
   const titled = [
     savedCharacter("char_archivist", "The Archivist", "The Archivist keeps the keys."),
     savedCharacter("char_dr_wren", "Dr. Wren", "Dr. Wren mends the lamps."),
@@ -5110,6 +5116,15 @@ async function main() {
     assert.ok(keywordKeys(createdNote.keywords).includes("observatory script"));
     assert.ok(keywordKeys(createdNote.keywords).includes("brass gate"));
     assert.deepEqual(createdNote.manualKeywords, [], "a projected new note must keep extracted keywords generated");
+    const { manualKeywords: _noList, ...oldSuggestion } = created.note;
+    const acceptedOld = projectLtmDraftMutationGroup({
+      existing: null,
+      mutations: [{ ...created, note: oldSuggestion }],
+      context: keywordContext,
+      timestamp,
+    }).after;
+    assert.deepEqual(acceptedOld.keywords, createdNote.keywords);
+    assert.deepEqual(acceptedOld.manualKeywords, [], "a suggestion without a manual list holds generated keywords");
 
     const dataDir = await mkdtemp(join(tmpdir(), "marinara-ltm-generated-keywords-"));
     const releaseHost = configurePackageRuntime({

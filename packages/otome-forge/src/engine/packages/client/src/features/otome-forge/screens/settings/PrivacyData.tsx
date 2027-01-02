@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { LOOK_STORAGE_KEY } from "../../hooks/use-look";
-import { CARE_NOTE_STORAGE_KEY, CYCLE_STORAGE_KEY, PROFILE_STORAGE_KEY } from "../../lib/cycle-storage";
+import { CARE_NOTE_STORAGE_KEY, CYCLE_STORAGE_KEY, isInPhoneApp, PROFILE_STORAGE_KEY } from "../../lib/cycle-storage";
 import { bibleQuizKey, clearDraft, hasDraft, SETUP_DRAFT_KEY } from "../setup/draft";
 import { Section } from "../setup/parts";
 import { DeleteCycleData } from "./Tracker";
@@ -24,7 +24,10 @@ const STATEMENTS: readonly { key: string; Icon: LucideIcon }[] = [
   { key: "ui.otomeForge.settings.privacyShared", Icon: ShieldCheck },
   { key: "ui.otomeForge.settings.privacyProviders", Icon: Globe },
   { key: "ui.otomeForge.settings.privacyBrowser", Icon: MonitorSmartphone },
-  { key: "ui.otomeForge.settings.privacyTracker", Icon: Flower2 },
+  {
+    key: isInPhoneApp() ? "ui.otomeForge.settings.privacyTrackerApp" : "ui.otomeForge.settings.privacyTracker",
+    Icon: Flower2,
+  },
   { key: "ui.otomeForge.settings.privacySafari", Icon: MonitorSmartphone },
   { key: "ui.otomeForge.settings.privacyAdminSecret", Icon: KeyRound },
   { key: "ui.otomeForge.settings.privacyGate", Icon: ShieldCheck },
@@ -74,7 +77,7 @@ export function PrivacyData() {
         </p>
         <DeleteCycleData />
       </Section>
-      <p className="of-hint">{t("ui.otomeForge.settings.privacyDelete")}</p>
+      <p className="of-hint">{t("ui.otomeForge.settings.privacyDeleteStory")}</p>
     </div>
   );
 }

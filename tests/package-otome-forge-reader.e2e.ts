@@ -216,6 +216,8 @@ function createStoryStub({
   askLate = false,
   /** #2503: they were answered meanwhile in another tab: Continue's answers are refused as `conflict`. */
   answeredElsewhere = false,
+  /** #3164: more love interests, by name, who took part in the chapter and share its affection with Cassian. */
+  others = [] as string[],
 } = {}) {
   const calls: Call[] = [];
   const now = () => new Date().toISOString();
@@ -278,6 +280,15 @@ function createStoryStub({
         level: 1,
         stage: 1,
       },
+      ...others.map((name, index) => ({
+        id: `li-other-000${index}`,
+        name,
+        pronouns: { subject: "they", object: "them", possessive: "their" },
+        source: "archetype",
+        accent: "#B8E7A6",
+        level: 1,
+        stage: 1,
+      })),
     ],
     forge: { phase: "ready", steps: [] },
     starlight: 2000,
@@ -327,7 +338,12 @@ function createStoryStub({
       grants.push(
         { source: "chapter", starlight: 160 },
         { source: "lead", li: ILVAR, affection: 150 },
-        { source: "foil", li: CASSIAN, affection: 60 },
+        { source: "foil", li: CASSIAN, affection: 100 / (others.length + 1) },
+        ...others.map((_, index) => ({
+          source: "foil",
+          li: `li-other-000${index}`,
+          affection: 100 / (others.length + 1),
+        })),
       );
       view.starlight += 160;
       view.lis[0].level = 3;
@@ -553,7 +569,13 @@ async function openStory(page: Page): Promise<Locator> {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          sidebarOpen: false,
+          rightPanelOpen: false,
+          appAccentPulseMode: false,
+        },
         version: 65,
       }),
     );
@@ -934,6 +956,38 @@ test("Otome Hearth #3083: a scene request cut while the app is minimized shows n
   await expect(line(root)).toContainText("Rain needles the glass dome.");
   expect(asks).toHaveLength(2);
   expect(posts(stub, "/cancel")).toHaveLength(0);
+});
+
+test("Otome Hearth #3093: a scene that failed while the app was minimized shows the failure on the return, and only Try again asks for a new one", async ({
+  page,
+}) => {
+  // The first ask is cut with the app; its write fails meanwhile, which is what the same ask gets on the return.
+  const { root, asks } = await openFirstScene(page, (route, ask) => {
+    if (ask === 1) return undefined;
+    if (ask === 2)
+      return route.fulfill({
+        status: 502,
+        json: { error: "The model's reply was malformed twice.", code: "bad-format", job: "narration" },
+      });
+    return route.fallback();
+  });
+  await expect(writingScene(root)).toBeVisible();
+  await setMinimized(page, true);
+  await setMinimized(page, false);
+  await expect(failedScene(root)).toBeVisible();
+  await expect(root.getByRole("button", { name: "Switch connection", exact: true })).toBeVisible();
+  expect(asks).toHaveLength(2);
+  expect(asks[0]!.ask, "every ask has an id").toMatch(/^.{1,40}$/u);
+  expect(asks[1], "the same ask").toEqual(asks[0]);
+  // Leaving and coming back again asks for nothing: the failure waits for the player.
+  await setMinimized(page, true);
+  await setMinimized(page, false);
+  await page.waitForTimeout(300);
+  expect(asks).toHaveLength(2);
+  await root.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(line(root)).toContainText("Rain needles the glass dome.");
+  expect(asks).toHaveLength(3);
+  expect(asks[2]!.ask, "a new ask").not.toBe(asks[0]!.ask);
 });
 
 test("Otome Hearth #3083: a scene is asked for again at most three times, then the failure notice and Try again", async ({
@@ -1483,6 +1537,37 @@ test("Otome Hearth #2982: the Lead dialog closes while the chapter plans, and co
   expect(pageErrors.filter((message) => !message.includes("'localStorage' property"))).toEqual([]);
 });
 
+test("Otome Hearth #3107: a scene being written says it goes on without her, and its button leads back to Story", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const stub = createStoryStub();
+  await stubRoutes(page, stub);
+  const root = await openStory(page);
+  await root.getByRole("button", { name: "Choose who leads" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /Ilvar Thorne/ })
+    .click();
+  await hold(page, "**/chapters/main-1/beats/0");
+  await root.getByRole("button", { name: "Begin" }).click();
+  const panel = root.locator(".of-writing");
+  await expect(panel).toContainText("Writing the next scene…");
+  await expect(panel).toContainText("You can leave meanwhile.");
+  await expect(panel.getByRole("button", { name: "Cancel" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("writing.png") });
+  const dropped: string[] = [];
+  page.on("requestfailed", (request) => dropped.push(new URL(request.url()).pathname));
+  await panel.getByRole("button", { name: "Back to the story" }).click();
+  await expect(root.getByRole("heading", { level: 1, name: "Story" })).toBeVisible();
+  expect(
+    dropped.filter((path) => path.endsWith("/beats/0")),
+    "a request only just sent still arrives",
+  ).toEqual([]);
+  await expect(root.getByText(CHAPTER.title).first()).toBeVisible();
+  expect(posts(stub, "/cancel"), "leaving never stops the writing").toHaveLength(0);
+});
+
 // Meaningful alpha silhouettes replace the old 2x2 any-transparent-pixel fixture.
 const SPEAKER_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAACAAAAAwCAYAAABwrHhvAAAAdElEQVR4nO3UwQ3AIAxDUYZlWLaiE5DGoVGg+gefkOwnhGij91aZ0vGvALMCMI2kA6xxGZExLiEAZI27EVfdAAAF4e6LAN4QUlcUsELIPQCOBkR+PvlxAgAAAAAAABZgF+TqBQBgF+A5AwAAAID/AFJSDngAseuGfqFuDUUAAAAASUVORK5CYII=";
@@ -1868,9 +1953,9 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
   const corridorUrl = "/__otome-test/corridor.png";
   const ready = (url: string) => ({ state: "ready", at: written.at, url });
   const segments = [
-    seg("", "Rain on the dome.", { place: "The Observation Room" }),
+    seg("", "Rain on the dome.", { place: "Observatory, The Observation Room" }),
     seg("Ilvar Thorne", "Stay.", { expression: "tender" }),
-    seg("", "The lens hums.", { place: "The Observation Room" }),
+    seg("", "The lens hums.", { place: "The Observation Room, Observatory" }),
     seg("Ilvar", "Just a moment longer."),
     seg("", "The corridor below is cold.", { place: "The Lower Corridor" }),
     seg("Ilvar", "Wait for me."),
@@ -1881,7 +1966,7 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       {
         ...BEATS[0],
         places: [
-          { name: "The Observation Room", tags: "glass dome, night" },
+          { name: "Observatory, The Observation Room", tags: "glass dome, night" },
           { name: "The Lower Corridor", tags: "stone corridor, lamps" },
         ],
         segments,
@@ -1897,7 +1982,11 @@ test("Otome Hearth a story CG gives way to the next place's background, not the 
       const reply = fixture.answer(call);
       if (call.path === `/api/otome-forge/runs/${RUN}`) {
         (reply.json as Json).view.world.places = {
-          "the-observation-room": { name: "The Observation Room", tags: "glass dome, night", art: ready(roomUrl) },
+          "the-observation-room-observatory": {
+            name: "The Observation Room, Observatory",
+            tags: "glass dome, night",
+            art: ready(roomUrl),
+          },
           "the-lower-corridor": { name: "The Lower Corridor", tags: "stone corridor, lamps", art: ready(corridorUrl) },
         };
       }
@@ -2750,7 +2839,7 @@ for (const ended of [false, true]) {
   });
 }
 
-test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside a side story still open", async ({
+test("Otome Hearth Story (#2591): an arc's ways on and End the story show beside a side story still open", async ({
   page,
 }) => {
   const stub = createStoryStub();
@@ -2814,7 +2903,7 @@ test("Otome Hearth Story (#2591): an arc's ways on and End the Story show beside
   // The server plans the finale with a side story open (nextEndingStep waits only for a main chapter), so End the Story
   // is there to press, not the hint to finish the chapter first.
   const ending = root.getByRole("region", { name: "Your ending" });
-  await expect(ending.getByRole("button", { name: "End the Story" })).toBeVisible();
+  await expect(ending.getByRole("button", { name: "End the story" })).toBeVisible();
   await expect(ending).not.toContainText("Finish the chapter you're reading first");
 });
 
@@ -2980,7 +3069,7 @@ for (const outcome of ["ready", "uncut"] as const) {
     const opened = packagePosts();
     expect(opened).toHaveLength(1);
     expect(opened[0]!.path).toBe(`/api/otome-forge/runs/${RUN}/chapters/main-1/beats/0`);
-    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["debugMode", "timeZone"]);
+    expect(Object.keys(opened[0]!.body!).sort()).toEqual(["ask", "debugMode", "timeZone"]);
     await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60_000));
     const reads = () =>
       stub.calls.filter(
@@ -3330,7 +3419,7 @@ test("Otome Hearth a side character's painted sprite on screen can be repainted,
   await expect(repaint).toHaveCount(0);
 });
 
-test("Otome Hearth Settings → Images offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
+test("Otome Hearth Settings → Images & videos offers Side character sprites, off, with its cost, and saves it (0.20.0)", async ({
   page,
 }) => {
   const stub = sideCharacterStub(() => ({ key: "arin vale", art: null }), { sideSprites: false });
@@ -3357,7 +3446,7 @@ test("Otome Hearth Settings → Images offers Side character sprites, off, with 
   );
   const root = await openStory(page);
   await root.getByRole("button", { name: "Settings", exact: true }).click();
-  await root.getByRole("tab", { name: "Images" }).click();
+  await root.getByRole("tab", { name: "Images & videos" }).click();
   const toggle = root.getByRole("switch", { name: "Side character sprites" });
   await expect(toggle).not.toBeChecked();
   const row = root
@@ -3837,6 +3926,53 @@ test("Otome Hearth Write your own… (#2146) on a 375 × 667 phone: four options
   await expect(root.getByRole("heading", { name: "Chapter complete" })).toBeVisible();
 });
 
+test("#3164: a chapter's end lists everyone who earned affection, scrolling between its title and its buttons", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const others = ["Mireille Vantablanc", "Jack of the Lanterns", "Jill Harrowgate"];
+  const stub = createStoryStub({ startAt: 2, storyBeats: [...BEATS.slice(0, 2), closingBeat()], others });
+  const root = await toClosingDecision(page, stub, mobile);
+  await root.getByRole("button", { name: "Stay with him." }).click();
+  await expect(line(root)).toContainText("I’m still here.");
+  await next(root);
+  const title = root.getByRole("heading", { name: "Chapter complete" });
+  await expect(title).toBeFocused();
+  const rows = root.locator(".of-grant");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.last()).toContainText("Jill Harrowgate · +25 affection");
+  const sizes = mobile
+    ? [
+        { width: 375, height: 667 },
+        { width: 320, height: 568 },
+        { width: 844, height: 390 },
+      ]
+    : [{ width: 1280, height: 720 }];
+  for (const size of sizes) {
+    await page.setViewportSize(size);
+    const head = (await root.locator(".of-reader-head").boundingBox())!;
+    for (const row of [rows.first(), rows.last()]) {
+      await row.scrollIntoViewIfNeeded();
+      await expect(row).toBeInViewport({ ratio: 0.9 });
+      const box = (await title.boundingBox())!;
+      expect(box.y, `the title is below the header at ${size.width}`).toBeGreaterThanOrEqual(head.y + head.height);
+      await root.getByRole("button", { name: "Back to the story" }).click({ trial: true });
+    }
+    await page.screenshot({ path: testInfo.outputPath(`chapter-end-${size.width}.png`) });
+  }
+  if (mobile) return;
+  // From the keyboard: the list is the next stop after the title, and Page Down scrolls it.
+  const list = root.getByRole("list", { name: "What you earned" });
+  await list.evaluate((element) => element.scrollTo(0, 0));
+  await title.focus();
+  await page.keyboard.press("Tab");
+  await expect(list).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+});
+
 test("Otome Hearth a failed summary is never silent: every screen of the story shows it, with Retry and the Memory connection", async ({
   page,
 }, testInfo) => {
@@ -4123,17 +4259,20 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   page,
 }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const stub = createStoryStub({ done: true });
-  const places: Json = { "the-observation-room": { name: "The Observation Room", tags: "glass dome, night" } };
+  const storyBeats = structuredClone(BEATS);
+  storyBeats[0]!.segments[0].place = "East Tower, Dome";
+  storyBeats[0]!.places[0].name = "East Tower, Dome";
+  const stub = createStoryStub({ done: true, storyBeats });
+  const places: Json = { "dome-east-tower": { name: "Dome, East Tower", tags: "glass dome, night" } };
   const answer = stub.answer;
   stub.answer = (call) => {
     if (call.method === "POST" && call.path === `/api/otome-forge/runs/${RUN}/art/place/background`) {
       stub.calls.push(call);
       const place = {
-        ...places["the-observation-room"],
+        ...places["dome-east-tower"],
         art: { state: "ready", at: new Date().toISOString(), url: call.body!.url },
       };
-      places["the-observation-room"] = place;
+      places["dome-east-tower"] = place;
       const view = (answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}`, body: undefined }).json as Json).view;
       return { status: 200, json: { place, world: { ...view.world, places } } };
     }
@@ -4165,7 +4304,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   await root.getByRole("button", { name: "Replay: The Observation Room" }).click();
   await root.getByRole("button", { name: "Begin" }).click();
   await expect(line(root)).toContainText("Rain needles the glass dome.");
-  const chip = root.getByRole("button", { name: "Choose a background for The Observation Room" });
+  const chip = root.getByRole("button", { name: "Choose a background for East Tower, Dome" });
   expect((await chip.boundingBox())!.height).toBeGreaterThanOrEqual(24);
   const reach = await chip.evaluate((button) => {
     // In view first: on a phone the row scrolls sideways and the chip may start past its end.
@@ -4184,7 +4323,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
     true,
   ]);
   await chip.click();
-  const dialog = page.getByRole("dialog", { name: "A background for The Observation Room" });
+  const dialog = page.getByRole("dialog", { name: "A background for Dome, East Tower" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("Nothing is painted.");
   const tiles = dialog.getByRole("list").getByRole("button");
@@ -4224,7 +4363,7 @@ test("Otome Hearth Background beside a place chooses one of the Engine's backgro
   await tiles.first().click();
   await expect(dialog).toBeHidden();
   expect(posts(stub, "/art/place/background").map((call) => call.body)).toMatchObject([
-    { place: "The Observation Room", url: "/api/backgrounds/file/rain-street.png" },
+    { place: "Dome, East Tower", savedPlace: "Dome, East Tower", url: "/api/backgrounds/file/rain-street.png" },
   ]);
   await expect(root.locator('.of-place[data-on="true"]')).toHaveAttribute("style", /rain-street\.png/u);
   await expect(line(root)).toContainText("Rain needles the glass dome.");
@@ -4333,7 +4472,13 @@ test("Otome Hearth real Engine card's sprite is a new story's portrait without a
       localStorage.setItem(
         "marinara-engine-ui",
         JSON.stringify({
-          state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+          state: {
+            hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
+            sidebarOpen: false,
+            rightPanelOpen: false,
+            appAccentPulseMode: false,
+          },
           version: 65,
         }),
       );

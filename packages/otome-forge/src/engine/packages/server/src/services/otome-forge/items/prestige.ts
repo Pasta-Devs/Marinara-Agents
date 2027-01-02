@@ -28,11 +28,12 @@ import {
 import { generateJson, readOrGenerate } from "../generation.js";
 import { notFound, locked, conflict } from "../http.js";
 import { chapterId, prestigeKey, runDocTarget } from "../ids.js";
-import { readRun } from "../schemas/state.js";
+import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
 import { clean, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
+import { laneOf, saveSideStory, type SideStoryOptions } from "../story/side-story-plan.js";
 import { sideStoryNodes, type StoryPlanContext } from "./character-story.js";
 import { prestigePlanMessages } from "../prompts.js";
 import { PrestigePlanSchema, STORY_PLAN_TOKENS, prestigeKindsFor, type PrestigePlanReply } from "./replies.js";
@@ -81,8 +82,9 @@ export async function ensurePrestigeStory(
   deps: ChapterDeps,
   runId: string,
   li: LiId,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
+  const { debugMode, signal } = options;
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -100,20 +102,20 @@ export async function ensurePrestigeStory(
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
   const stored = await read();
   if (stored) return stored;
-  return readOrGenerate(runId, read, async () => {
-    signal?.throwIfAborted();
-    // Read again in the queue: the state the story is written against is the one of this moment.
-    const now = (await readRun(deps.store, runId)) ?? run;
-    const nowState = now.state.lis[li];
+  const assertOpen = ({ state }: Pick<RunDocuments, "state">) => {
+    const nowState = state.lis[li];
     const stillLast =
-      bondRankOf(
-        nowState?.points ?? 0,
-        (nowState?.stage ?? 0) >= LAST_STAGE,
-        bondStoriesPlayed(now.state.chapters, li),
-      ) === BOND_MAX_LEVEL;
+      bondRankOf(nowState?.points ?? 0, (nowState?.stage ?? 0) >= LAST_STAGE, bondStoriesPlayed(state.chapters, li)) ===
+      BOND_MAX_LEVEL;
     if (!stillLast || prestigeOf(nowState?.points ?? 0, true).unlocked < n) {
       throw locked(`No extra story with ${unit.name} is unlocked yet.`);
     }
+  };
+  return readOrGenerate(laneOf(runId, options), read, async () => {
+    signal?.throwIfAborted();
+    // Read again in the queue: the state the story is written against is the one of this moment.
+    const now = (await readRun(deps.store, runId)) ?? run;
+    assertOpen(now);
     const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
@@ -176,12 +178,18 @@ export async function ensurePrestigeStory(
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     // One another request saved first wins.
-    return (
-      (await deps.store.mutateDoc(
-        runDocTarget("chapter", chapterId(runId, key)),
-        normalizeChapter,
-        (current) => current ?? chapter,
-      )) ?? chapter
+    return saveSideStory(
+      deps.store,
+      runId,
+      options,
+      now.world,
+      assertOpen,
+      async () =>
+        (await deps.store.mutateDoc(
+          runDocTarget("chapter", chapterId(runId, key)),
+          normalizeChapter,
+          (current) => current ?? chapter,
+        )) ?? chapter,
     );
   });
 }

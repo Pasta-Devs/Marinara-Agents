@@ -34,6 +34,7 @@ const stored = new Map();
 let posts = 0;
 const requests = [];
 let failGeneration = false;
+let refuseLongText = null;
 let releaseStorage;
 const storageWait = new Promise((resolve) => {
   releaseStorage = resolve;
@@ -46,6 +47,7 @@ PF.api.patchMetadata = async (chatId, patch) => {
 PF.api.postExperienceGeneration = async (_chatId, request) => {
   posts++;
   requests.push(request);
+  if (refuseLongText && request.userContent.length > 8000) return refuseLongText;
   return failGeneration
     ? { status: 503, body: { error: "Synthetic unavailable model" } }
     : {
@@ -188,6 +190,35 @@ try {
   frame();
   assert.equal(typeof declarations.at(-1), "string", "the existing retry completes startup");
   assert.ok(stored.get("retry").pixelforgeBrief);
+
+  // A long Setting reaches world preparation whole. When the Engine or the model's window refuses it, one
+  // shortened request follows and its answer becomes the world.
+  const setting = `A sealed colony ${"in orbit around a frozen moon ".repeat(500)}where the story ends.`;
+  const longConfig = { gameSetupConfig: { ...config.gameSetupConfig, setting } };
+  for (const [chatId, refusal] of [
+    ["long-accepted", null],
+    ["long-old-engine", { status: 400, body: { error: "Validation error" } }],
+    ["long-small-window", { status: 422, body: { code: "context_limit", truncated: false } }],
+  ]) {
+    refuseLongText = refusal;
+    const before = requests.length;
+    core.onMainProps(props(chatId, longConfig));
+    await settle();
+    await PF.save._flushChain;
+    frame();
+    const [whole, shortened, ...more] = requests.slice(before);
+    assert.ok(whole.userContent.includes(setting), `${chatId}: the first request carries the whole Setting`);
+    assert.ok(whole.userContent.includes("Find the lost expedition."), `${chatId}: and the answers after it`);
+    if (refusal) {
+      assert.ok(shortened.userContent.length <= 8000, `${chatId}: the second request is the shortened one`);
+      assert.ok(whole.userContent.startsWith(shortened.userContent.slice(0, -1)));
+      assert.deepEqual({ ...shortened, userContent: "" }, { ...whole, userContent: "" }, `${chatId}: same request`);
+    } else assert.equal(shortened, undefined, `${chatId}: one request`);
+    assert.equal(more.length, 0);
+    assert.equal(stored.get(chatId)?.pixelforgeBrief?.name, "Slateport", `${chatId}: the answer is the world`);
+  }
+  refuseLongText = null;
+  assert.equal(longConfig.gameSetupConfig.setting, setting, "the stored Setting stays whole");
 
   const count = declarations.length;
   core.onMainProps({ chatId: "legacy", chatMeta: {} });

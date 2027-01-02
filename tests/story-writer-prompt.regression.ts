@@ -11,6 +11,7 @@ import {
   type StorySettings,
 } from "../packages/story-writer/src/engine/packages/client/src/lib/story-writer/model.ts";
 import {
+  type ChatMessage,
   buildChapterMessages,
   buildIllustrationMessages,
   buildSummaryMessages,
@@ -765,11 +766,11 @@ test("summary and timeline prompts carry the chapter and the JSON contract", () 
   assert.match(timeline[1]!.content, /<chapter_summaries>\nChapter 1 — untitled: They meet\.\n<\/chapter_summaries>/);
   assert.match(
     timeline[1]!.content,
-    /<chapter_excerpts>\n<chapter number="2">\nThe vault opens\.\n<\/chapter>\n<\/chapter_excerpts>/,
+    /<chapter_texts>\n<chapter number="2">\nThe vault opens\.\n<\/chapter>\n<\/chapter_texts>/,
   );
 });
 
-test("the timeline planner sees every written chapter, by summary or by excerpt", () => {
+test("the timeline planner reads every written chapter, by summary or whole", () => {
   const timeline = buildTimelineMessages({
     settings: settings(),
     chapters: [
@@ -781,15 +782,37 @@ test("the timeline planner sees every written chapter, by summary or by excerpt"
   for (const text of ["They steal the map.", "The guard is bribed.", "The vault opens."]) {
     assert.ok(timeline[1]!.content.includes(text), text);
   }
-  const long = buildTimelineMessages({
-    settings: settings(),
-    chapters: Array.from({ length: 80 }, (_, index) =>
-      chapter(index + 1, { text: `${index + 1} ${"x".repeat(5_000)}` }),
-    ),
+  // 80 chapters of 10,000 characters: all of each, in messages the route accepts, which it joins with a blank line.
+  const text = (number: number) => `${number} ${"Rain fell.\n\n".repeat(830)}End of chapter ${number}.`;
+  const written = Array.from({ length: 80 }, (_, index) => chapter(index + 1, { text: text(index + 1) }));
+  const long = buildTimelineMessages({ settings: settings(), chapters: written });
+  assert.ok(long.length > 2 && long.every((message) => message.content.length <= 500_000));
+  const joined = asTheEngineMerges(long)[1]!.content;
+  for (const { text } of written) assert.ok(joined.includes(`\n${text}\n</chapter>`), text.slice(0, 2));
+  assert.doesNotMatch(joined, /are not included here/);
+
+  // A window with room for some of them keeps the newest and names the rest; the instructions stay whole.
+  const window = { maxContext: 32_000, maxTokens: 3_000 };
+  const small = buildTimelineMessages({ settings: settings(), chapters: written, window });
+  assert.deepEqual(small[0], long[0]);
+  assert.match(small[1]!.content, /Chapters 1, 2, [\d, ]+ have no summary and are not included here\./);
+  assert.ok(
+    small[1]!.content.includes(`<chapter number="80">\n${text(80)}\n</chapter>`),
+    "the newest chapter is whole",
+  );
+  assert.ok(small[1]!.content.length > 80_000 && small[1]!.content.length < 130_000, `${small[1]!.content.length}`);
+  // One chapter larger than the window gives way at its start.
+  const one = buildTimelineMessages({
+    settings: settings({ notes: "Keep the ending." }),
+    chapters: [chapter(1, { text: `Start. ${text(1).repeat(20)}` })],
+    window,
   });
-  assert.ok(long[1]!.content.length < 70_000, "the excerpts share one budget");
-  assert.match(long[1]!.content, /Chapters 1, 2, [\d, ]+ have no summary and are not included here\./);
-  assert.ok(long[1]!.content.includes('<chapter number="80">'), "the newest chapters come first");
+  assert.match(one[0]!.content, /^You plan the timeline[\s\S]*Return ONLY JSON [\s\S]*\}$/);
+  assert.match(
+    one[1]!.content,
+    /Keep the ending\.[\s\S]*<chapter number="1">\n…[\s\S]*End of chapter 1\.\n<\/chapter>/,
+  );
+  assert.ok(one[1]!.content.length < 130_000);
 });
 
 test("parseTimelineResponse reads JSON, fenced JSON and numbered lists, and keeps unchanged ids", () => {
@@ -848,15 +871,6 @@ test("banned phrases in scripts written without spaces are found inside sentence
   assert.deepEqual(findBannedPhrases("Elara说她会来。", "Elara"), ["Elara"], "a Latin word beside Han text is whole");
 });
 
-test("the system message stays under the route's limit when summaries fill it", () => {
-  const [system] = build({
-    settings: settings({ keepFullChapters: 0, overview: "O".repeat(50_000), notes: "N".repeat(50_000) }),
-    chapters: Array.from({ length: 300 }, (_, index) => chapter(index + 1, { summary: "S".repeat(2_000) })),
-  });
-  assert.ok(system!.content.length <= 500_000, `${system!.content.length} characters`);
-  assert.match(system!.content, /<formatting>/, "the closing sections are kept");
-});
-
 test("findBannedPhrases matches single words whole and phrases anywhere", () => {
   const banned = "ozone, jaws working, Elara";
   assert.deepEqual(findBannedPhrases("The smell of OZONE filled the air.", banned), ["ozone"]);
@@ -910,21 +924,51 @@ test("cut-off detection and the chapter token budget", () => {
   assert.equal(chapterTokenBudget(20_000, 500_000), 200_000);
 });
 
-test("no message outgrows the 500,000 characters /generate/raw accepts", () => {
+/** Neighbouring messages of one role joined the way the Engine's raw route joins them. */
+function asTheEngineMerges(messages: ChatMessage[]): ChatMessage[] {
+  const merged: ChatMessage[] = [];
+  for (const { role, content } of messages) {
+    const last = merged.at(-1);
+    if (last?.role === role) last.content += `\n\n${content}`;
+    else merged.push({ role, content });
+  }
+  return merged;
+}
+
+test("a text over the 500,000 characters /generate/raw accepts goes in several messages, whole", () => {
   const long = "word ".repeat(2_400);
-  const messages = build({
-    settings: settings({ keepFullChapters: 50 }),
-    chapters: Array.from({ length: 160 }, (_, index) => chapter(index + 1, { text: `${index + 1} ${long}` })),
-  });
-  assert.ok(messages.length <= 200);
-  for (const message of messages) assert.ok(message.content.length <= 500_000, `${message.role} fits`);
-  // The newest chapters stay whole; only the oldest folded text is cut.
-  assert.equal(messages.at(-2)?.content, `160 ${long}`.trimEnd());
-  const summarized = build({
-    settings: settings({ keepFullChapters: 0 }),
-    chapters: Array.from({ length: 300 }, (_, index) => chapter(index + 1, { summary: "S".repeat(2_000) })),
-  });
-  assert.ok(summarized[0]!.content.length <= 500_000, "the summaries section fits too");
+  for (const count of [160, 300]) {
+    const texts = Array.from({ length: count }, (_, index) => `${index + 1} ${long}The end of ${index + 1}.`);
+    const messages = build({
+      settings: settings({ keepFullChapters: 50 }),
+      chapters: texts.map((text, index) => chapter(index + 1, { text })),
+    });
+    assert.ok(messages.length <= 200, `${messages.length} messages`);
+    for (const message of messages) assert.ok(message.content.length <= 500_000, `${message.role} fits`);
+    const answers = asTheEngineMerges(messages).filter((message) => message.role === "assistant");
+    assert.equal(answers.map((message) => message.content).join("\n\n"), texts.join("\n\n"));
+  }
+});
+
+test("every summary reaches the system message, and only a window too small for them loses the oldest", () => {
+  const chapters = Array.from({ length: 300 }, (_, index) =>
+    chapter(index + 1, { summary: `${"S".repeat(2_000)} ${index + 1}.` }),
+  );
+  const story = settings({ keepFullChapters: 0, overview: `A heist. ${"O".repeat(40_000)}` });
+  const summarized = build({ settings: story, chapters });
+  assert.ok(summarized.every((message) => message.content.length <= 500_000));
+  const [system] = asTheEngineMerges(summarized);
+  assert.match(system!.content, /<formatting>/, "the closing sections are kept");
+  for (const { summary } of chapters) assert.ok(system!.content.includes(summary), summary.slice(-4));
+
+  const window = { maxContext: 32_000, maxTokens: 3_000 };
+  const small = build({ settings: story, chapters, window });
+  assert.equal(small.length, 2);
+  assert.ok(small[0]!.content.length < 130_000);
+  for (const part of ["A heist.", `${"S".repeat(2_000)} 300.`, "Write chapter 301", "Write only the chapter's prose"]) {
+    assert.ok(small[0]!.content.includes(part), part.slice(-20));
+  }
+  assert.ok(!small[0]!.content.includes(`${"S".repeat(2_000)} 1.`));
 });
 
 test("an unclosed reasoning block is not read as a timeline", () => {
@@ -983,6 +1027,28 @@ test("Illustrate's one text call: the passage, the text before it, and the cast'
   for (const absent of ["Cynical", "Cockbill", "Evening.", "Terry Pratchett", "Make it rain."]) {
     assert.ok(!content.includes(absent), `the picture prompt call leaves out ${absent}`);
   }
+
+  // The passage and the text before it arrive whole; on a small window the text before gives way first.
+  const texts = {
+    before: `Dawn. ${"It rained. ".repeat(900)}Dusk.`,
+    passage: `He ran. ${"On. ".repeat(3_000)}He fell.`,
+  };
+  const illustrate = (maxContext: number) =>
+    buildIllustrationMessages({
+      settings: settings(),
+      characters: [],
+      personas: [],
+      lore: [],
+      ...texts,
+      window: { maxContext, maxTokens: 800 },
+    });
+  assert.ok(illustrate(128_000)[1]!.content.includes(`<before_the_passage>\n${texts.before}\n</before_the_passage>`));
+  assert.ok(illustrate(128_000)[1]!.content.includes(`<passage>\n${texts.passage}\n</passage>`));
+  const short = illustrate(6_000);
+  assert.equal(short[0]!.content, system!.content);
+  assert.match(short[1]!.content, /^<before_the_passage>\n(?!Dawn)[\s\S]*Dusk\.\n<\/before_the_passage>/);
+  assert.ok(short[1]!.content.includes(`<passage>\n${texts.passage}\n</passage>`));
+  assert.ok(short[1]!.content.endsWith("Write the picture prompt for the passage."));
 
   // #2954: the story's own instructions take the default's place, macros read, and nothing else changes; an emptied
   // field asks with the default ones.

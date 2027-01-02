@@ -21,8 +21,8 @@ import { labelKeys, localizedLabel, noteTypeLabel } from "../display-labels";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { useLtmTranslation } from "../localization";
 import { type ScopeTargetChat } from "../scope-targets";
+import { Checkbox } from "../../../components/ui/Checkbox";
 import { Select } from "../../../components/ui/Select";
-import { sourceCheckboxClass } from "./source-shared";
 import type { SourceOperation } from "./source-shared";
 
 export function SourceOperationWorkbench({
@@ -204,6 +204,7 @@ export function SourceOperationWorkbench({
           deletedIds: string[];
           failedIds: string[];
           detachedNoteIds: string[];
+          activityLogCleaned?: boolean;
         }>("/notes/permanent-delete", "POST", {
           ids: selectedIds,
           retractExtracted: true,
@@ -219,6 +220,8 @@ export function SourceOperationWorkbench({
           excluded: excludedMemories.map((memory) => memory.id),
           failed: applied.failedIds,
         });
+        if (applied.activityLogCleaned === false)
+          toast.warning(localizeUi("ui.longTermMemory.sourceoperation.activityLogKeptText"), { duration: 12_000 });
       }
       // The change is applied and reported; a failed reload must not add a failure toast.
       await onComplete().catch(() => undefined);
@@ -299,7 +302,6 @@ export function SourceOperationWorkbench({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
-            className="mari-editor-action--compact"
             onClick={() => {
               setSelectedLinkedIds(memories.map((memory) => memory.id));
               resetPreview();
@@ -310,7 +312,6 @@ export function SourceOperationWorkbench({
             {localizeUi("ui.longTermMemory.sourceoperation.selectAll")}
           </Button>
           <Button
-            className="mari-editor-action--compact"
             onClick={() => {
               setSelectedLinkedIds([]);
               resetPreview();
@@ -336,9 +337,8 @@ export function SourceOperationWorkbench({
             key={memory.id}
             className="flex min-h-11 items-start gap-2 rounded border border-[var(--border)] bg-[var(--background)]/50 p-2 text-xs"
           >
-            <input
-              type="checkbox"
-              className={sourceCheckboxClass}
+            <Checkbox
+              className="shrink-0"
               checked={selected.has(memory.id)}
               onChange={(event) => {
                 setSelectedLinkedIds((ids) =>
@@ -368,7 +368,7 @@ export function SourceOperationWorkbench({
         onClick={() => void previewOperation()}
         data-ltm-source-operation-action="preview"
       >
-        {busy === "preview" ? <Spinner size="0.75rem" /> : <Send aria-hidden="true" size="0.75rem" />}
+        {busy === "preview" ? <Spinner /> : <Send aria-hidden="true" size="0.75rem" />}
         {localizeUi("ui.longTermMemory.sourceoperation.preview")}
       </Button>
       {/* Always mounted, so a finished preview is read out instead of mounting with its text. */}
@@ -450,7 +450,7 @@ export function SourceOperationWorkbench({
             onClick={() => void apply()}
             data-ltm-source-operation-action="apply"
           >
-            {busy === "apply" ? <Spinner size="0.75rem" /> : <Check aria-hidden="true" size="0.75rem" />}
+            {busy === "apply" ? <Spinner /> : <Check aria-hidden="true" size="0.75rem" />}
             {localizeUi(`ui.longTermMemory.sourceoperation.apply${operation[0].toUpperCase()}${operation.slice(1)}`)}
           </Button>
         </div>

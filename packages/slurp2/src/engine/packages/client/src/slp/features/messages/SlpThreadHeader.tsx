@@ -494,7 +494,7 @@ export function SlpThreadHeader({ model }: { model: SlurpThreadViewModel }) {
                     defaultValue: "Accept, decline, or reply to open this conversation.",
                   })
                 : localizeUi("ui.slurp.messages.requestPending", {
-                    defaultValue: "This request stays pending until the Creator accepts or replies.",
+                    defaultValue: "This request stays pending until the creator accepts or replies.",
                   })}
             </p>
             {ownsCreator && personaId && thread && (

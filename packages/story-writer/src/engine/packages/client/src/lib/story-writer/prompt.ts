@@ -1,6 +1,8 @@
 // Story Writer: prompt assembly and model-output parsing
 // Pure functions with no DOM or host access, so the regression tests run them in Node. The story's setup goes in the
 // system prompt, every chapter is an assistant turn and every request for more is a user turn.
+import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
+import { partsThatFit } from "@helper-kit/fit-prompt";
 import { isRecord } from "@helper-kit/readers";
 import {
   chapterTitle,
@@ -39,7 +41,7 @@ export interface ChatMessage {
 
 /** The Engine's raw generation route accepts at most this many messages. */
 const MAX_MESSAGES = 200;
-// /generate/raw refuses a message over 500,000 characters before it fits the prompt to the model; stay under it.
+/** It refuses a message over 500,000 characters, so a longer text goes in several (see withinRouteLimits). */
 const MAX_MESSAGE_CHARS = 490_000;
 const MAX_TOKENS = 200_000;
 const LORE_SCAN_CHARS = 150_000;
@@ -68,6 +70,50 @@ function section(tag: string, body: string): string {
 
 function joinSections(parts: string[]): string {
   return parts.filter((part) => part.trim()).join("\n\n");
+}
+
+/** What a prompt has to fit: the connection's window (null = unknown, so nothing is shortened) and the reply. */
+export interface PromptWindow {
+  maxContext: number | null;
+  maxTokens: number;
+}
+
+/**
+ * `parts` as long as the connection's window has room for in the messages `write` makes, keeping their ends. The Engine
+ * would shorten the system message before the last one, so the story's text gives way here instead.
+ */
+function fitToWindow<P extends readonly (string | readonly unknown[])[]>(
+  window: PromptWindow | undefined,
+  parts: P,
+  write: (parts: P) => ChatMessage[],
+): P {
+  const maxContext = window?.maxContext;
+  if (!maxContext) return parts;
+  // The safety margin the Engine keeps, and the least it leaves for a reply.
+  const usable = maxContext - Math.max(500, Math.ceil(maxContext * 0.02)) - 200;
+  const model = {
+    maxContext,
+    fitContext(messages: ChatMessage[], { maxTokens }: { maxTokens: number }) {
+      const room = usable - messages.reduce((sum, message) => sum + 8 + estimateTextTokens(message.content), 0);
+      return { trimmed: room < 0, maxTokens: Math.min(maxTokens, Math.max(0, room)) };
+    },
+  };
+  return partsThatFit(model, window.maxTokens, parts, write, "end");
+}
+
+/** The messages with every text the route would refuse in several, which the Engine joins again with a blank line. */
+function withinRouteLimits(messages: ChatMessage[]): ChatMessage[] {
+  return messages.flatMap(({ role, content }) => {
+    const pieces: ChatMessage[] = [];
+    let rest = content;
+    while (rest.length > MAX_MESSAGE_CHARS) {
+      const paragraph = rest.lastIndexOf("\n\n", MAX_MESSAGE_CHARS);
+      const end = paragraph > 0 ? paragraph : MAX_MESSAGE_CHARS;
+      pieces.push({ role, content: rest.slice(0, end) });
+      rest = rest.slice(paragraph > 0 ? end + 2 : end);
+    }
+    return [...pieces, { role, content: rest }];
+  });
 }
 
 function formatNumber(value: number): string {
@@ -245,12 +291,6 @@ interface ChapterTurn {
   text: string;
 }
 
-/** The newest part of an over-long message: the Engine would trim the oldest context first anyway. */
-function keepTail(text: string, limit = MAX_MESSAGE_CHARS): string {
-  if (limit <= 0) return "";
-  return text.length > limit ? text.slice(text.length - limit) : text;
-}
-
 /**
  * What a chapter run asks for: the quick reply clicked, else what a rewritten chapter was written from (a quick reply,
  * or the continue message as it was then), else the continue message.
@@ -285,6 +325,7 @@ export function buildChapterMessages(input: {
   lore: PromptLoreEntry[];
   /** The final user message (a quick reply, or a rewritten chapter's own request); empty = the continue message. */
   request?: string;
+  window?: PromptWindow;
 }): ChatMessage[] {
   const { settings, chapters, characters, personas, lore } = input;
   const writer = input.writer ?? settings.writerDecides;
@@ -301,7 +342,7 @@ export function buildChapterMessages(input: {
 
   const keepFrom = Math.max(0, prior.length - Math.max(0, settings.keepFullChapters));
   const summaries: string[] = [];
-  let full: ChapterTurn[] = [];
+  const full: ChapterTurn[] = [];
   prior.forEach((chapter, index) => {
     if (index < keepFrom && chapter.summary.trim()) {
       const title = chapterTitle(chapter.text) || "untitled";
@@ -312,16 +353,6 @@ export function buildChapterMessages(input: {
   });
 
   const authorNote = replaceMacros(settings.authorNote, names).trim();
-  // Over the route's message limit, fold the oldest chapters into one turn rather than dropping any.
-  const maxTurns = Math.floor((MAX_MESSAGES - 2 - (partial ? 2 : 0) - (authorNote ? 1 : 0)) / 2);
-  if (full.length > maxTurns) {
-    const folded = full.slice(0, full.length - maxTurns + 1);
-    full = [
-      { request: folded[0]!.request, text: keepTail(folded.map((turn) => turn.text).join("\n\n")) },
-      ...full.slice(full.length - maxTurns + 1),
-    ];
-  }
-
   const banned = parseBannedPhrases(settings.bannedPhrases);
   const language = settings.language.trim();
   const systemSections = (earlierChapters: string) =>
@@ -340,23 +371,37 @@ export function buildChapterMessages(input: {
       section("language", language ? `Write the story in ${language}.` : ""),
       section("formatting", formattingSection(settings, number, !!partial)),
     ]);
-  // The summaries take the room the other sections leave, so the system message stays under the route's limit;
-  // the newest summaries are kept.
-  const room = MAX_MESSAGE_CHARS - systemSections("").length - 64;
-  const system = systemSections(keepTail(summaries.join("\n\n"), room));
+  const request = input.request?.trim() ? input.request : continueMessage;
+  const turnMessages = (turns: ChapterTurn[]): ChatMessage[] =>
+    turns.flatMap((turn) => [
+      { role: "user", content: turn.request },
+      { role: "assistant", content: turn.text },
+    ]);
+  if (partial) full.push({ request: requestOf(partial), text: partial.text.trimEnd() });
+  const write = (earlier: string[], turns: ChapterTurn[]): ChatMessage[] => {
+    const messages: ChatMessage[] = [
+      { role: "system", content: systemSections(earlier.join("\n\n")) },
+      ...turnMessages(turns),
+      { role: "user", content: request },
+    ];
+    return authorNote ? injectAuthorNote(messages, authorNote, settings.authorNoteDepth) : messages;
+  };
+  // Older full chapters give way in the Engine, message by message; the oldest summaries have to here, since they are
+  // part of the system message.
+  const [earlier] = fitToWindow(input.window, [summaries], ([tried]) => write(tried, full.slice(-1)));
 
-  const messages: ChatMessage[] = [{ role: "system", content: system }];
-  for (const turn of full) {
-    messages.push({ role: "user", content: turn.request }, { role: "assistant", content: turn.text });
-  }
-  if (partial) {
-    messages.push(
-      { role: "user", content: requestOf(partial) },
-      { role: "assistant", content: partial.text.trimEnd() },
+  // Over the route's message limit, the oldest chapters share one turn.
+  let messages: ChatMessage[];
+  let turns = Math.min(full.length, Math.floor((MAX_MESSAGES - 2 - (authorNote ? 1 : 0)) / 2));
+  do {
+    const folded = full.slice(0, full.length - turns + 1);
+    messages = withinRouteLimits(
+      write(earlier, [
+        ...(folded.length ? [{ request: folded[0]!.request, text: folded.map((turn) => turn.text).join("\n\n") }] : []),
+        ...full.slice(folded.length),
+      ]),
     );
-  }
-  messages.push({ role: "user", content: input.request?.trim() ? input.request : continueMessage });
-  if (authorNote) injectAuthorNote(messages, authorNote, settings.authorNoteDepth);
+  } while (messages.length > MAX_MESSAGES && --turns > 0);
   return messages;
 }
 
@@ -428,6 +473,8 @@ export async function planChapter(input: {
   /** A quick reply, sent in place of the continue message. */
   quickReply?: string;
   savedMaxTokens: number | null;
+  /** The connection's context window. */
+  maxContext?: number | null;
   sources: PromptSources;
 }): Promise<ChapterPlan | null> {
   const { settings, chapters, requested } = input;
@@ -452,6 +499,7 @@ export async function planChapter(input: {
     input.sources.personas(settings.personaIds),
     input.sources.lore(settings.lorebookIds, loreScanText(settings, promptChapters, request)),
   ]);
+  const maxTokens = chapterTokenBudget(writer ? PASSAGE_BUDGET_WORDS : settings.chapterWords, input.savedMaxTokens);
   return {
     mode,
     original,
@@ -469,8 +517,9 @@ export async function planChapter(input: {
       personas,
       lore,
       request,
+      window: { maxContext: input.maxContext ?? null, maxTokens },
     }),
-    maxTokens: chapterTokenBudget(writer ? PASSAGE_BUDGET_WORDS : settings.chapterWords, input.savedMaxTokens),
+    maxTokens,
   };
 }
 
@@ -501,8 +550,6 @@ export function buildSummaryMessages(input: {
 
 /** The output room the picture prompt asks for (a connection's own saved maximum wins when larger). */
 export const PICTURE_PROMPT_MAX_TOKENS = 800;
-/** How much of the text just before the passage the picture prompt reads (LIMITS.illustrationPassage of the passage). */
-const PASSAGE_CONTEXT_CHARS = 2_000;
 
 /** The looks of one character or persona: its description and appearance, which say what it looks like. */
 function looksCard(character: PromptCharacter, names: MacroNames): string {
@@ -527,6 +574,7 @@ export function buildIllustrationMessages(input: {
   lore: PromptLoreEntry[];
   passage: string;
   before?: string;
+  window?: PromptWindow;
 }): ChatMessage[] {
   const { settings, characters, personas, lore } = input;
   const names = storyNames(characters, personas);
@@ -541,21 +589,28 @@ export function buildIllustrationMessages(input: {
     .filter(([, value]) => value.trim())
     .map(([label, value]) => `${label}: ${value.trim()}`)
     .join("\n");
-  const user = joinSections([
+  const setup = [
     section("story_details", details),
     section("story_overview", replaceMacros(settings.overview, names)),
     section("world_info", worldInfo(lore, names)),
     section("characters", characters.map((character) => looksCard(character, names)).join("\n")),
     section("personas", personas.map((persona) => looksCard(persona, names)).join("\n")),
     section("story_notes", replaceMacros(settings.notes, names)),
-    section("before_the_passage", keepTail(input.before ?? "", PASSAGE_CONTEXT_CHARS)),
-    section("passage", input.passage.slice(0, LIMITS.illustrationPassage)),
-    "Write the picture prompt for the passage.",
-  ]);
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
   ];
+  const write = (before: string, passage: string): ChatMessage[] => [
+    { role: "system", content: system },
+    {
+      role: "user",
+      content: joinSections([
+        ...setup,
+        section("before_the_passage", before),
+        section("passage", passage),
+        "Write the picture prompt for the passage.",
+      ]),
+    },
+  ];
+  const texts = [input.before ?? "", input.passage] as const;
+  return withinRouteLimits(write(...fitToWindow(input.window, texts, (tried) => write(...tried))));
 }
 
 /** The picture prompt in a model's answer: no reasoning, fences, label or wrapping quotes, on one line. */
@@ -572,12 +627,11 @@ export function cleanPicturePrompt(answer: string): string {
 
 // Timeline
 
-/** How much of an unsummarized latest chapter the timeline planner reads. */
-// Unsummarized chapters reach the timeline planner as the end of their text, sharing one budget.
-const TIMELINE_EXCERPT_CHARS = 60_000;
-const TIMELINE_EXCERPT_MIN = 1_200;
-
-export function buildTimelineMessages(input: { settings: StorySettings; chapters: StoryChapter[] }): ChatMessage[] {
+export function buildTimelineMessages(input: {
+  settings: StorySettings;
+  chapters: StoryChapter[];
+  window?: PromptWindow;
+}): ChatMessage[] {
   const { settings, chapters } = input;
   const words = totalWords(chapters);
   const language = settings.language.trim();
@@ -604,39 +658,35 @@ export function buildTimelineMessages(input: { settings: StorySettings; chapters
       ? [`Chapter ${index + 1} — ${chapterTitle(chapter.text) || "untitled"}: ${chapter.summary.trim()}`]
       : [],
   );
-  // Every written chapter reaches the planner, so it can mark earlier events done: its summary, or else the end of
-  // its text. The excerpts share one budget, newest first; chapters past it are named rather than silently dropped.
+  // Every written chapter reaches the planner, so it can mark earlier events done: its summary, or else its text. A
+  // window too small for all the texts loses the oldest, which are named, and last the start of the newest.
   const unsummarized = chapters
     .map((chapter, index) => ({ text: chapter.text.trim(), number: index + 1, summarized: !!chapter.summary.trim() }))
     .filter((entry) => entry.text && !entry.summarized);
-  const share = Math.max(TIMELINE_EXCERPT_MIN, Math.floor(TIMELINE_EXCERPT_CHARS / Math.max(1, unsummarized.length)));
-  let budget = TIMELINE_EXCERPT_CHARS;
-  const excerpts: string[] = [];
-  const left: number[] = [];
-  for (const entry of [...unsummarized].reverse()) {
-    if (budget <= 0) {
-      left.unshift(entry.number);
-      continue;
-    }
-    const size = Math.min(share, budget);
-    budget -= size;
-    const excerpt = entry.text.length > size ? `…${entry.text.slice(-size)}` : entry.text;
-    excerpts.unshift(`<chapter number="${entry.number}">\n${excerpt}\n</chapter>`);
-  }
-  if (left.length) excerpts.unshift(`Chapters ${left.join(", ")} have no summary and are not included here.`);
-  const user =
-    joinSections([
-      section("story_details", storyDetails(settings)),
-      section("story_overview", settings.overview),
-      section("story_notes", settings.notes),
-      section("current_timeline", timelineList(settings.timeline)),
-      section("chapter_summaries", summaries.join("\n\n")),
-      section("chapter_excerpts", excerpts.join("\n")),
-    ]) || "The author has not set up the story yet: plan the timeline of a complete short story.";
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
-  ];
+  const newest = unsummarized.at(-1);
+  const older = unsummarized.slice(0, -1);
+  const chapterText = (number: number, text: string) => `<chapter number="${number}">\n${text}\n</chapter>`;
+  const write = (kept: typeof older, newestText: string): ChatMessage[] => {
+    const left = older.slice(0, older.length - kept.length).map((entry) => entry.number);
+    const texts = kept.map((entry) => chapterText(entry.number, entry.text));
+    if (left.length) texts.unshift(`Chapters ${left.join(", ")} have no summary and are not included here.`);
+    if (newest) texts.push(chapterText(newest.number, newestText === newest.text ? newestText : `…${newestText}`));
+    const user =
+      joinSections([
+        section("story_details", storyDetails(settings)),
+        section("story_overview", settings.overview),
+        section("story_notes", settings.notes),
+        section("current_timeline", timelineList(settings.timeline)),
+        section("chapter_summaries", summaries.join("\n\n")),
+        section("chapter_texts", texts.join("\n")),
+      ]) || "The author has not set up the story yet: plan the timeline of a complete short story.";
+    return [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ];
+  };
+  const texts = [older, newest?.text ?? ""] as const;
+  return withinRouteLimits(write(...fitToWindow(input.window, texts, (tried) => write(...tried))));
 }
 
 interface ParsedEvent {

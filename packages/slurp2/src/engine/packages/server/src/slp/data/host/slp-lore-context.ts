@@ -8,7 +8,6 @@ import { processLorebooks } from "../../../services/lorebook/index.js";
 import { createLorebooksStorage } from "../../../services/storage/lorebooks.storage.js";
 import type { SlpAccount } from "../../../../../shared/src/slp/slp-social.types.js";
 import type { SlpLoreReport } from "../../../../../shared/src/slp/slp-deep-details.js";
-import { slpLorebookTokenBudget } from "../../modules/prompting/slp-prompt.js";
 
 export type SlurpLoreContext = { text: string; report: SlpLoreReport };
 
@@ -76,7 +75,8 @@ function scanSlurpLorebooks(db: DB, texts: string[], source: Pick<SlpAccount, "k
     {
       characterIds: source?.kind === "character" ? [source.entityId] : [],
       personaId: source?.kind === "persona" ? source.entityId : null,
-      tokenBudget: slpLorebookTokenBudget(1),
+      // Each book keeps the budget its owner set; 0 adds none on top.
+      tokenBudget: 0,
       generationTriggers: ["slurp"],
       previewOnly: true,
     },

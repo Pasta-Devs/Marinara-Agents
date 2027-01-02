@@ -157,6 +157,8 @@ export interface DraftConnections {
   chat: string;
   compress: string;
   imagePrompts: string;
+  /** #3169: only Settings → Connections asks for it, while the animated scenes are on; "" is as Image prompts. */
+  videoPrompts?: string;
 }
 
 /**
@@ -745,6 +747,7 @@ export function savedConnections(form: DraftConnections, embeddings = ""): Conne
     ...(form.chat ? { chat: form.chat } : {}),
     ...(form.compress ? { compress: form.compress } : {}),
     ...(form.imagePrompts ? { imagePrompts: form.imagePrompts } : {}),
+    ...(form.videoPrompts ? { videoPrompts: form.videoPrompts } : {}),
     ...(embeddings ? { embeddings } : {}),
   };
 }

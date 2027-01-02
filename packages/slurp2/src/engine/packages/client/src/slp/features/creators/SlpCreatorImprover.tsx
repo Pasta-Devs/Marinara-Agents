@@ -383,7 +383,7 @@ export function SlurpCreatorImprover({
               <h3 id="slurp-improvement-review-title" className="mt-1 text-base font-black text-balance">
                 {latestJob.status === "running" || latestJob.status === "queued"
                   ? t("ui.slurp.creatorWorkshop.job.working", {
-                      defaultValue: "Working on {{completed}} of {{total}} Creators",
+                      defaultValue: "Working on {{completed}} of {{total}} creators",
                       completed: latestJob.completed,
                       total: latestJob.total,
                     })
@@ -477,7 +477,7 @@ export function SlurpCreatorImprover({
                         />
                         <span className="min-w-0 flex-1 text-sm font-bold">
                           {creator?.displayName ??
-                            t("ui.slurp.creatorWorkshop.removedCreator", { defaultValue: "Removed Creator" })}{" "}
+                            t("ui.slurp.creatorWorkshop.removedCreator", { defaultValue: "Removed creator" })}{" "}
                           · {slpProposalFieldName(t, proposal.field)}
                         </span>
                         <span className="rounded-full bg-[var(--slurp-surface-raised)] px-2 py-1 text-[0.68rem] font-bold text-[var(--slurp-muted)]">
@@ -546,7 +546,7 @@ export function SlurpCreatorImprover({
                           setSelectedProposals(new Set());
                           toast.success(
                             t("ui.slurp.creatorWorkshop.applied", {
-                              defaultValue: "Applied {{applied}} approved changes to {{creators}} Creators.",
+                              defaultValue: "Applied {{applied}} approved changes to {{creators}} creators.",
                               applied: result.applied,
                               creators: result.creators,
                             }),

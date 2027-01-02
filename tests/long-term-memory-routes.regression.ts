@@ -83,6 +83,7 @@ const EXPECTED_ROUTES = [
   "POST /api/long-term-memory/repair",
   "POST /api/long-term-memory/search",
   "POST /api/long-term-memory/settings/reset",
+  "POST /api/long-term-memory/settings/try",
   "POST /api/long-term-memory/story-dates/apply",
   "POST /api/long-term-memory/story-dates/preview",
   "POST /api/long-term-memory/tidy-sections/apply",
@@ -1011,6 +1012,35 @@ async function main(routeScenario: RouteScenario) {
           id: "world_route_timeline_undated",
           source: "unknown",
         });
+        // A damaged source file can be a piece of any chat, so only stored dates are shown until it is gone.
+        const damagedPiece = join(storageService.root, "vault", "sources", "source_route_story_damaged.json");
+        const { invalidateLtmVaultSnapshot } =
+          await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/persistence/vault-snapshot.ts");
+        await writeFile(damagedPiece, "{");
+        invalidateLtmVaultSnapshot(storageService.root);
+        try {
+          const beside = await app.inject({ method: "GET", url: timelineUrl, headers });
+          assert.equal(beside.statusCode, 200, beside.body);
+          const besideById = new Map<string, any>(beside.json().map((entry: any) => [entry.id, entry]));
+          for (const id of ["source_route_story", "world_route_timeline_b", "world_route_fixture"])
+            assert.deepEqual(besideById.get(id), timelineById.get(id), id);
+          assert.deepEqual(besideById.get("source_route_story_edit"), {
+            id: "source_route_story_edit",
+            source: "unknown",
+            chatId: "chat-a",
+          });
+          assert.deepEqual(besideById.get("world_route_timeline_a"), {
+            id: "world_route_timeline_a",
+            source: "unknown",
+            asOf: true,
+            chatId: "chat-a",
+          });
+          assert.deepEqual((await storyDate("source_route_story_edit")).json(), { source: "unknown" });
+          assert.equal((await storyDate("source_route_story")).json().text, "Spring 3, dawn");
+        } finally {
+          await rm(damagedPiece);
+        }
+        assert.equal((await storyDate("source_route_story_edit")).json().text, "Spring 3");
         // The notes list's filters pick the same memories, and a page is not a timeline filter.
         const chatBNotes = await app.inject({
           method: "GET",
@@ -1392,6 +1422,7 @@ async function main(routeScenario: RouteScenario) {
           id: "world_route_second",
           title: "Second route fixture",
           scope: { chatId: "chat-z", chatIds: ["chat-z"] },
+          links: [{ target: "world_route_fixture", relation: "involves" }],
         },
       });
       assert.equal(secondCreated.statusCode, 201, secondCreated.body);
@@ -1417,10 +1448,19 @@ async function main(routeScenario: RouteScenario) {
       );
       assert.equal(byIds.headers["x-ltm-has-more"], undefined);
       assert.equal(byIds.headers["x-ltm-next-offset"], undefined);
+      // The memories that link to one, from any place: the editor asks for these instead of loading every memory.
+      const linksTo = async (id: string) => {
+        const response = await app.inject({ method: "GET", url: `/api/long-term-memory/notes?linksTo=${id}`, headers });
+        assert.equal(response.statusCode, 200, response.body);
+        return response.json().map((note: any) => note.id);
+      };
+      assert.deepEqual(await linksTo("world_route_fixture"), ["world_route_second"]);
+      assert.deepEqual(await linksTo("world_route_second"), []);
       for (const [key, value] of [
         ["type", "world"],
         ["status", "active"],
         ["tag", "route_fixture"],
+        ["linksTo", "world_route_second"],
         ["scopeChatIds", "chat-a"],
         ["scopeGroupId", "group-a"],
         ["scopeGroupIds", "group-a"],
@@ -1557,6 +1597,41 @@ async function main(routeScenario: RouteScenario) {
         payload: { subjects: [] },
       });
       assert.equal(invalidCharacterPatch.statusCode, 400, invalidCharacterPatch.body);
+      // An update made from an old copy is refused as that before anything else is checked, so the editor reloads.
+      const patchFromVersion = (payload: object) =>
+        app.inject({
+          method: "PATCH",
+          url: "/api/long-term-memory/notes/char_route_subject",
+          headers,
+          payload,
+        });
+      const subjectVersion = beforeSectionTidy!.version;
+      for (const payload of [{ title: "From an old copy" }, { scope: {} }]) {
+        const fromOldCopy = await patchFromVersion({ ...payload, expectedVersion: subjectVersion + 1 });
+        assert.equal(fromOldCopy.statusCode, 409, fromOldCopy.body);
+        assert.equal(fromOldCopy.json().code, "ltm_note_version_conflict");
+      }
+      // A backup restore can bring back another copy with the same version, which only its time tells apart.
+      const fromReplacedCopy = await patchFromVersion({
+        title: "From a copy that was replaced",
+        expectedVersion: subjectVersion,
+        expectedUpdatedAt: "2020-01-01T00:00:00.000Z",
+      });
+      assert.equal(fromReplacedCopy.statusCode, 409, fromReplacedCopy.body);
+      assert.equal(fromReplacedCopy.json().code, "ltm_note_version_conflict");
+      assert.deepEqual(await storageService.storage.getNote("char_route_subject"), beforeSectionTidy);
+      const versionOnly = await patchFromVersion({
+        expectedVersion: subjectVersion,
+        expectedUpdatedAt: beforeSectionTidy!.updatedAt,
+      });
+      assert.equal(versionOnly.statusCode, 400, "a version alone changes nothing");
+      const fromCurrentCopy = await patchFromVersion({
+        title: beforeSectionTidy!.title,
+        expectedVersion: subjectVersion,
+        expectedUpdatedAt: beforeSectionTidy!.updatedAt,
+      });
+      assert.equal(fromCurrentCopy.statusCode, 200, fromCurrentCopy.body);
+      assert.equal(fromCurrentCopy.json().note.expectedVersion, undefined);
       await storageService.storage.createNote({
         ...created.json().note,
         id: "char_legacy_route_correction",
@@ -1669,6 +1744,49 @@ async function main(routeScenario: RouteScenario) {
         indexAfterSettings.sourceHash,
         "recall-only settings must not rebuild the recall index",
       );
+      // Try reads the unsaved settings from its own body and leaves the saved ones and the vault alone.
+      const readSettings = async () =>
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/settings", headers })).json();
+      const savedSettings = await readSettings();
+      const trySettings = {
+        longTermMemoryBudgetTokens: 512,
+        longTermMemoryScoreThreshold: 0,
+        longTermMemoryRecallContextMessages: savedSettings.longTermMemoryRecallContextMessages,
+        longTermMemoryRecallStyle: savedSettings.longTermMemoryRecallStyle,
+        longTermMemorySemanticWeight: savedSettings.longTermMemorySemanticWeight,
+        longTermMemoryLexicalWeight: savedSettings.longTermMemoryLexicalWeight,
+        longTermMemoryGraphWeight: savedSettings.longTermMemoryGraphWeight,
+        longTermMemoryKeywordWeight: savedSettings.longTermMemoryKeywordWeight,
+        longTermMemoryIncludeResolved: savedSettings.longTermMemoryIncludeResolved,
+        longTermMemoryRecallPreamble: savedSettings.longTermMemoryRecallPreamble,
+      };
+      const postTry = (payload: Record<string, unknown>) =>
+        app.inject({ method: "POST", url: "/api/long-term-memory/settings/try", headers, payload });
+      const tried = await postTry({ chatId: "chat-a", messageId: "message-a1", settings: trySettings });
+      assert.equal(tried.statusCode, 200, tried.body);
+      assert.equal(tried.json().chat.id, "chat-a");
+      assert.equal(tried.json().message.id, "message-a1");
+      const typed = await postTry({ chatId: "chat-a", text: "Where is the cobalt key?", settings: trySettings });
+      assert.equal(typed.statusCode, 200, typed.body);
+      assert.equal(typed.json().message.id, null);
+      const missingChat = await postTry({ chatId: "chat-nowhere", settings: trySettings });
+      assert.equal(missingChat.statusCode, 404, missingChat.body);
+      assert.deepEqual(missingChat.json(), { error: "Chat not found" });
+      for (const [payload, reason] of [
+        [{ settings: { ...trySettings, longTermMemoryEnabled: false } }, "an unknown setting"],
+        [{ settings: trySettings, save: true }, "an unknown field"],
+        [{ settings: {} }, "missing settings"],
+        [{ settings: { ...trySettings, longTermMemoryBudgetTokens: 1 } }, "a setting out of range"],
+        [{ settings: trySettings, text: "a".repeat(20_001) }, "a message over the limit"],
+        [{ settings: trySettings, chatId: "chat-a", messageId: "message-a1", text: "typed" }, "a message and a text"],
+      ] as const) {
+        const refused = await postTry(payload);
+        assert.equal(refused.statusCode, 400, `${reason}: ${refused.body}`);
+      }
+      const tooLarge = await postTry({ settings: trySettings, text: "a".repeat(130 * 1024) });
+      assert.equal(tooLarge.statusCode, 413, tooLarge.body);
+      assert.deepEqual(await readSettings(), savedSettings, "trying settings saves nothing");
+      assert.equal(JSON.parse(await readFile(rebuildPath, "utf8")).sourceHash, indexAfterSettings.sourceHash);
       const filterOffSettingsSave = await app.inject({
         method: "PUT",
         url: "/api/long-term-memory/settings",
@@ -2080,6 +2198,7 @@ async function main(routeScenario: RouteScenario) {
       });
       assert.equal(removeFinalChatScope.statusCode, 200, removeFinalChatScope.body);
       assert.equal(removeFinalChatScope.json().deleted, true);
+      assert.equal(removeFinalChatScope.json().activityLogCleaned, true);
       assert.equal(await storageService.storage.getNote("world_chat_only_scope"), null);
       await storageService.storage.createNote({
         id: "world_concurrent_scope_removal",
@@ -3249,6 +3368,56 @@ async function main(routeScenario: RouteScenario) {
         true,
         JSON.stringify(allLocalCharactersWithoutChat.json()),
       );
+      // The list the Memories page opens with: people of saved memories, without everyone the source notes name.
+      await storageService.storage.createNote({
+        id: "source_names_only",
+        type: "source",
+        status: "active",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: ["source_summary"],
+        keywords: [],
+        links: [],
+        provenance: { kind: "chat_summary", sourceId: "chat-b", entryId: "names-only" },
+        sections: { source: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      const localCharacterList = async (extra = "") => {
+        const answer = await app.inject({
+          method: "GET",
+          url: `/api/long-term-memory/local-characters?includeAllChats=true${extra}`,
+          headers,
+        });
+        assert.equal(answer.statusCode, 200, answer.body);
+        return answer.json() as Array<{ id: string; label: string }>;
+      };
+      const tobias = (await localCharacterList()).find((character) => character.label === "Tobias Wren");
+      assert.ok(tobias);
+      assert.deepEqual(await localCharacterList("&savedOnly=true"), allLocalCharactersWithoutChat.json());
+      // An archived memory names nobody, so the person it is about keeps the name a source of their chat gives, also
+      // when they were picked by hand and the memory has no link to that source.
+      await storageService.storage.createNote({
+        id: "char_archived_tobias",
+        title: "Tobias Wren",
+        type: "character",
+        status: "archived",
+        modes: ["roleplay"],
+        scope: { chatId: "chat-b", chatIds: ["chat-b"] },
+        tags: [],
+        keywords: [],
+        links: [],
+        subjects: [{ key: `local_character:${tobias.id}`, ref: { kind: "local_character", id: tobias.id } }],
+        sections: { facts: { text: "Tobias Wren waits at the docks.", updatedAt: "2026-07-17T00:00:00.000Z" } },
+      });
+      assert.deepEqual(
+        (await localCharacterList("&savedOnly=true")).find((character) => character.id === tobias.id),
+        tobias,
+      );
+      await storageService.storage.deleteNotesPermanently(["char_archived_tobias"]);
+      await storageService.storage.deleteNotesPermanently(["source_names_only"], {
+        retractExtracted: true,
+        lineageSourceNoteId: "source_names_only",
+        expectedLineageNoteIds: ["source_names_only"],
+      });
       const unknownChatLocalCharacters = await app.inject({
         method: "GET",
         url: "/api/long-term-memory/local-characters?chatId=missing-chat&includeAllChats=true",
@@ -4210,6 +4379,14 @@ async function main(routeScenario: RouteScenario) {
         409,
         "a 1,000-ID lineage must pass request validation before stale-lineage detection",
       );
+      const { getPackageFiles } =
+        await import("../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory/package-runtime.ts");
+      const packageFiles = getPackageFiles();
+      const readFileBytes = packageFiles.read;
+      packageFiles.read = async (path) => {
+        if (path.endsWith(".jsonl") && path.includes("debug")) throw new Error("unreadable log");
+        return readFileBytes(path);
+      };
       const retractSource = await app.inject({
         method: "POST",
         url: "/api/long-term-memory/notes/permanent-delete",
@@ -4222,7 +4399,13 @@ async function main(routeScenario: RouteScenario) {
           expectedLineageNoteIds: ["source_delete_retract", "world_delete_retract"],
         },
       });
+      packageFiles.read = readFileBytes;
       assert.equal(retractSource.statusCode, 200, retractSource.body);
+      assert.equal(retractSource.json().activityLogCleaned, false, "the caller hears that the log kept the text");
+      const holdsDeletedText = async () =>
+        (await app.inject({ method: "GET", url: "/api/long-term-memory/debug-log?limit=1", headers })).json()
+          .holdsDeletedText;
+      assert.equal(await holdsDeletedText(), true, "Activity says so for as long as the text can be there");
       assert.deepEqual(retractSource.json().detachedNoteIds, ["world_delete_retract"]);
       assert.equal(await storageService.storage.getNote("source_delete_retract"), null);
       assert.deepEqual((await storageService.storage.getNote("world_delete_retract"))?.sections.facts.contributions, [
@@ -4876,14 +5059,48 @@ async function main(routeScenario: RouteScenario) {
         JSON.stringify({ id: "world_schema_invalid", type: "world", status: "bogus" }),
       );
       let unreadableIntegrity: any;
+      const besideDamaged: Record<string, any> = {};
       try {
         unreadableIntegrity = await app.inject({ method: "GET", url: "/api/long-term-memory/integrity", headers });
+        // Readable but damaged notes do not take the rest of the vault, or a backup of it, down with them.
+        await chmod(unreadableNote, 0o600);
+        await chmod(unreadableEventLog, 0o600);
+        for (const path of [
+          "notes?limit=500",
+          "scope-targets",
+          "local-characters",
+          "notes/story-timeline",
+          "last-injection/no-recorded-recall",
+          "backup/export",
+        ])
+          besideDamaged[path] = await app.inject({ method: "GET", url: `/api/long-term-memory/${path}`, headers });
+        besideDamaged["backup/preview"] = await app.inject({
+          method: "POST",
+          url: "/api/long-term-memory/backup/preview",
+          headers,
+          payload: besideDamaged["backup/export"].json(),
+        });
       } finally {
         await chmod(unreadableNote, 0o600);
         await chmod(unreadableEventLog, 0o600);
         await rm(unparsableNote);
         await rm(schemaInvalidNote);
       }
+      for (const [path, response] of Object.entries(besideDamaged))
+        assert.equal(response.statusCode, 200, `${path} beside damaged notes: ${response.body}`);
+      const servedIds = besideDamaged["notes?limit=500"].json().map((note: any) => note.id);
+      assert.ok(servedIds.includes("char_nyra_persona_a"), "the healthy notes are listed");
+      assert.equal(servedIds.includes("world_schema_invalid"), false, "a damaged note is left out");
+      const previewed = besideDamaged["backup/preview"].json();
+      const exportedNotes = besideDamaged["backup/export"].json().notes;
+      assert.deepEqual(
+        exportedNotes.map((note: any) => note.id).sort(),
+        [...servedIds].sort(),
+        "the backup holds every healthy note and leaves the damaged ones out",
+      );
+      const exportedMemories = exportedNotes.filter((note: any) => note.type !== "source");
+      assert.equal(previewed.incoming.notes, exportedMemories.length, "the preview counts memories, not imported text");
+      assert.equal(previewed.current.notes, exportedMemories.length);
       assert.equal(unreadableIntegrity.statusCode, 200, unreadableIntegrity.body);
       const issueAt = (path: string) => unreadableIntegrity.json().issues.find((issue: any) => issue.path === path);
       assert.deepEqual(issueAt("vault/characters/char_nyra_persona_a.json"), {
@@ -6910,6 +7127,7 @@ async function main(routeScenario: RouteScenario) {
       replacement.notes = replacement.notes.filter(
         (note: any) => note.id === "world_route_fixture" || storyNoteIds.includes(note.id),
       );
+      replacement.settings.global.someNewSetting = "newer-value";
       const imported = await app.inject({
         method: "POST",
         url: "/api/long-term-memory/backup/import",
@@ -6917,6 +7135,11 @@ async function main(routeScenario: RouteScenario) {
         payload: replacement,
       });
       assert.equal(imported.statusCode, 200, imported.body);
+      assert.equal(
+        JSON.parse(await readFile(join(storageService.root, "config", "settings.json"), "utf8")).someNewSetting,
+        "newer-value",
+        "an imported setting this version does not know is skipped, and kept in the file for one that does",
+      );
       for (const exported of exportedStoryNotes) {
         const restored = await storageService.storage.getNote(exported.id);
         assert.deepEqual(
@@ -7170,6 +7393,15 @@ async function main(routeScenario: RouteScenario) {
         1,
         "only this chat's saved memories count; other chats, archived, resolved (by default), other-mode and sources do not",
       );
+      // The Engine hands packages a chat's metadata as the text it stores.
+      const availableChat = chats.find((chat) => chat.id === "chat-b")! as { metadata: unknown };
+      const availableMetadata = availableChat.metadata;
+      availableChat.metadata = JSON.stringify({
+        ...(availableMetadata as object),
+        longTermMemoryIncludeResolved: true,
+      });
+      assert.equal(await availableFor("chat-b"), 2, "a chat's own choice to recall resolved memories counts them");
+      availableChat.metadata = availableMetadata;
       assert.equal(await availableFor("no-such-chat"), undefined, "an unknown chat reports no count");
       await storageService.storage.deleteNotesPermanently(availableIds);
       assert.equal(await availableFor("chat-b"), 0);

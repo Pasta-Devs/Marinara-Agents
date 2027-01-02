@@ -9,9 +9,9 @@
     "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "wordle",
-  "name": "Wordle",
-  "version": "1.1.5",
-  "description": "A daily Wordle race with Conversation characters. Install to use /wordle manually in any Conversation chat, or type a message like \"let's play wordle\" to open today's game. Where Chat Settings → Agents → Commands lists Wordle, characters can start today's game while its switch is on.",
+  "name": "Five Letters",
+  "version": "1.2.1",
+  "description": "A daily five-letter word race with Conversation characters. Install to use /fiveletters manually in any Conversation chat, or type a message like \"let's play Five Letters\" to open today's game. Where Chat settings → Agents → Commands lists Five Letters, characters can start today's game while its switch is on.",
   "engine": {
     "min": "2.5.1",
     "maxExclusive": "4.0.0"
@@ -31,7 +31,7 @@
       "conversation-surface"
     ],
     "conversationGame": {
-      "command": "/wordle",
+      "command": "/fiveletters",
       "aliases": [
         "wordle",
         "word of the day",
@@ -43,23 +43,23 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "b75d7ab3ee9d433acc6decbdf2028839ede22dda2f060f6d6c31612232a046e9",
-      "bytes": 672
+      "sha256": "d4ab17bf5b8096605c725dbae311bddce7a2d71bd57cc9261dee5bec9ceebaa9",
+      "bytes": 705
     },
     {
       "path": "server.mjs",
-      "sha256": "f6f6e5de713dc1866d2d4e34767c9aa983591716d69fea5c2a340de4175a28a0",
-      "bytes": 65540
+      "sha256": "656a2a8ed3e4f3846a1907c579240ff87b8bd014b5fcb1bc5ce8a87a04d0067c",
+      "bytes": 65642
     },
     {
       "path": "phone-server.js",
-      "sha256": "a204765ae014f3eb2c186caededc16ed9ff026c5f8d9927d03d453961a6f3e37",
-      "bytes": 521739
+      "sha256": "02fcd27d5b2b85735a28523ca54524a5039023deb670ba8201db81e27e866aa4",
+      "bytes": 521841
     },
     {
       "path": "client.js",
-      "sha256": "335b937333167aa9adf2b44277f8eaa158262b1c5fe7ef69528d13f36e2449f0",
-      "bytes": 34105
+      "sha256": "12a7317089a9fb19fd1a207b327e7a229fdac25373235f9d3472c6680346c27d",
+      "bytes": 34154
     }
   ],
   "permissions": [

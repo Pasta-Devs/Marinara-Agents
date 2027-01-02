@@ -47,7 +47,7 @@ import {
 } from "../dates/DateNight";
 import { usePlay } from "../dates/DatesHub";
 import { LookPicker, wornDateLook } from "../dates/LookPicker";
-import { PlacePicker, paintedPlaces, type PlacePick } from "../dates/PlacePicker";
+import { PlacePicker, type PlacePick } from "../dates/PlacePicker";
 import { TextField } from "../setup/parts";
 import { useWardrobe } from "../wardrobe/Wardrobe";
 import { RarityStars } from "../wish/TenPullGrid";
@@ -99,7 +99,10 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
     );
   }
 
-  const { pulled, free, plan } = dates.data;
+  const { pulled, free } = dates.data;
+  // #3107: a Wish date or an accepted invitation that landed is listed below like any other.
+  const plan = dates.data.plan?.state === "ready" ? undefined : dates.data.plan;
+  const wanted = dates.data.plan && "open" in dates.data.plan ? dates.data.plan.open : null;
   const planning = plan?.state === "planning";
   const company = plan
     ? names(plan.cast.flatMap((id) => view.lis.filter((li) => li.id === id).map((li) => li.name)))
@@ -148,11 +151,14 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
               list="dates"
               plan={plan}
               names={company}
-              {...(free.length
-                ? {
-                    onRetry: () => setInviting(queryClient.getQueryData<DateDraft>(draftKey(runKey, plan.id)) ?? "new"),
-                  }
-                : {})}
+              {...(wanted
+                ? { onRetry: () => onOpenDate(wanted) }
+                : free.length
+                  ? {
+                      onRetry: () =>
+                        setInviting(queryClient.getQueryData<DateDraft>(draftKey(runKey, plan.id)) ?? "new"),
+                    }
+                  : {})}
             />
           ) : null}
         </div>
@@ -177,7 +183,7 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
             {t("ui.otomeForge.album.datesWon")}
           </h2>
           <ul className="of-date-history">
-            {pulled.map(({ item, playedBy, new: fresh }) => (
+            {pulled.map(({ item, playedBy, plays, new: fresh }) => (
               <li key={item.id} className="of-album-date">
                 {/* #2303: its place, painted when the date is first opened (a 5★'s is its banner's art). */}
                 {item.art?.state === "ready" && item.art.url ? (
@@ -226,6 +232,24 @@ export function Dates({ runKey, view, actions, onOpenDate }: DatesProps) {
                 </span>
                 <span className="of-album-date-actions">
                   <DatePlacePaint item={item} view={view} actions={actions} />
+                  {/* #3107: one planned while the player was away waits here. */}
+                  {plays
+                    .filter((play) => play.state !== "finished")
+                    .map((play) => (
+                      <button
+                        key={play.key}
+                        type="button"
+                        className="of-button of-button--primary of-button--small"
+                        aria-label={t("ui.otomeForge.dateNight.playOpenLabel", {
+                          action: t("ui.otomeForge.dateNight.playContinue"),
+                          names: `${item.title}, ${namesOf(play)}`,
+                        })}
+                        onClick={() => onOpenDate({ key: play.key })}
+                      >
+                        <BookOpen size={14} strokeWidth={2} aria-hidden="true" />
+                        {t("ui.otomeForge.dateNight.playContinue")}
+                      </button>
+                    ))}
                   <button
                     type="button"
                     className="of-button of-button--primary of-button--small"
@@ -428,7 +452,7 @@ function PlanDate({
       />
       <PlacePicker
         partnerName={together || t("ui.otomeForge.hangouts.them")}
-        storyPlaces={paintedPlaces(view.world)}
+        world={view.world}
         value={place}
         onChange={setPlace}
         legend={t("ui.otomeForge.album.datesInviteWhere")}

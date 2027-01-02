@@ -18,10 +18,8 @@ import type { SlurpLatelyLine } from "../../modules/creators/slp-creator-flavour
 
 /** A tracker row older than this is not "lately" any more. */
 const FRESH_DAYS = 30;
-const LINE_MAX = 160;
 
 const text = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/gu, " ").trim() : "");
-const short = (value: string) => (value.length > LINE_MAX ? `${value.slice(0, LINE_MAX - 1).trim()}…` : value);
 const list = (value: unknown): unknown[] => {
   try {
     const parsed = typeof value === "string" ? (JSON.parse(value) as unknown) : value;
@@ -66,9 +64,9 @@ async function trackerLines(db: DB, source: Pick<SlpAccount, "kind" | "entityId"
     const outfit = text(self.outfit);
     const mood = text(self.mood);
     const look = text(self.appearance);
-    if (outfit) lines.push({ kind: "outfit", text: short(`Lately you have been wearing ${outfit}.`) });
-    if (mood) lines.push({ kind: "mood", text: short(`You have been feeling ${mood.toLocaleLowerCase()} lately.`) });
-    if (look) lines.push({ kind: "look", text: short(`How you look lately: ${look}.`) });
+    if (outfit) lines.push({ kind: "outfit", text: `Lately you have been wearing ${outfit}.` });
+    if (mood) lines.push({ kind: "mood", text: `You have been feeling ${mood.toLocaleLowerCase()} lately.` });
+    if (look) lines.push({ kind: "look", text: `How you look lately: ${look}.` });
   } else {
     // Persona Stats: a bar running low is something a person feels; a full one is not news.
     for (const stat of list(snapshot.personaStats).map(record)) {
@@ -76,11 +74,11 @@ async function trackerLines(db: DB, source: Pick<SlpAccount, "kind" | "entityId"
       const value = Number(stat.value);
       const max = Number(stat.max) || 100;
       if (name && Number.isFinite(value) && value / max < 0.3)
-        lines.push({ kind: "stat", text: short(`You are running low on ${name.toLocaleLowerCase()} lately.`) });
+        lines.push({ kind: "stat", text: `You are running low on ${name.toLocaleLowerCase()} lately.` });
     }
   }
   const weather = text(snapshot.weather);
-  if (weather) lines.push({ kind: "weather", text: short(`The weather where you are lately: ${weather}.`) });
+  if (weather) lines.push({ kind: "weather", text: `The weather where you are lately: ${weather}.` });
   return lines;
 }
 

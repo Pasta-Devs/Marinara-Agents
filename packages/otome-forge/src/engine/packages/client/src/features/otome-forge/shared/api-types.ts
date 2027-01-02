@@ -58,10 +58,11 @@ export type OtomeErrorCode =
 /**
  * #2594: what a 502 `provider` adds to `{error, code}`: the job whose Settings connection failed (the one it fell back to
  * when its own is unset), that connection, and the provider's own reason, its first line cut short. A look's paint the
- * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images).
+ * image connection refused keeps the same on its record and forge step, its `job` `image` (Settings → Images & videos), and
+ * #3169 an animated scene its video connection refused (CgFilm), its `job` `video`.
  */
 export interface OtomeProviderFailure {
-  job: GenerationJob | "image";
+  job: GenerationJob | "image" | "video";
   connectionId: string;
   reason: string;
 }
@@ -122,6 +123,23 @@ export interface Paint {
   connection?: "scene" | "explicit";
 }
 
+/**
+ * #3169: a key image's film (S/art/film.ts), the animated scene made from it: a paint's states and rules, but the clip
+ * is a file of the package's own, `url` its address. `connection`, beside a failure of its paid call: the video
+ * connection or the explicit videos' one. While a new film is made from a repainted picture, and when that fails,
+ * `url` and `seconds` stay the old one's.
+ */
+export interface CgFilm {
+  state: PaintState;
+  at: string;
+  url?: string;
+  /** How long the clip was asked to be. */
+  seconds?: number;
+  error?: string;
+  provider?: OtomeProviderFailure;
+  connection?: "video" | "explicit";
+}
+
 /** A free derivative of a retained look, tagged with the Engine cleanup that produced it. */
 export interface Cutout extends Paint {
   cleanupRevision?: number;
@@ -133,7 +151,7 @@ export interface Cutout extends Paint {
  * The model jobs a world names a connection for; a job without its own uses `narration`. #2728: `sex` writes the scenes
  * a plan marked as reaching sex, only while the hand-off is on (SH/content.ts sexHandoff).
  */
-export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts" | "sex";
+export type GenerationJob = "structured" | "narration" | "chat" | "compress" | "imagePrompts" | "videoPrompts" | "sex";
 /** A NovelAI V4+ caption for one person in a key image (the Engine's characterPrompts): their part of the prompt. */
 export interface CharacterCaption {
   name: string;
@@ -154,6 +172,16 @@ export interface CgWrittenPrompt {
   basis?: string;
 }
 
+/**
+ * #3169: a film's prompt as the video prompt writer wrote it, and the length it asked for. `basis` is a fingerprint of
+ * all it was written from (S/art/film.ts writeFilmPrompt); a change of any writes it again.
+ */
+export interface FilmWrittenPrompt {
+  text: string;
+  seconds: number;
+  basis: string;
+}
+
 export interface Connections {
   narration: string;
   structured?: string;
@@ -161,6 +189,8 @@ export interface Connections {
   compress?: string;
   /** The connection that writes the story's key image prompts (S/art/cg.ts); absent, Messages' (chat). */
   imagePrompts?: string;
+  /** #3169: the connection that writes the animated scenes' prompts (S/art/film.ts); absent, `imagePrompts`'. */
+  videoPrompts?: string;
   /**
    * Memory recall embeddings (S/memory/recall-index.ts): the Engine connection whose own embedding model indexes
    * the chapter summaries; absent, the Engine's built-in local model. Never a text job's connection.
@@ -177,7 +207,7 @@ export interface ImageSettings {
   /** The image-generation connection, or null for a world played without images. */
   connectionId: string | null;
   /**
-   * Settings → Images: the connection that paints the backgrounds (places), and the one that paints scene art (story
+   * Settings → Images & videos: the connection that paints the backgrounds (places), and the one that paints scene art (story
    * CGs, date keepsakes, hangout mementos and photos); absent, the image connection paints them, as it does the rest.
    */
   backgroundConnectionId?: string;
@@ -192,7 +222,7 @@ export interface ImageSettings {
   ask: boolean;
   expressions: boolean;
   expressionsSince?: string;
-  /** The Engine image style profile the pictures follow (Settings → Images); absent or "" is the Engine's default. */
+  /** The Engine image style profile the pictures follow (Settings → Images & videos); absent or "" is the Engine's default. */
   styleProfileId?: string;
   /** The player's own words for how every picture looks (art style, medium); they lead each image prompt. */
   style?: string;
@@ -211,6 +241,24 @@ export interface ImageSettings {
    * (S/art/library.ts) and is never painted; absent or false: places are painted as before.
    */
   library?: boolean;
+}
+
+/**
+ * #3169: the story's animated scenes: one or two big moments of each arc, played as a film made from their key image.
+ * They are on only while `enabled` with a video connection and an image connection (SH/content.ts videosOn).
+ */
+export interface VideoSettings {
+  enabled: boolean;
+  /** The video connection, or null while none is chosen. */
+  connectionId: string | null;
+  /** The connection that makes the explicit films (SH/content.ts explicitFilmAllowed); absent, `connectionId`. */
+  explicitConnectionId?: string;
+  /** The films' own rating, under the pictures' rules: the 18+ gate above SFW, explicit only under Explicit Heat. */
+  rating: ImageRating;
+  /** The longest film in seconds, FILM_SECONDS_MIN to FILM_SECONDS_MAX; what the connection makes can be less. */
+  maxSeconds: number;
+  /** The player's own words for how the films look (IMAGE_STYLE_MAX at most); their first picture is painted in it. */
+  style?: string;
 }
 
 export type ForgeStepState = "pending" | "running" | "done" | "failed" | "waiting-consent";
@@ -336,6 +384,8 @@ export interface World {
   lorebookIds?: string[];
   content: ContentSettings;
   images: ImageSettings;
+  /** #3169: Settings → Images & videos; absent (a story from before): no animated scenes. */
+  videos?: VideoSettings;
   connections: Connections;
   forge: ForgeStatus;
   audio: WorldAudio;
@@ -464,6 +514,12 @@ export interface PlayerCreation {
   kinks?: string;
 }
 
+/**
+ * #3137: the player's choice of voice for the protagonist: silence, or a voice of the Engine's voice service. `source`
+ * is the service it was picked on (C/lib/audio.ts speechSource): on another one the choice waits and Automatic is used.
+ */
+export type PlayerVoice = { silent: true } | { id: string; source: string };
+
 /** `${R}:player`: the protagonist, from an Engine persona or (#2570) made new with the quiz and the sheet. */
 export interface Player {
   /** "" for a protagonist made new (`origin: "quiz"`): they have no persona. */
@@ -505,6 +561,8 @@ export interface Player {
   origin?: "persona" | "quiz";
   /** #2570: see PlayerCreation. */
   creation?: PlayerCreation;
+  /** #3137: absent is Automatic: their persona's voice, else the one assigned to their name, else silence. */
+  ttsVoice?: PlayerVoice;
 }
 
 /** The protagonist as the client sees them: never what the player typed for the bible call (`creation`). */
@@ -1236,6 +1294,8 @@ export interface AlbumCg {
   ref: string;
   at: string;
   li?: LiId;
+  /** #3169: the film made from it, once it is ready. */
+  film?: { url: string; seconds: number };
 }
 
 /** `${R}:state`. Later milestones add fields with defaults. */
@@ -1366,6 +1426,8 @@ export interface ChapterNode {
   reveal?: { kind: "piece"; li: LiId } | { kind: "truth" };
   /** This node carries the arc's big event, on the arc's last chapter (hidden from the client). */
   arcEvent?: true;
+  /** #3169: this node carries the chapter's animated scene, so it always has a key image (hidden from the client). */
+  animated?: true;
   /**
    * #2046: a side-with scene. The love interests in it disagree, and one small choice lets the protagonist back one of
    * them (a main chapter's beat node with two to four of them, S/story/chapters.ts; hidden from the client).
@@ -1658,6 +1720,17 @@ export interface AffectionChange {
   amount: number;
 }
 
+/**
+ * The line of a scene a key image opens on: the mainline segment `at`, or with `branch` a line of the option picked
+ * after it, `step` lines in (0 is the pick itself).
+ */
+export interface CgLine {
+  at: number;
+  branch?: { choice: string; option: string; step: number };
+  /** #3154: what was picked at the choices before the line (choiceId → optionId), as a replay can pick otherwise. */
+  picks?: Record<string, string>;
+}
+
 /** `${R}:beat:${key}:${i}`: one written node. */
 export interface Beat {
   key: string;
@@ -1678,14 +1751,30 @@ export interface Beat {
   /**
    * A key image's brief: `at` is the segment it opens on; `brief` is English. `art` is its paint (S/art/cg.ts).
    * `explicit`: the brief shows sex or nudity on the page; kept only when Heat and the image rating were both Explicit
-   * as it was written, and painted explicit only while they still are (S/prompts.ts effectiveImageRating).
+   * as it was written, and painted explicit only while they still are (S/prompts.ts effectiveImageRating). #3169: on an
+   * animated scene either rating allows it, and the picture is painted explicit only while both do (SH/content.ts).
    */
   /**
    * `brief`: the scene writer's own staging, written before 0.50.0 (a key image's prompt is written from the scene since,
    * S/art/cg.ts). `prompt`: that written prompt, kept for the prompt review and the paint after it, and written
    * again on Repaint.
+   * `asked` (#3154): the player asked for it on the line they were reading (Paint this scene), `branch` when that line
+   * is in a picked option.
+   * `film` (#3169): the animated scene made from it, once its picture is on its way; `filmPrompt`: that film's written
+   * prompt, kept so a retry doesn't pay for it again (hidden from the client). `offPlan`: a limit or a choice of the
+   * player's changed the scene from what its arc planned, so its film is written from the scene alone.
    */
-  cg?: { at: number; brief?: string; cast: string[]; explicit?: true; art?: Paint; prompt?: CgWrittenPrompt };
+  cg?: CgLine & {
+    brief?: string;
+    cast: string[];
+    explicit?: true;
+    asked?: true;
+    art?: Paint;
+    prompt?: CgWrittenPrompt;
+    film?: CgFilm;
+    filmPrompt?: FilmWrittenPrompt;
+    offPlan?: true;
+  };
   /** The furthest mainline segment read (skip-read starts here). */
   readThrough: number;
   /** The player ended the scene at segment `at` (no model call); `veil` is what they chose to veil from then on. */
@@ -1713,6 +1802,11 @@ export interface Beat {
    * offered looks. They wear it for the whole scene and the ones after it. Hidden from the client.
    */
   wear?: Record<string, string>;
+  /**
+   * #3154: the lines its writer marked as showing the sex the plan called for, so a picture asked for from there on may
+   * be explicit. Hidden from the client.
+   */
+  sexAt?: CgLine[];
 }
 
 /**
@@ -1858,7 +1952,7 @@ export type ChapterView = Omit<
  * A beat as the client sees it: without its effects, its stored confrontation (POST .../beats/:i sends a view) or a
  * date's scores.
  */
-export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle"> & {
+export type BeatView = Omit<Beat, "effects" | "applied" | "confrontation" | "scores" | "undo" | "riddle" | "sexAt"> & {
   /** The riddle's question alone. */
   riddle?: { question: string };
   /** False when a Rewrite cannot take this scene's picks or read back (S/story/rewrite-undo.ts rewriteBlock). */
@@ -1990,6 +2084,11 @@ export interface StoryArc {
    * never stored with it: the world's truth, or the arc's ending or reveal that answers it, names it (S/story/arc.ts).
    */
   judgment?: ArcJudgment & { chapters: number[] };
+  /**
+   * #3169: the arc's animated scenes, one or two, each in another main chapter `n`: `what` happens in it. Absent from an
+   * arc planned while videos were off, or by a planner that named none (S/schemas/story-arc.ts animatedScene).
+   */
+  animated?: Array<{ n: number; what: string }>;
   plannedAt: string;
   connectionId: string;
 }
@@ -2062,6 +2161,11 @@ export interface StoryView {
    * last that failed until the next starts. Kept in the server's memory; absent from an older server.
    */
   plan?: StoryPlanView | null;
+  /**
+   * #3107: the route, repair, extra, bond or friend story, or the ending's next step, planned in the background; null
+   * for none. Absent from an older server, which plans it while the request waits.
+   */
+  sideStory?: SideStoryPlan | null;
 }
 
 /**
@@ -2111,7 +2215,8 @@ export interface ChapterDetail {
 export interface Grant {
   /**
    * #2153: `gift` is a birthday scene's gift, paid when it is read to its end, never capped. #2458: `friend` is a
-   * friend's affection for speaking in a main chapter (`li` names the friend).
+   * friend's affection for speaking in a main chapter (`li` names the friend). `foil` is the share of a love interest
+   * beside the Lead in a main chapter, one grant for each of them.
    */
   source: "beat" | "chapter" | "lead" | "foil" | "gift" | "friend";
   starlight?: number;
@@ -2245,7 +2350,7 @@ export interface RunLiView {
   id: LiId;
   name: string;
   pronouns: Pronouns;
-  /** A card's canon wins over the bible ("Card canon wins" shows only then). */
+  /** `card` when they joined the story from a character card. */
   source: Unit["source"];
   /** His Engine card (his explicit Engine voice), when he comes from one. */
   cardId?: string;
@@ -2290,6 +2395,21 @@ export interface RunLiView {
 export type BackgroundPlan = { id: string; cast: LiId[] } & (
   { state: "planning" } | { state: "failed"; code?: OtomeErrorCode }
 );
+
+/**
+ * #3107: a background plan started from a window that may still be open when it ends: a failure keeps the route's answer
+ * for it, and a saved plan the chapter's key, so the window can open it. Kept until the run's next plan of its sort.
+ * `ask` is the window's own id for the request that began it.
+ */
+export type WindowPlan = { id: string; cast: LiId[]; ask?: string } & (
+  | { state: "planning" }
+  | { state: "failed"; code?: OtomeErrorCode; status: number; body: OtomeErrorBody }
+  | { state: "ready"; key: string }
+);
+
+/** #3107: a story the Story screen plans in the background; `cast` holds whose it is (nobody for the ending). */
+export type SideStoryKind = "route" | "repair" | "prestige" | "bond" | "rank" | "mend" | "ending";
+export type SideStoryPlan = WindowPlan & { kind: SideStoryKind };
 
 /** GET /runs/:run, and the `view` of POST /runs. */
 export interface RunView {
@@ -2350,6 +2470,8 @@ export type RunFriendView = RunCastMember &
   Pick<RunLiView, "level"> & {
     affectionProgress: { current: number; required: number };
     arc: number;
+    /** #3150: a child friend (SH/friends.ts isChildAge). */
+    child?: true;
   };
 
 export type SetupLi =
@@ -2437,6 +2559,8 @@ export interface SettingsInput {
       | "library"
     >
   >;
+  /** #3169: `connectionId` null and an empty `explicitConnectionId` choose none; `maxSeconds` is a whole number. */
+  videos?: Partial<VideoSettings>;
   connections?: Connections;
   language?: string;
   writingStyle?: string;

@@ -10,6 +10,7 @@
 // its questions first, and its first beat is asked for once they are answered; a beat refused as `needs-answer` (a
 // chapter planned ahead) reads the chapter again, which brings them. #3083: a scene's request and a Rewrite's are sent
 // again when the app comes back from the background (lib/ask-again.ts); the reader shows the writing state meanwhile.
+// #3169: a key image's film is looked for until it is made, also once the player has read on, who then hears of it.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { otomeErrorCode, useOtomeApi } from "../api";
@@ -19,6 +20,7 @@ import {
   autoDelay,
   buildTimeline,
   canonOption,
+  cgLineAt,
   confrontationBeat,
   initialPicks,
   lineAddress,
@@ -44,6 +46,8 @@ import { REDUCED_EFFECTS_ATTRIBUTE, REDUCED_MOTION_QUERY, reducedFrom } from "..
 import type {
   AffectionChange,
   BeatView,
+  CgFilm,
+  CgLine,
   ChapterDetail,
   ChapterView,
   ChoiceOption,
@@ -66,7 +70,7 @@ import type {
 import { useOtomeProps } from "../props";
 import { OWN_OPTION } from "../shared/arcs";
 import { effectiveContent, LIMIT_IDS, type LimitId } from "../shared/content";
-import { placeKey } from "../shared/places";
+import { placeKey, roomKeys, samePlace } from "../shared/places";
 import { memoryQueryKey } from "./use-memory";
 import type { SpeakOutcome } from "./use-otome-audio";
 import { patchRun, runQueryKey } from "./use-run";
@@ -91,9 +95,13 @@ export function useStory(runKey: string) {
     queryKey: storyQueryKey(runKey),
     queryFn: () => otome.get<StoryView>(`${runPath(runKey)}/story`),
     refetchOnMount: "always",
-    refetchInterval: (query) => (query.state.data?.plan?.state === "planning" ? PLAN_POLL_MS : false),
+    refetchInterval: ({ state: { data } }) =>
+      data?.plan?.state === "planning" || data?.sideStory?.state === "planning" ? PLAN_POLL_MS : false,
   });
 }
+
+/** How long the scene's request may go on once the reader is left: enough for a slow connection to deliver it. */
+const LEAVE_GRACE_MS = 10_000;
 
 /** GET /runs/:run/chapters/:key: the plan as the client sees it, and each node's beat state. */
 export function useChapter(runKey: string, key: string | null) {
@@ -180,6 +188,8 @@ type ToastInput =
   | { kind: "affection"; li: LiId; amount: number }
   /** A key image unlocked in the Album. */
   | { kind: "cg" }
+  /** #3169: the animated scene of a picture already read past is ready, and in the Album. */
+  | { kind: "film" }
   /**
    * Music or a voice could not play (the scene goes on without it). With `retry` (music that could not be generated) it
    * offers Try again, and stays until that or Dismiss is tapped (`dismiss` runs on Dismiss).
@@ -209,12 +219,18 @@ const TOAST_MS = 3_200;
  */
 const PAINT_POLL_MS = 5_000;
 const PAINT_POLL_TRIES = 144;
+/** #3169: a film takes far longer than a picture: it is looked for as long as the server may take (60 minutes). */
+const FILM_POLL_TRIES = 720;
+/** #3169: how often a film left behind is looked for, so the player hears of it once it is ready. */
+const FILM_LEFT_POLL_MS = 15_000;
+const FILM_LEFT_POLL_TRIES = 240;
 /** Auto's pause after a voiced line ends. */
 const AFTER_VOICE_MS = 900;
 
 /** What a tap paints: a key image is held by its chapter and node, as the reader may move on before it is sent. */
 type PaintTarget =
-  | { kind: "cg"; key: string; i: number }
+  /** `line` (#3154): the scene has no key image, and the player asks for one there. */
+  | { kind: "cg"; key: string; i: number; line?: CgLine }
   | { kind: "place"; place: string }
   | { kind: "side"; key: string; name: string; repaint?: boolean };
 
@@ -254,7 +270,7 @@ interface ReaderOptions {
    * waits for it, then goes on soon after a spoken line ends.
    */
   voice?: { key: string; outcome: SpeakOutcome | null };
-  /** Auto waits while this holds (a story CG's pan). */
+  /** Auto waits while this holds (a story CG's pan, its film, or a film the player waits for). */
   hold?: boolean;
 }
 
@@ -340,20 +356,16 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     .slice(0, lineIndex + 1)
     .reverse()
     .find((line) => line.segment.place)?.segment.place;
-  const scenePlace = placeEntry(sceneArt?.places, place);
-  const worldPlace = placeEntry(worldPlaces(view.world), place);
-  const placeInfo = readyUrl(scenePlace?.art)
-    ? scenePlace
-    : readyUrl(worldPlace?.art)
-      ? worldPlace
-      : (scenePlace ?? worldPlace);
+  const places = useMemo(() => [...(sceneArt?.places ?? []), ...worldPlaces(view.world)], [sceneArt, view.world]);
+  const placeInfo = useMemo(() => placeEntry(places, place), [places, place]);
   const placeUrl = readyUrl(placeInfo?.art);
-  const backgroundKey = sceneId && place ? `${sceneId}:${placeKey(place)}` : "";
+  const backgroundKey =
+    sceneId && place
+      ? `${sceneId}:${placeInfo ? placeKey(placeInfo.name) : (roomKeys(place)[0] ?? placeKey(place))}`
+      : "";
   // Once a location has opened (or was bypassed), manual repaints cannot interrupt its read.
   const [openedBackgrounds, setOpenedBackgrounds] = useState<ReadonlySet<string>>(() => new Set());
-  const paintablePlace = beat?.places.some(
-    (entry) => place && placeKey(entry.name) === placeKey(place) && entry.tags.trim(),
-  );
+  const paintablePlace = beat?.places.some((entry) => place && samePlace(entry.name, place) && entry.tags.trim());
   const preparingBackground =
     !!backgroundKey &&
     !!images.connectionId &&
@@ -440,7 +452,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       setHeld(null);
       try {
         const response = await askAgainOnReturn(
-          (signal) => otome.post<BeatResponse>(`${base}/beats/${index}`, {}, { signal }),
+          (signal, ask) => otome.post<BeatResponse>(`${base}/beats/${index}`, { ask }, { signal }),
           controller.signal,
         );
         if (controller.signal.aborted) return;
@@ -493,8 +505,14 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
   );
 
   // Leaving drops the request, never the write: the server finishes the beat and keeps it for the next visit (only
-  // Cancel stops a write).
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Cancel stops a write). #3107: it is dropped a little later, so one only just sent still reaches the server.
+  useEffect(
+    () => () => {
+      const left = abortRef.current;
+      window.setTimeout(() => left?.abort(), LEAVE_GRACE_MS);
+    },
+    [],
+  );
 
   const retry = useCallback(() => {
     if (node !== null) void fetchBeat(node);
@@ -523,7 +541,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       // It names the version it replaces, so asking again never rewrites the scene twice.
       const { rewrites } = ready.beat;
       const response = await askAgainOnReturn(
-        (signal) => otome.post<BeatResponse>(`${base}/beats/${node}`, { rewrite: true, rewrites }, { signal }),
+        (signal, ask) =>
+          otome.post<BeatResponse>(`${base}/beats/${node}`, { rewrite: true, rewrites, ask }, { signal }),
         controller.signal,
       );
       if (controller.signal.aborted) return;
@@ -655,6 +674,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     let live = true;
     let tries = 0;
     let timer = 0;
+    // #3169: a film takes far longer than a paint, so while one is made the reads go on, a failed one included.
+    let filming = false;
     let lastFaces = JSON.stringify(speakers.map(() => ({})));
     const waitingForFaces = (art: SceneArt) => wantsFaces && speakers.some((li) => art.facesComing?.includes(li));
     const waiting = (art: SceneArt) =>
@@ -680,14 +701,15 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) }, { cancelRefetch: false });
         }
         lastFaces = nextFaces;
-        if (waiting(art)) {
-          if (tries < PAINT_POLL_TRIES) timer = window.setTimeout(look, PAINT_POLL_MS);
-          else setSceneUnavailable(sceneId);
-        }
+        const painting = waiting(art);
+        if (painting && tries >= PAINT_POLL_TRIES) setSceneUnavailable(sceneId);
+        filming = art.cg?.film?.state === "pending";
+        if ((painting && tries < PAINT_POLL_TRIES) || (filming && tries < FILM_POLL_TRIES))
+          timer = window.setTimeout(look, PAINT_POLL_MS);
       } catch {
         if (!live) return;
         setSceneUnavailable(sceneId);
-        if (tries < PAINT_POLL_TRIES) timer = window.setTimeout(look, PAINT_POLL_MS);
+        if (tries < (filming ? FILM_POLL_TRIES : PAINT_POLL_TRIES)) timer = window.setTimeout(look, PAINT_POLL_MS);
       }
     };
     void look();
@@ -755,6 +777,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
           const result = await otome.post<{ art?: Paint | null }>(`${runPath(runKey)}/art/cg`, {
             key: target.key,
             i: target.i,
+            ...(target.line ? { line: target.line } : {}),
             ...edited,
           });
           const art = result?.art;
@@ -766,6 +789,8 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
                 ? { ...shown, art: { ...shown.art, cg: { ...shown.art.cg, art } } }
                 : shown,
             );
+          // #3154: the server keeps it in the Album at once, wherever the player has read to by now.
+          if (target.line && art?.state === "ready") pushToast({ kind: "cg" });
         } else if (target.kind === "side") {
           const result = await otome.post<{ art?: Paint | null }>(`${runPath(runKey)}/art/side`, {
             key: target.key,
@@ -796,6 +821,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         } else {
           const result = await otome.post<{ world?: WorldView }>(`${runPath(runKey)}/art/place`, {
             place: target.place,
+            savedPlace: target.place,
             ...edited,
           });
           const world = result?.world;
@@ -811,7 +837,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
         setSceneTick((tick) => tick + 1);
       }
     },
-    [chapterKey, node, otome, queryClient, runKey, sceneId],
+    [chapterKey, node, otome, pushToast, queryClient, runKey, sceneId],
   );
 
   const paint = useCallback(
@@ -826,10 +852,17 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
       try {
         const initial =
           target.kind === "cg"
-            ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/cg/prompt`, { key: target.key, i: target.i })
+            ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/cg/prompt`, {
+                key: target.key,
+                i: target.i,
+                ...(target.line ? { line: target.line } : {}),
+              })
             : target.kind === "side"
               ? await otome.post<ImagePrompt>(`${runPath(runKey)}/art/side/prompt`, { key: target.key })
-              : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, { place: target.place });
+              : await otome.post<ImagePrompt>(`${runPath(runKey)}/art/place/prompt`, {
+                  place: target.place,
+                  savedPlace: target.place,
+                });
         setReview({ target, initial, busy: false, error: null });
       } catch (error) {
         setNotice({ failure: error });
@@ -841,10 +874,61 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     [node, otome, review, reviewImagePromptsBeforeSend, runKey, sendPaint],
   );
 
+  /** #3169: makes the scene's film again after it failed or stopped; the answer comes as soon as the work started. */
+  const filmBusy = useRef(false);
+  const makeFilm = useCallback(async () => {
+    if (node === null || filmBusy.current) return;
+    filmBusy.current = true;
+    setNotice(null);
+    try {
+      const { film } = await otome.post<{ film: CgFilm }>(`${runPath(runKey)}/art/film`, { key: chapterKey, i: node });
+      setScene((shown) =>
+        shown && shown.id === sceneId && shown.art.cg
+          ? { ...shown, art: { ...shown.art, cg: { ...shown.art.cg, film } } }
+          : shown,
+      );
+    } catch (error) {
+      setNotice({ failure: error });
+    } finally {
+      filmBusy.current = false;
+      setSceneTick((tick) => tick + 1);
+    }
+  }, [chapterKey, node, otome, runKey, sceneId]);
+  /** #3169: the node whose film was still being made when the player read on (a chapter has one at most). */
+  const [filmLeft, setFilmLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (filmLeft === null) return;
+    let live = true;
+    let tries = 0;
+    let timer = 0;
+    const look = async () => {
+      tries += 1;
+      const art = await otome
+        .get<SceneArt>(`${runPath(runKey)}/art/scene`, { key: chapterKey, i: filmLeft })
+        .catch(() => null);
+      if (!live) return;
+      const state = art?.cg?.film?.state;
+      if (state === "ready") {
+        pushToast({ kind: "film" });
+        setFilmLeft(null);
+      } else if ((!art || state === "pending") && tries < FILM_LEFT_POLL_TRIES)
+        timer = window.setTimeout(look, FILM_LEFT_POLL_MS);
+    };
+    timer = window.setTimeout(look, FILM_LEFT_POLL_MS);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [chapterKey, filmLeft, otome, pushToast, runKey]);
+
   const paintCg = useCallback(
     () => (node === null ? undefined : paint({ kind: "cg", key: chapterKey, i: node })),
     [chapterKey, node, paint],
   );
+  /** #3154: Paint this scene, on the line being read; null on a line with no moment to paint. */
+  const askLine = preparingBackground ? null : cgLineAt(timeline, lineIndex);
+  const askCg = () =>
+    node === null || !askLine ? undefined : paint({ kind: "cg", key: chapterKey, i: node, line: askLine });
   const paintPlace = useCallback((place: string) => paint({ kind: "place", place }), [paint]);
   /** A recurring side character's sprite, on the tap (its consent, or Retry); `repaint` paints a ready one again. */
   const paintSide = useCallback(
@@ -856,7 +940,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     async (place: string, url: string) => {
       const chosen = await otome.post<{ place: PlaceArt; world: WorldView }>(
         `${runPath(runKey)}/art/place/background`,
-        { place, url },
+        { place, savedPlace: place, url },
       );
       patchRun(queryClient, runKey, (shown) => ({ ...shown, world: { ...shown.world, ...chosen.world } }));
       // The scene's own copy of the place too, so a painted picture it replaced never stands in meanwhile.
@@ -867,7 +951,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
             art: {
               ...shown.art,
               places: shown.art.places.map((entry) =>
-                placeKey(entry.name) === placeKey(place) ? chosen.place : entry,
+                placeKey(entry.name) === placeKey(chosen.place.name) ? chosen.place : entry,
               ),
             },
           },
@@ -911,6 +995,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     refreshStory();
     void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
     if (node < nodeCount - 1) {
+      if (cg?.film?.state === "pending" && cg.art?.url && current.main >= cg.at) setFilmLeft(node);
       setNode(node + 1);
     } else {
       setAuto(false);
@@ -1339,6 +1424,7 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     /** #2509: the looks the stage stands the love interests in (lib/reader-state.ts stageLooks). */
     looks,
     place,
+    places,
     placeInfo,
     placeUrl,
     backgroundKey,
@@ -1347,6 +1433,9 @@ export function useReader({ runKey, chapterKey, view, startNode, reducedMotion, 
     continueWithoutBackground,
     markCgSeen,
     paintCg,
+    makeFilm,
+    askCg,
+    canAskCg: !!askLine,
     paintPlace,
     paintSide,
     chooseBackground,

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   normalizeSlpCreatorPage,
   slpCreatorPageBlockLive,
+  slpDateNowLines,
   SLP_CREATOR_PAGE_LIMITS,
   SLP_CREATOR_PAGE_NOW_MAX_AGE_MS,
   type SlpCreatorPage,
@@ -182,6 +183,23 @@ test("a stale Now line hides instead of lying", () => {
   const stale = { ...fresh, at: iso(NOW - SLP_CREATOR_PAGE_NOW_MAX_AGE_MS - DAY) };
   assert.equal(slpCreatorPageBlockLive(fresh, NOW), true);
   assert.equal(slpCreatorPageBlockLive(stale, NOW), false);
+});
+
+test("the server dates a Now line when its text changed, whatever clock the browser had", () => {
+  const line = (id: string, text: string, at: string) => ({ id, kind: "now" as const, text, at });
+  const page = (...blocks: ReturnType<typeof line>[]) => ({
+    theme: "slurp" as const,
+    composedBy: "player" as const,
+    updatedAt: "",
+    blocks,
+  });
+  const [now, before, ahead] = ["2026-06-20T00:00:00.000Z", "2026-06-01T00:00:00.000Z", "2026-07-20T00:00:00.000Z"];
+  const stored = page(line("kept", "Same", before), line("edited", "Old", before));
+  const saved = page(line("kept", "Same", before), line("edited", "New", before), line("added", "Hi", ahead));
+  assert.deepEqual(
+    slpDateNowLines(saved, stored, now).blocks.map((block) => block.kind === "now" && block.at),
+    [before, now, now],
+  );
 });
 
 test("the page survives a settings read and is part of the strict profile schema", () => {

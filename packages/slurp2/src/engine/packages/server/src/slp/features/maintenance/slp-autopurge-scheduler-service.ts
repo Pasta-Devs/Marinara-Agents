@@ -4,6 +4,7 @@ import { createSlurpStorage } from "../../data/slp-storage.js";
 import { runSlurpAutopurge } from "./slp-autopurge.js";
 import { nextSlurpAutopurgeRunAt } from "../../../../../shared/src/slp/slp-autopurge-time.js";
 import { slurpPollBackoffMs } from "../../base/model/slp-poll-backoff.js";
+import { sweepSlurpCampaigns } from "../../data/feed/slp-campaign-storage.js";
 import { listSlurpPostMedia } from "../../data/feed/slp-post-media-storage.js";
 import { readCreatorMediaPath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 
@@ -15,6 +16,7 @@ export function startSlurpAutopurgeScheduler(app: { db: DB }, registerStop: (sto
   let timer: ReturnType<typeof setTimeout> | null = null;
   let active: Promise<void> | null = null;
   let consecutiveFailures = 0;
+  let startupPoll = true;
 
   const schedule = (delay = slurpPollBackoffMs(POLL_MS, consecutiveFailures)) => {
     if (stopped) return;
@@ -26,6 +28,12 @@ export function startSlurpAutopurgeScheduler(app: { db: DB }, registerStop: (sto
     if (active) return active;
     active = (async () => {
       const storage = createSlurpStorage(app.db);
+      // Runs with autopurge off too. Not at startup, and its failure must not stop the purge.
+      if (!startupPoll)
+        await sweepSlurpCampaigns(app.db).catch((error: unknown) =>
+          logger.warn(error, "[slurp-campaign] Sweep failed"),
+        );
+      startupPoll = false;
       for (const postId of await storage.listExpiredDeletedNoodlerPostIds()) {
         const post = await storage.getNoodlerPostById(postId, true);
         const attachments = await listSlurpPostMedia(app.db, postId);

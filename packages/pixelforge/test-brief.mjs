@@ -1491,9 +1491,9 @@ const wayrestCast = [
 // they could see. Now the gate holds play precisely so nobody invests in a world
 // that will be discarded, and the README states the contract — "a generation
 // failure is a retry screen; nothing is stored". Sealing on a 400 made that false
-// in the one case a player cannot undo. capPreferences clamping to 7,800 against
-// the route's 8,000 cap also makes a reachable 400 a contract bug rather than a
-// long setting, so the paid-call worry is close to hypothetical now.
+// in the one case a player cannot undo. A long setting refused with a 400 is sent
+// again shortened, which also makes a 400 that reaches the player a contract bug
+// rather than a long setting, so the paid-call worry is close to hypothetical now.
 {
   loadedPF.api = loadedPF.api ?? {};
   const prevPost = loadedPF.api.postExperienceGeneration;
@@ -1559,7 +1559,7 @@ const wayrestCast = [
   assert.equal(stillSalvages?.name, "Halfway", "a truncated response is still salvaged and still seals");
 
   // 25. 409 chat_busy waits out Retry-After once inside the budget, then
-  // succeeds; oversized preferences clamp under the route's 8,000-char cap.
+  // succeeds; a long setting goes out whole both times.
   // busyWaitMs: 0 is the timer seam — the harness never sleeps for real.
   calls.length = 0;
   stub([
@@ -1573,8 +1573,67 @@ const wayrestCast = [
     busyWaitMs: 0,
   });
   assert.equal(calls.length, 2, "busy → one wait-out retry");
-  assert.ok(calls[0].userContent.length <= 7_801, "userContent clamped under the route cap");
+  assert.deepEqual(
+    calls.map((call) => call.userContent.length),
+    [9000, 9000],
+    "the whole setting goes out, and the wait-out sends the same text",
+  );
   assert.equal(busySeal.name, "Busyville", "the wait-out retry seals the real brief");
+
+  // 25b. A long setting that was refused goes out once more, shortened, and every
+  // later send of that call keeps the shortened text. The window is checked after
+  // the chat lock, so a busy chat can answer 409 first and "context_limit" next.
+  {
+    const long = `Setting: ${"y".repeat(9000)}`;
+    const shortened = `${long.slice(0, 7_800)}…`;
+    const generateWith = async (script, options) => {
+      calls.length = 0;
+      stub(script);
+      const failures = [];
+      const sealed = await brief.generate("c", {
+        theme: "cozy-village",
+        seed: 3,
+        preferences: long,
+        busyWaitMs: 0,
+        onFailure: (...failure) => failures.push(failure),
+        ...options,
+      });
+      return { sealed, failures, sent: calls.map((call) => call.userContent) };
+    };
+    const tooLong = { status: 400, body: { error: "Validation error" } };
+    const window = (estimatedInputTokens) => ({
+      status: 422,
+      body: { code: "context_limit", truncated: false, estimatedInputTokens, inputBudget: 4000 },
+    });
+    const busy = { status: 409, body: { code: "chat_busy" } };
+    const cut = { status: 422, body: { truncated: true, raw: '{"scale":"ham' } };
+    const good = { status: 200, body: { ok: true, data: { scale: "hamlet", name: "Longwritten", cast: [] } } };
+    for (const [label, script, sent] of [
+      ["a 400", [tooLong, good], [long, shortened]],
+      ["a full window", [window(9000), good], [long, shortened]],
+      ["a full window behind a busy chat", [busy, window(9000), good], [long, long, shortened]],
+      ["a busy chat after the 400", [tooLong, busy, good], [long, shortened, shortened]],
+      ["a cut-off reply after the 400", [tooLong, cut, good], [long, shortened, shortened]],
+      ["a cut-off reply to the whole text", [cut, good], [long, long]],
+    ]) {
+      const outcome = await generateWith(script);
+      assert.deepEqual(outcome.sent, sent, `${label}: the texts that went out`);
+      assert.equal(outcome.sealed?.name, "Longwritten", `${label}: the last answer is the one that seals`);
+      assert.deepEqual(outcome.failures, [], `${label}: nothing is reported as a failure`);
+    }
+    // Picked lore can fill the window by itself. The shortened send does not fit
+    // either, and the player gets the measured message of that second answer.
+    const full = await generateWith([window(9000), window(7000)], { lorebookEntryIds: ["lore-1"] });
+    assert.deepEqual(full.sent, [long, shortened], "lore that fills the window: one shortened send, no third");
+    assert.equal(full.sealed, null);
+    assert.deepEqual(full.failures, [["context_limit", { estimatedInputTokens: 7000, inputBudget: 4000 }]]);
+    // A setting that needs no shortening is never sent twice.
+    for (const refusal of [tooLong, window(9000)]) {
+      const short = await generateWith([refusal, good], { preferences: "Setting: a valley." });
+      assert.deepEqual(short.sent, ["Setting: a valley."], "a short setting: one request");
+      assert.equal(short.sealed, null);
+    }
+  }
 
   // Leave no stub behind for later cases.
   loadedPF.api.postExperienceGeneration = prevPost;
@@ -27540,8 +27599,8 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
 // THE GENERATION BATCH
 // What the second #5135 call actually sends, and what it does with the four
 // answers it can get back. The walls are FROZEN and they are not this package's
-// to move — userContent 8,000 chars, instructions 16,000, the schema 8,000
-// serialized and ADVISORY, the output floor max(2,048, stored) tokens with the
+// to move — userContent 8,000 chars and instructions 16,000 on older Engines, the
+// schema 8,000 serialized and ADVISORY, the output floor max(2,048, stored) tokens with the
 // truncation eating the TAIL — so every case below is a MEASUREMENT against one
 // of them rather than an opinion about it.
 {
@@ -27750,14 +27809,14 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
       );
   }
 
-  // AND THE PREFERENCES CLIP AGAINST WHAT IS LEFT
-  // The route 400s past 8,000 characters. 18-brief clips at a constant 7,800
-  // because it sends nothing else; here the digest is subtracted first, so the
-  // same margin is arithmetic. The named case: a max-shape brief and a 7,800-char
-  // setting compose ONE legal request.
+  // AND IN THE SHORTENED TEXT THE PREFERENCES CLIP AGAINST WHAT IS LEFT
+  // An older route 400s past 8,000 characters. 18-brief shortens to a constant
+  // 7,800 because it sends nothing else; here the digest is subtracted first, so
+  // the same margin is arithmetic. The named case: a max-shape brief and a
+  // 7,800-char setting compose ONE legal request.
   {
     const preferences = `Setting: ${"a long and detailed description of the valley. ".repeat(200)}`.slice(0, 7_800);
-    assert.equal(preferences.length, 7_800, "the fixture is the biggest setting the wizard can hand us");
+    assert.equal(preferences.length, 7_800, "the fixture is the biggest setting the world call's own cut leaves");
     const composed = pack.composeUserContent(pack.digest(maxBrief, climateOf(maxBrief)), preferences);
     assert.ok(composed.length <= pack.USER_CONTENT_CAP, `the request is legal (${composed.length} chars)`);
     assert.ok(composed.startsWith(pack.digest(maxBrief, climateOf(maxBrief))), "the digest is whole and first");
@@ -28277,6 +28336,43 @@ const fire = (node, type) => Promise.all((node.listeners[type] ?? []).map((fn) =
     );
     assert.ok(sent[0].signal, "…and the call is abortable, because the budget is a real one");
   });
+
+  // A LONG SETTING GOES OUT WHOLE, AND A REFUSED ONE GOES OUT ONCE MORE, SHORTENED
+  // The world call's rule, one call later: the digest is whole in both texts, and
+  // the sends after the refusal keep the shortened one.
+  {
+    const preferences = `Setting: ${"a valley that floods. ".repeat(500)}THE END`;
+    const digestText = pack.digest(sealedBrief, loadedPF.weather.axesFor(sealedBrief, 4242, "cozy-village"));
+    const whole = `${digestText}\n\nWHAT THE PLAYER ASKED FOR:\n${preferences}`;
+    const shortened = pack.composeUserContent(digestText, preferences);
+    assert.ok(shortened.length <= pack.USER_CONTENT_CAP && shortened.endsWith("…"));
+    const good = { status: 200, body: { ok: true, data: emission(6, 20) } };
+    const busy = { status: 409, body: { code: "chat_busy" } };
+    for (const [label, script, texts] of [
+      ["accepted", [good], [whole]],
+      ["a 400", [{ status: 400, body: { error: "Validation error" } }, good], [whole, shortened]],
+      ["a full window", [{ status: 422, body: { code: "context_limit" } }, good], [whole, shortened]],
+      ["busy after the 400", [{ status: 400, body: null }, busy, good], [whole, shortened, shortened]],
+    ])
+      await withPackCall(async ({ sent, state }) => {
+        state.reply = async (attempt) => script[attempt - 1];
+        const { sealed, failure } = await run({ preferences, busyWaitMs: 0 });
+        assert.deepEqual(
+          sent.map((call) => call.body.userContent),
+          texts,
+          `${label}: the texts that went out`,
+        );
+        assert.equal(sealed?.templates.length, 6, `${label}: the last answer is the one that seals`);
+        assert.equal(failure, "none", `${label}: nothing is reported as a failure`);
+      });
+    await withPackCall(async ({ sent, state }) => {
+      state.reply = async () => ({ status: 400, body: null });
+      const { sealed, failure } = await run();
+      assert.equal(sent.length, 1, "a setting that needs no shortening is never sent twice");
+      assert.equal(sealed, null);
+      assert.equal(failure, "refused");
+    });
+  }
 
   // THE FOLD, TESTED WHERE THE FOLD IS
   // The digest's own hostile lane exercises the `capText` BELT, because it calls

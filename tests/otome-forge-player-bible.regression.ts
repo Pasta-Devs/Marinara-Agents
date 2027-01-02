@@ -560,6 +560,43 @@ test("the quiz writes an existing story's bible too: the player's age and name h
   assert.match(JSON.stringify(await hot.player()), /PREF-MARK/u);
 });
 
+test("#3137: the voice picked for the protagonist is saved with them, checked, and kept by an edit of the bible", async () => {
+  const t = await world("r-mcvoice-hhhhhh");
+  await t.setPlayer((current) => ({ ...current, bible: fakePlayerBible() }));
+  const save = (voice: unknown) => t.call("POST", "/runs/:run/player/voice", { voice });
+  const shown = async () => (await t.call("GET", "/runs/:run")).body.view.player.ttsVoice;
+  assert.equal(await shown(), undefined, "Automatic until the player picks one");
+  const before = await t.player();
+
+  const picked = { id: "voice-7", source: "tts-1" };
+  const saved = await save({ id: " voice-7 ", source: "tts-1" });
+  assert.deepEqual([saved.status, saved.body], [200, { voice: picked }]);
+  assert.deepEqual(await shown(), picked);
+  for (const bad of [
+    { id: "", source: "tts-1" },
+    { id: "voice-7" },
+    { silent: false },
+    { ...picked, silent: true },
+    "x",
+  ])
+    assert.equal((await save(bad)).status, 400, JSON.stringify(bad));
+  assert.equal((await t.call("POST", "/runs/:run/player/voice", {})).status, 400, "a missing choice clears nothing");
+  assert.deepEqual(await shown(), picked, "a refused choice changes nothing");
+
+  assert.equal(
+    (await t.call("POST", "/runs/:run/player/bible/edit", { bible: fakePlayerBible({ age: 34 }) })).status,
+    200,
+  );
+  assert.deepEqual(await shown(), picked, "an edit of the bible keeps it");
+  assert.deepEqual((await save({ silent: true })).body, { voice: { silent: true } });
+  assert.deepEqual(await shown(), { silent: true });
+  assert.deepEqual((await save(null)).body, { voice: null }, "back to Automatic");
+  const after = await t.player();
+  assert.ok(!("ttsVoice" in after), "and nothing of it stays");
+  assert.deepEqual([after.name, after.personaId, after.outfits], [before.name, before.personaId, before.outfits]);
+  assert.ok(!("ttsVoice" in normalizePlayer({ ...before, ttsVoice: { id: 7 } })), "a damaged one reads as Automatic");
+});
+
 test("an edit of the bible is checked again: an adult, the lists' sizes; it steers their look and keeps its intimacy", async () => {
   const t = await world("r-mcedit-gggggg", { content: nsfw() });
   const edit = (bible: unknown) => t.call("POST", "/runs/:run/player/bible/edit", { bible });

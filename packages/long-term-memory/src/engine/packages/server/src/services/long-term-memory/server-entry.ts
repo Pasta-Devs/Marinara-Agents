@@ -16,6 +16,8 @@ import {
   adoptLegacyLongTermMemoryFolder,
   type LtmLegacyFolderFiles,
 } from "./maintenance/legacy-adoption.js";
+import { holdLtmEventLog } from "./persistence/retention.js";
+import { correctLtmKeywordLabels } from "./maintenance/keyword-labels.js";
 import { migrateLtmPackageAccess } from "./settings.js";
 import { LTM_DIR_NAME } from "./persistence/paths.js";
 import type { LtmWebRoute } from "./routes/router.js";
@@ -42,8 +44,12 @@ export async function activate({ api }: { api: Api }) {
     // Before anything reads the memory: copy it from the data folder's long-term-memory folder, once. A copy that
     // fails its check throws here, so the package does not start without the memory the old folder still holds.
     await adoptLegacyLongTermMemoryFolder(files);
+    // The first use of the store runs cleanup, which would drop old events the label correction reads.
+    holdLtmEventLog(LTM_DIR_NAME);
     active = await activateLongTermMemoryStorage(LTM_DIR_NAME);
     const activationRoot = active.root;
+    // Before the index rebuild is resumed, which then covers the memories this changes.
+    await correctLtmKeywordLabels(activationRoot);
     resumeLtmIndexRebuild(activationRoot);
     resumeLtmAutoImport(activationRoot);
     await adoptLegacyLongTermMemoryAgentConfig(active.root);

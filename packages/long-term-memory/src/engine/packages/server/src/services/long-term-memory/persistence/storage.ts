@@ -54,20 +54,41 @@ import { withLtmVaultLock } from "./vault-lock.js";
 import { showLtmHiddenMessages } from "./hidden-messages.js";
 import { invalidateLtmVaultSnapshot, readLtmVaultSnapshot, type LtmVaultScan } from "./vault-snapshot.js";
 import { LtmServiceError } from "../service-error.js";
+import { removeLtmNotesFromDebugLog, renameLtmSourceInDebugLog } from "../maintenance/debug-log.js";
 import { quarantineLegacyCapturedTurnSources } from "../maintenance/legacy-source-quarantine.js";
 import { isAdditiveLtmSection } from "../drafts/draft-projector.js";
 import { logger } from "../package-runtime.js";
-import { ensureLtmActivityIndex } from "./activity-index.js";
+import { ensureLtmActivityIndex, removeDeletedLtmNotesFromHistory } from "./activity-index.js";
 import { manualContribution, renderSectionContributions } from "./section-contributions.js";
 import { extractionFingerprintForLtmSourceNote, sourceHashForLtmSourceNote } from "../extraction/source-hash.js";
 
 export type UpdateLtmNotePatch = Partial<Omit<LtmNote, "id" | "createdAt" | "updatedAt" | "version">> & {
   removedSectionKeys?: string[];
+  /** The version the caller's copy came from. The update is refused when the stored note has moved on. */
+  expectedVersion?: number;
+  /** The same copy's `updatedAt`: after a backup restore, another copy can have the same version. */
+  expectedUpdatedAt?: string;
 };
+/** Whether an update was made from another copy than the stored one. */
+export const isOutdatedNoteUpdate = (
+  { expectedVersion, expectedUpdatedAt }: Pick<UpdateLtmNotePatch, "expectedVersion" | "expectedUpdatedAt">,
+  current: LtmNote,
+) =>
+  (expectedVersion !== undefined && expectedVersion !== current.version) ||
+  (expectedUpdatedAt !== undefined && expectedUpdatedAt !== current.updatedAt);
+/** The refusal of such an update. */
+export const noteVersionConflict = () =>
+  new LtmServiceError(
+    "This memory changed since it was opened. Reload it and try again.",
+    409,
+    "ltm_note_version_conflict",
+  );
 export type ListLtmNotesOptions = {
   type?: LtmNoteType;
   status?: LtmNote["status"];
   tag?: string;
+  /** Only notes with a link to this one. */
+  linksTo?: string;
   scope?: LtmScope;
   characterIds?: string[];
   includeGlobal?: boolean;
@@ -75,7 +96,8 @@ export type ListLtmNotesOptions = {
   limit?: number;
   /**
    * Skip notes that were read but fail validation instead of throwing; unreadable folders and files
-   * still throw. Only the read-only recall index reads set it.
+   * still throw. Reads that serve the rest of the vault set it. An action that follows a note's links to
+   * decide what to delete or rewrite does not, since it would miss the links of the skipped note.
    */
   skipInvalid?: boolean;
 };
@@ -257,8 +279,8 @@ export class LongTermMemoryStorage {
       // file is not a content problem and still fails the read.
       const blocking = failures.find((item) => !filter.skipInvalid || !item.invalidNote);
       if (blocking) throw blocking.error;
-      // Vault health and maintenance report and quarantine the invalid files; recall serves the rest.
-      if (failures.length) logger.debug("[ltm] Recall skipped %d invalid vault file(s)", failures.length);
+      // Vault health and maintenance report and quarantine the invalid files; the read serves the rest.
+      if (failures.length) logger.debug("[ltm] Skipped %d invalid vault file(s)", failures.length);
       const offset = filter.offset ?? 0;
       let matched = 0;
       const notes: LtmNote[] = [];
@@ -266,6 +288,7 @@ export class LongTermMemoryStorage {
         if (filter.type && note.type !== filter.type) continue;
         if (filter.status && note.status !== filter.status) continue;
         if (filter.tag && !note.tags.includes(filter.tag)) continue;
+        if (filter.linksTo && !note.links.some((link) => link.target === filter.linksTo)) continue;
         if (
           (filter.scope || filter.characterIds?.length || filter.includeGlobal === false) &&
           !matchesLtmScope(note, {
@@ -464,7 +487,8 @@ export class LongTermMemoryStorage {
     return withLtmVaultLock(this.root, async () => {
       const current = await this.getNote(id);
       if (!current) throw new LtmServiceError(`Long-term memory note not found: ${id}`, 404, "ltm_note_not_found");
-      const { removedSectionKeys = [], ...notePatch } = patch;
+      const { removedSectionKeys = [], expectedVersion, expectedUpdatedAt, ...notePatch } = patch;
+      if (isOutdatedNoteUpdate({ expectedVersion, expectedUpdatedAt }, current)) throw noteVersionConflict();
       assertWritableScope(notePatch.scope);
       assertWritableScope(notePatch.destinationScope);
       if (notePatch.type && notePatch.type !== current.type)
@@ -600,7 +624,8 @@ export class LongTermMemoryStorage {
     assertWritableScope(request.addScope);
     assertWritableScope(request.removeScope);
     return withLtmVaultLock(this.root, async () => {
-      const notes = await this.listNotes();
+      // Archiving derived memories follows links, so it does not skip a damaged one.
+      const notes = await this.listNotes({ skipInvalid: request.archive !== "with_derived" });
       const notesById = new Map(notes.map((note) => [note.id, note]));
       const failedNoteIds = request.noteIds.filter((id) => !notesById.has(id));
       const derivedIds =
@@ -958,6 +983,7 @@ export class LongTermMemoryStorage {
           }),
         ],
       });
+      await renameLtmSourceInDebugLog(currentId, targetId, this.root);
       return renamed;
     });
   }
@@ -1146,7 +1172,8 @@ export class LongTermMemoryStorage {
       }
       const requestedNotes = wanted.flatMap((id) => (lookup.get(id) ? [lookup.get(id)!] : []));
       const failedIds = wanted.filter((id) => !lookup.has(id));
-      if (!requestedNotes.length) return { deletedIds: [], failedIds, deletedNotes: [], detachedNoteIds: [] };
+      if (!requestedNotes.length)
+        return { deletedIds: [], failedIds, deletedNotes: [], detachedNoteIds: [], activityLogCleaned: true };
       const deleted = new Set(requestedNotes.map((note) => note.id));
       const sourceIds = new Set(requestedNotes.filter((note) => note.type === "source").map((note) => note.id));
       const reprojected = new Map<string, LtmNote>();
@@ -1270,7 +1297,6 @@ export class LongTermMemoryStorage {
               type: `${note.type}.deleted`,
               target: note.id,
               payload: {
-                note,
                 detachedNoteIds: repairs
                   .filter((repair) => detachedSourceIds.get(repair.id)?.includes(note.id))
                   .map((repair) => repair.id),
@@ -1285,13 +1311,24 @@ export class LongTermMemoryStorage {
               target: note.id,
               payload: {
                 note,
-                previousNote: lookup.get(note.id),
                 ...(detachedSourceIds.has(note.id) ? { detachedFrom: detachedSourceIds.get(note.id) } : {}),
               },
             }),
           ),
         ],
       });
+      // The delete stands if this fails; the caller tells the person that the log still holds the text.
+      const activityLogCleaned = await removeLtmNotesFromDebugLog(deletedNotes, this.root).then(
+        () => true,
+        (error) => {
+          logger.warn(error, "[ltm] Could not remove deleted memories from the activity log");
+          return false;
+        },
+      );
+      // The delete stands if this fails: the next delete, start or daily retention run does it again.
+      await removeDeletedLtmNotesFromHistory(this.root).catch((error) =>
+        logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
+      );
       const deletedSources = deletedNotes.filter((note) => note.type === "source").map((note) => note.id);
       // The delete stands if showing fails: the next pass of "Hide imported messages from the AI" over that chat shows
       // them.
@@ -1322,6 +1359,7 @@ export class LongTermMemoryStorage {
         failedIds,
         deletedNotes,
         detachedNoteIds: [...detachedSourceIds.keys()],
+        activityLogCleaned,
       };
     });
   }
@@ -1357,8 +1395,8 @@ export class LongTermMemoryStorage {
         personaIds.length !== existingPersonaIds.length;
       if (!changed) return { note, deleted: false, changed: false };
       if (!chatIds.length && !characterIds.length && !groupIds.length && !personaIds.length) {
-        await this.deleteNotesPermanently([id]);
-        return { note: null, deleted: true, changed: true };
+        const { activityLogCleaned } = await this.deleteNotesPermanently([id]);
+        return { note: null, deleted: true, changed: true, activityLogCleaned };
       }
       const scope: LtmScope = {};
       if (chatIds.length) {

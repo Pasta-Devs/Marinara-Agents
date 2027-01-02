@@ -25,6 +25,7 @@ import { type ImagePrompt, STICKER_SIZE, kittenPrompt } from "../prompts.js";
 import { normalizePlayer } from "../schemas/player.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeUnit } from "../schemas/unit.js";
+import { cutLikeness } from "./cg.js";
 import { queueCutouts, type CutoutDeps } from "./cutout.js";
 import { worldStyle } from "./image-client.js";
 import {
@@ -142,7 +143,7 @@ function paintKitten(
       return imagesOf(deps).generatePortrait({
         connectionId,
         name: built.subject.name,
-        unit: { ...built.subject.image, who: built.subject.name },
+        unit: { ...(await cutLikeness(deps, runId, owner, built.subject.image)), who: built.subject.name },
         prompt: built.prompt,
         negativePrompt: built.negativePrompt,
         // Square, as the pre-made cards are.

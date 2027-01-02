@@ -76,6 +76,7 @@ import {
   SLURP_DEFAULT_TEASER_RATE,
   SLURP_TEASER_RATE,
 } from "../feed/slp-post-variation.js";
+import { SLURP_LIFE_DETAILS_DEFAULT, SLURP_LIFE_DETAILS_LIMIT } from "../feed/slp-post-brief.js";
 import { logger } from "../../../lib/logger.js";
 import {
   SLURP_DEFAULT_CREATOR_MESSAGING,
@@ -251,8 +252,8 @@ export const slurpSettingsSchema = z.object({
   /**
    * Most character fans that may act at once.
    *
-   * The user sets this because the cost is theirs: each character fan in a cast adds up to
-   * `SLURP_FAN_VOICE_PROMPT_MAX` characters to that prompt. The default keeps a fresh install
+   * The user sets this because the cost is theirs: each character fan in a cast adds the
+   * personality and description of their card to that prompt. The default keeps a fresh install
    * bounded; a user with a long context window may raise it.
    */
   audienceCharacterLimit: z.number().int().min(0).max(10),
@@ -306,13 +307,12 @@ export const slurpSettingsSchema = z.object({
   flavourFromAgents: z.boolean(),
   memoryRecall: z.enum(["whole", "relevant"]),
   shareWithMemory: z.boolean(), // Tell Long-Term Memory about the Creators; off by default (`slp-ltm-intake.ts`).
-  /**
-   * How ordinary posts are planned. `classic` lets the model pick the subject; `beats` picks a
-   * concrete beat from the Creator's card first. See `modules/feed/slp-post-beat.ts`.
-   */
+  /** Post planning: `classic`, the model picks the subject; `beats`, a beat from the card (`slp-post-beat.ts`). */
   postPlanner: z.enum(["classic", "beats"]),
   /** "Daily life": how often an ordinary post is a day-to-day life moment. See `slp-life-moments.ts`. */
   lifeMomentRate: z.enum(["rarely", "sometimes", "often"]),
+  /** Entries each Life details list takes, in the editor and from a card reading. Longer saved lists stay. */
+  lifeDetailsMax: z.number().int().min(SLURP_LIFE_DETAILS_DEFAULT).max(SLURP_LIFE_DETAILS_LIMIT),
   /** What automatic Stories are for: one weight per job, 0 = never. See `slurpStoryPurpose`. */
   storyJobs: z
     .object(
@@ -577,6 +577,7 @@ export const DEFAULT_SLURP_SETTINGS: SlurpSettings = {
   // Beats by default: the fixes for same-y, canon-less, tame posts live there.
   postPlanner: "beats",
   lifeMomentRate: "sometimes",
+  lifeDetailsMax: SLURP_LIFE_DETAILS_DEFAULT,
   storyJobs: { ...SLURP_STORY_JOB_DEFAULTS },
   sharedPreseed: false,
   sharedWorldEvents: false,

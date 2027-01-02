@@ -50,6 +50,8 @@ const ltmGlobalSettingsShape = z
     longTermMemoryScoreThreshold: z.number().finite().min(0).max(1).optional(),
     longTermMemoryRecallContextMessages: z.number().int().min(1).max(20).optional(),
     longTermMemoryRecallStyle: z.enum(["balanced", "exact", "broad", "story", "custom"]).optional(),
+    // The named style a "custom" one was adjusted from. Only the page shows it; recall reads the four weights.
+    longTermMemoryRecallStyleBase: z.enum(["balanced", "exact", "broad", "story"]).optional(),
     longTermMemorySemanticWeight: z.number().finite().min(0).max(1).optional(),
     longTermMemoryLexicalWeight: z.number().finite().min(0).max(1).optional(),
     longTermMemoryGraphWeight: z.number().finite().min(0).max(1).optional(),
@@ -121,6 +123,7 @@ export const ltmResolvedGlobalSettingsSchema = z
     longTermMemoryScoreThreshold: z.number().finite().min(0).max(1),
     longTermMemoryRecallContextMessages: z.number().int().min(1).max(20),
     longTermMemoryRecallStyle: z.enum(["balanced", "exact", "broad", "story", "custom"]),
+    longTermMemoryRecallStyleBase: z.enum(["balanced", "exact", "broad", "story"]).optional(),
     longTermMemorySemanticWeight: z.number().finite().min(0).max(1),
     longTermMemoryLexicalWeight: z.number().finite().min(0).max(1),
     longTermMemoryGraphWeight: z.number().finite().min(0).max(1),

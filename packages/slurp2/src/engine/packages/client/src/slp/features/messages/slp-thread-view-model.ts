@@ -362,7 +362,7 @@ export function useSlurpThreadViewState(props: SlurpThreadViewProps) {
               icon: Newspaper,
               label: localizeUi("ui.slurp.desk.tools.pullUp", { defaultValue: "Link a post" }),
               detail: localizeUi("ui.slurp.desk.tools.pullUpDetail", {
-                defaultValue: "Reference one of their posts or Stories",
+                defaultValue: "Reference one of their posts or stories",
               }),
               group: "media" as const,
             },

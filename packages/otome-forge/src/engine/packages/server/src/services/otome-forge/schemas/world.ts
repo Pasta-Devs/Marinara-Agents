@@ -1,4 +1,4 @@
-// Otome Hearth: the `${R}:world` document (premise, mystery, web, content, images, connections, forge steps)
+// Otome Hearth: the `${R}:world` document (premise, mystery, web, content, images, videos, connections, forge steps)
 // The mystery's truth and pieces and the web's secrets are the hidden story: toWorldView strips them before anything
 // reaches the client. `audio` and `places` are read here so every normalized write keeps them; S/art and
 // S/audio write them. `phoneDaily` (#2044) is S/phone/daily.ts's quota, and stays on the server too.
@@ -13,6 +13,7 @@ import type {
   PhoneDaily,
   PlaceArt,
   SoundtrackTrack,
+  VideoSettings,
   WebRow,
   World,
   WorldAudio,
@@ -23,12 +24,15 @@ import {
   CUSTOM_LIMITS_MAX,
   DARKNESSES,
   DEFAULT_IMAGE_RATING,
+  FILM_SECONDS_MAX,
+  FILM_SECONDS_MIN,
   HEATS,
   IMAGE_STYLE_MAX,
   LIMIT_IDS,
   LIMIT_LEVELS,
   MC_ROLES,
   defaultContent,
+  defaultVideos,
   normalizeContent,
   normalizeImageRating,
   type ContentSettings,
@@ -79,6 +83,7 @@ export const ConnectionsSchema: ZodType<Connections> = z.object({
   chat: z.string().max(CONNECTION_ID_MAX).optional(),
   compress: z.string().max(CONNECTION_ID_MAX).optional(),
   imagePrompts: z.string().max(CONNECTION_ID_MAX).optional(),
+  videoPrompts: z.string().max(CONNECTION_ID_MAX).optional(),
   embeddings: z.string().max(CONNECTION_ID_MAX).optional(),
   sex: z.string().max(CONNECTION_ID_MAX).optional(),
 });
@@ -135,9 +140,36 @@ export function normalizeImages(data: unknown): ImageSettings {
   );
 }
 
+/** #3169: the animated scenes' settings; undefined for a world that has none, which plays without them. */
+function normalizeVideos(data: unknown): VideoSettings | undefined {
+  if (!isRecord(data)) return undefined;
+  return readFields<VideoSettings>(
+    {
+      enabled: z.boolean(),
+      connectionId: z.string().min(1).nullable(),
+      explicitConnectionId: z.string().min(1).optional(),
+      rating: normalizeImageRating,
+      maxSeconds: z.number().int().min(FILM_SECONDS_MIN).max(FILM_SECONDS_MAX),
+      style: z.string().max(IMAGE_STYLE_MAX).optional(),
+    },
+    defaultVideos,
+    data,
+  );
+}
+
 export function normalizeConnections(data: unknown): Connections {
   const connections: Connections = { narration: "" };
-  for (const job of ["narration", "structured", "chat", "compress", "imagePrompts", "embeddings", "sex"] as const) {
+  const jobs = [
+    "narration",
+    "structured",
+    "chat",
+    "compress",
+    "imagePrompts",
+    "videoPrompts",
+    "embeddings",
+    "sex",
+  ] as const;
+  for (const job of jobs) {
     const value = field(data, job);
     if (typeof value === "string" && value) connections[job] = value;
   }
@@ -239,7 +271,7 @@ const defaultWorld = (): World => ({
 
 /** The world in its full shape; `undefined` gives the defaults (mutateDoc creates from it). */
 export function normalizeWorld(data: unknown): World {
-  return readFields<World>(
+  const world = readFields<World>(
     {
       version: () => 1,
       title: z.string(),
@@ -256,6 +288,7 @@ export function normalizeWorld(data: unknown): World {
       lorebookIds: LorebookIdsSchema.optional(),
       content: normalizeContent,
       images: normalizeImages,
+      videos: normalizeVideos,
       connections: normalizeConnections,
       forge: normalizeForge,
       audio: normalizeWorldAudio,
@@ -278,6 +311,8 @@ export function normalizeWorld(data: unknown): World {
     defaultWorld,
     isRecord(data) ? data : undefined,
   );
+  if (!world.videos) delete world.videos;
+  return world;
 }
 
 /**

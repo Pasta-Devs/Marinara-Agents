@@ -361,7 +361,7 @@ export async function slpMessagesMediaRoutes(app: SlpRouter, messaging: SlpMessa
     const thread = await messages.getThreadById(threadId);
     if (!thread) return reply.code(404).send({ error: "Thread not found" });
     if (!(await ownsCreator(parsed.data.personaId, thread.creatorAccountId)))
-      return reply.code(403).send({ error: "Only the Creator's owner can answer a message request." });
+      return reply.code(403).send({ error: "Only the creator's owner can answer a message request." });
     // `resolveRequest` no-ops on a thread that is not awaiting a decision. Reporting 200 and then
     // generating a reply made a double-tap, or answering a request the creator had already
     // declined, look like it had just been accepted.

@@ -65,7 +65,7 @@ import { THOUGHTS_MAX } from "../../../../../client/src/features/otome-forge/sha
 import { SCENE_OFFERED_MAX } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { isChapterKey, isLiId } from "../ids.js";
 import { RECALLED_MAX } from "../memory/recall-index.js";
-import { PaintSchema, readFields, validItems } from "./common.js";
+import { FilmSchema, PaintSchema, readFields, validItems } from "./common.js";
 import { ARCS_MAX, JUDGMENT_ANSWER, JUDGMENT_QUESTION } from "./story-arc.js";
 import { TrackSchema } from "./world.js";
 
@@ -113,6 +113,16 @@ export const SegmentSchema: ZodType<Segment> = z.object({
   edited: z.number().int().min(1).optional(),
 });
 
+/** #3154: where in a picked option a key image opens (CgLine). */
+const CgBranchSchema = z.object({ choice: short(40), option: short(40), step: z.number().int().min(0) });
+
+const CgPicksSchema = z.record(short(40), short(40));
+export const CgLineSchema = z.object({
+  at: z.number().int().min(0),
+  branch: CgBranchSchema.optional(),
+  picks: CgPicksSchema.optional(),
+});
+
 const ChoiceSchema: ZodType<ForgeChoice> = z.object({
   id: short(40),
   kind: z.enum(["small", "big"]),
@@ -158,6 +168,7 @@ const NodeSchema: ZodType<ChapterNode> = z.object({
     .union([z.object({ kind: z.literal("piece"), li: z.string() }), z.object({ kind: z.literal("truth") })])
     .optional(),
   arcEvent: z.literal(true).optional(),
+  animated: z.literal(true).optional(),
   sideWith: z.literal(true).optional(),
   // The arc's caps (S/schemas/story-arc.ts judgmentOf), so a node carrying one is never dropped for it.
   judgment: z
@@ -459,6 +470,9 @@ export function normalizeBeat(data: unknown): Beat | null {
           brief: short(1200).optional(),
           cast: z.array(short(120)),
           explicit: z.literal(true).optional(),
+          asked: z.literal(true).optional(),
+          branch: CgBranchSchema.optional(),
+          picks: CgPicksSchema.optional(),
           art: PaintSchema.optional(),
           prompt: z
             .object({
@@ -478,6 +492,11 @@ export function normalizeBeat(data: unknown): Beat | null {
               basis: short(64).optional(),
             })
             .optional(),
+          film: FilmSchema.optional(),
+          offPlan: z.literal(true).optional(),
+          filmPrompt: z
+            .object({ text: z.string().min(1), seconds: z.number().positive(), basis: short(64) })
+            .optional(),
         })
         .optional(),
       readThrough: z.number().int().min(0),
@@ -494,6 +513,7 @@ export function normalizeBeat(data: unknown): Beat | null {
       },
 
       wear: z.record(z.string().max(80), z.string().min(1).max(80)).optional(),
+      sexAt: z.array(CgLineSchema).max(400).optional(),
     },
     () => ({
       key: data.key as string,
@@ -576,6 +596,7 @@ export function toBeatView(beat: Beat): BeatView {
     scores: _scores,
     undo: _undo,
     wear: _wear,
+    sexAt: _sexAt,
     riddle,
     ...rest
   } = beat;

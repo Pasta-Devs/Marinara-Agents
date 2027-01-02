@@ -252,6 +252,7 @@ const slurp2OwnedSourcePaths = [
 const conversationCallsSourceRoot = join(packagesDir, "conversation-calls/src/engine");
 const conversationCallsOwnedSourcePaths = [
   "packages/client/src/components/chat/ConversationCallSurface.tsx",
+  "packages/client/src/lib/call-audio-session.ts",
   "packages/client/src/lib/call-mic-segmenter.ts",
   "packages/client/src/lib/call-reply-stream.ts",
   "packages/client/src/lib/call-speech-queue.ts",
@@ -492,7 +493,7 @@ async function removeOwnedSourceSnapshots(excludedPaths) {
 const features = [
   {
     id: "noodle",
-    version: "1.8.1",
+    version: "1.8.3",
     // Gallery pictures through api.media (1.867) and routes on api.registerRoutes (1.866). 1.867 also covers the
     // Engine's Switch, Checkbox and Spinner (1.830, Pasta-Devs/Marinara-Engine#9383) and its Tabs and SearchInput
     // (1.832, Pasta-Devs/Marinara-Engine#9455) that Noodle draws.
@@ -552,7 +553,7 @@ const features = [
       homeWidgets: [
         {
           id: "latest-posts",
-          label: "Latest Posts",
+          label: "Latest posts",
           description: "The newest twenty posts on Noodle",
           size: "large",
           icon: "sparkles",
@@ -562,7 +563,7 @@ const features = [
         },
         {
           id: "latest-posts-compact",
-          label: "Noodle Snapshot",
+          label: "Noodle snapshot",
           description: "A compact view of recent Noodle posts",
           size: "compact",
           icon: "message",
@@ -575,12 +576,12 @@ const features = [
   },
   {
     id: "slurp2",
-    version: "0.7.1",
+    version: "0.7.10",
     minEngineVersion: ROUTE_CONTRACT_BUILT_AGAINST.engineVersion,
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Slurp",
     description:
-      "A private social app for your characters. Turn characters and personas into Creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience.",
+      "A private social app for your characters. Turn characters and personas into creators, post public or locked photos, and watch a simulated audience follow, subscribe, unlock, comment, and message them. By default, it is tuned for an adult experience.",
     localizations: {
       de: {
         name: "Slurp",
@@ -658,7 +659,7 @@ const features = [
   },
   {
     id: "long-term-memory",
-    version: "1.8.6",
+    version: "1.8.18",
     // ponytail: Engine 2.5.3 is the newest release and predates Capability API 1.866, so a version cannot tell an Engine
     // with it from one without; the capabilityApi declaration is what makes an older Engine refuse this package. Raise
     // minEngineVersion to the first Engine release that carries 1.866 once it exists.
@@ -692,7 +693,7 @@ const features = [
   },
   {
     id: "memory-nag",
-    version: "1.3.1",
+    version: "1.3.2",
     minEngineVersion: "2.4.4",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "Memory Nag",
@@ -747,7 +748,7 @@ const features = [
   },
   {
     id: "saucelings",
-    version: "0.23.4",
+    version: "0.23.6",
     // Home widgets need capability API 1.35+, first released in Engine 2.5.0 (2.4.6 shipped 1.18).
     minEngineVersion: "2.5.0",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
@@ -805,7 +806,7 @@ const features = [
   },
   {
     id: "hierarchical-maps",
-    version: "1.9.2",
+    version: "1.9.4",
     minEngineVersion: "2.5.1",
     maxEngineExclusive: MAX_ENGINE_EXCLUSIVE,
     name: "World Maps",
@@ -822,7 +823,7 @@ const features = [
   {
     id: "conversation-calls",
     name: "Calls",
-    version: "1.6.0",
+    version: "1.6.3",
     // Avatars through api.media (1.867), files in api.files and routes on api.registerRoutes (1.866).
     minEngineVersion: ENGINE_MEDIA_BUILT_AGAINST.engineVersion,
     capabilityApi: ENGINE_MEDIA_CAPABILITY_API,
@@ -841,7 +842,16 @@ const features = [
     ownedSourcePaths: conversationCallsOwnedSourcePaths,
   },
   ...[
-    ["uno", "UNO", "Play UNO with Conversation characters.", "Uno", "/uno", ["uno"], "Group card game"],
+    [
+      "uno",
+      "Last Card",
+      "Play Last Card with Conversation characters: match the color or the number and empty your hand first.",
+      "Uno",
+      "/lastcard",
+      // Not shown anywhere: the command this game had first still opens it.
+      ["uno"],
+      "Group card game",
+    ],
     ["chess", "Chess", "Play Chess with a Conversation character.", "Chess", "/chess", ["chess"], "1v1 strategy"],
     [
       "poker",
@@ -882,7 +892,7 @@ const features = [
   ].map(([id, name, description, clientName, command, aliases, playerLabel]) => ({
     id,
     name,
-    version: "1.0.10",
+    version: id === "uno" ? "1.1.1" : "1.0.11",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -909,7 +919,7 @@ const features = [
   {
     id: "blackjack",
     name: "Blackjack",
-    version: "1.0.6",
+    version: "1.0.7",
     maxEngineExclusive: "4.0.0",
     capabilityApi: PACKAGE_CAPABILITY_API,
     builtAgainst: PACKAGE_BUILT_AGAINST,
@@ -935,16 +945,19 @@ const features = [
   },
   {
     id: "wordle",
-    name: "Wordle",
-    version: "1.1.5",
+    name: "Five Letters",
+    version: "1.2.1",
     // Package storage and routes (api.runtime.persistence, registerPrivilegedRoutes) arrived in capability API 1.386.
     minEngineVersion: "2.5.1",
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
     builtAgainst: { engineVersion: "2.5.1", engineCommit: "54e6848c818ae4150f108ab9614986bb7610891d" },
     maxEngineExclusive: "4.0.0",
-    description: "A daily Wordle race with Conversation characters.",
+    description: "A daily five-letter word race with Conversation characters.",
     agent: {
-      description: withPackageActivationGuidance("wordle", "A daily Wordle race with Conversation characters."),
+      description: withPackageActivationGuidance(
+        "wordle",
+        "A daily five-letter word race with Conversation characters.",
+      ),
     },
     kind: ["agent", "turn-game"],
     modes: ["conversation"],
@@ -954,7 +967,7 @@ const features = [
     engineImport: "packages/shared/src/features/turn-games/wordle/engine.ts",
     engineExport: "wordleEngine",
     clientName: "Wordle",
-    command: "/wordle",
+    command: "/fiveletters",
     aliases: ["wordle", "word of the day", "daily word"],
     playerLabel: "Daily word game",
     commandType: "wordle",
@@ -963,7 +976,7 @@ const features = [
   },
   {
     id: "story-writer",
-    version: "0.10.1",
+    version: "0.10.4",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -995,7 +1008,7 @@ const features = [
   },
   {
     id: "otome-forge",
-    version: "0.89.3",
+    version: "0.98.2",
     minEngineVersion: "2.5.1",
     // The browser tab's openConnection prop and the debugMode field of /generate/raw arrived in capability API 1.386.
     capabilityApi: Object.freeze({ major: 1, minor: 386 }),
@@ -2158,7 +2171,7 @@ function Settings({ props }) {
       </button>
     </div>
     {open ? <div className="space-y-3 px-3 pb-2">
-    <Toggle label="Audio/Video Calls" description="Show the call button for you in this conversation." enabled={callsEnabled} onClick={() => updateMetadata({ conversationCallsEnabled: !callsEnabled })} />
+    <Toggle label="Audio/video calls" description="Show the call button for you in this conversation." enabled={callsEnabled} onClick={() => updateMetadata({ conversationCallsEnabled: !callsEnabled })} />
     {callsEnabled ? <>
       <div className="space-y-1.5 border-t border-[var(--border)]/60 pt-3">
         <Toggle label="Generate voice cues in [tags]" description="Ask call models for cues like [whispering], [laughing], and [sighs] for TTS/video timing." enabled={metadata.conversationCallVoiceCues !== false} onClick={() => updateMetadata({ conversationCallVoiceCues: metadata.conversationCallVoiceCues === false })} />
@@ -2175,7 +2188,7 @@ function Settings({ props }) {
           <Select label="Call summary connection" aria-describedby={hintId + "summary"} value={summaryConnectionId} options={summaryConnectionOptions} onChange={(next) => updateMetadata({ conversationCallSummaryConnectionId: next || null })} className={callFieldClass} />
           <span id={hintId + "summary"} className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Used after a call ends. Connection custom parameters and reasoning settings are preserved.</span>
         </div>
-        <Toggle label="Call Audio Pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
+        <Toggle label="Call audio pipeline" description="Request microphone access, listen while unmuted, and transcribe speech into the call." enabled={audio} disabled={disabled} pending={updateConfig.isPending} onClick={() => patch({ callAudioEnabled: !audio, ...(!audio ? { callAudioInputMode: "local_whisper" } : {}) })} />
       </div>
       {audio ? <div className="space-y-2 border-t border-[var(--border)]/60 pt-3">
         <div className="flex flex-col gap-1">
@@ -2189,7 +2202,7 @@ function Settings({ props }) {
           {videoPresence ? <Toggle compact label="Automatic video clips generation" enabled={automaticClips} disabled={disabled} onClick={() => patch({ callAutomaticVideoClipsEnabled: !automaticClips })} /> : null}
           {videoPresence ? <Toggle compact label="Custom clips" enabled={customClips} disabled={disabled} onClick={() => patch({ callCustomVideoClipsEnabled: !customClips })} /> : null}
         </div>
-        {videoPresence ? <p className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Character video presence uses clips from Character Sprites. Automatic clips generate cached idle and talking clips from character avatars; Custom clips let characters sparsely create one-off requested clips.</p> : null}
+        {videoPresence ? <p className="text-[0.55rem] leading-snug text-[var(--muted-foreground)]">Character video presence uses clips from Character sprites. Automatic clips generate cached idle and talking clips from character avatars; Custom clips let characters sparsely create one-off requested clips.</p> : null}
       </div> : <p className="rounded-lg border border-dashed border-[var(--border)] px-2.5 py-2 text-[0.59375rem] leading-snug text-[var(--muted-foreground)]">Turn on the call audio pipeline here to use local mic transcription, browser speech recognition, manual system dictation, optional provider-native audio/video input, and call controls.</p>}
     </> : null}
     </div> : null}

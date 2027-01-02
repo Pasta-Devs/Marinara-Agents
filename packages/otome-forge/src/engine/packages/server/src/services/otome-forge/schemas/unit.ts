@@ -250,7 +250,8 @@ const defaultBible = (): Bible => ({
  */
 const FriendStepSchema = text();
 export const FriendBibleSchema: ZodType<FriendBible> = z.object({
-  age: z.number().int().min(MIN_AGE),
+  // #3150: under 18 they are a child friend.
+  age: z.number().int().min(1),
   role: text(300),
   howWeMet: text(),
   publicFace: text(),

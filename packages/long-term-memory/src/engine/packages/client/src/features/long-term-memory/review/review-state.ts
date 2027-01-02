@@ -77,33 +77,27 @@ export function noteDisplayTitle(note: Pick<LtmNote, "title"> | undefined, fallb
   return note?.title?.trim() || fallback;
 }
 
-export function noteBody(note: Pick<LtmNote, "sections"> | undefined) {
-  return note
-    ? Object.values(note.sections)
-        .map((section) => section.text.trim())
-        .filter(Boolean)
-        .join(" ")
-    : "";
-}
-
 export function mutationDisplayLabel(
   mutation: LtmDraftMutation | undefined,
   noteById: ReadonlyMap<string, LtmNote>,
   localizeUi: ReturnType<typeof useLtmTranslation>["t"],
 ) {
   if (!mutation) return localizeUi("ui.longTermMemory.reviewqueue.dependentChange");
-  if (mutation.summary.trim()) return `"${mutation.summary.trim()}"`;
+  // The title first: an extraction's own summary names the memory by its internal id.
   const target = mutation.kind === "create_note" ? mutation.note : noteById.get(mutationTarget(mutation));
-  const title = target && "title" in target ? target.title : undefined;
-  const label = mutationLabels[mutation.kind]
-    ? localizeUi(mutationLabels[mutation.kind])
-    : humanizeLabel(mutation.kind);
-  return title
-    ? localizeUi("ui.longTermMemory.reviewqueue.mutationWithTitle", {
-        mutation: label,
-        title,
-      })
-    : label;
+  const name = target?.title?.trim() || mutation.summary.trim();
+  if (name) return `"${name}"`;
+  return mutationLabels[mutation.kind] ? localizeUi(mutationLabels[mutation.kind]) : humanizeLabel(mutation.kind);
+}
+
+/**
+ * Section text to show after a label. Section text is stored as a bullet list: one bullet reads as plain text, so its
+ * dash goes, and several start on their own line.
+ */
+export function readableSectionText(text: string) {
+  const value = text.trim();
+  if (value.includes("\n")) return `\n${value}`;
+  return value.replace(/^- /u, "");
 }
 
 export function draftDisplayTitle(item: LtmDraftReviewDraft, localizeUi: ReturnType<typeof useLtmTranslation>["t"]) {

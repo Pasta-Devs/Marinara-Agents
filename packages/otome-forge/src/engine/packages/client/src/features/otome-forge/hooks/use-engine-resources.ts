@@ -6,6 +6,7 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { isRecord } from "@helper-kit/readers";
 import { api } from "../../../lib/api-client";
 import { avatarCropOf, type AvatarCrop } from "../components/Avatar";
+import { speechSource } from "../lib/audio";
 import { musicAssetFolders } from "../shared/audio";
 
 export interface ConnectionOption {
@@ -41,6 +42,7 @@ export const MAX_CHARACTERS = 2_000;
 const DETAIL_CHARS = 140;
 const NON_TEXT_PROVIDERS = new Set(["image_generation", "video_generation", "audio_generation", "audio", "decision"]);
 const IMAGE_PROVIDER = "image_generation";
+const VIDEO_PROVIDER = "video_generation";
 const AUDIO_PROVIDER = "audio_generation";
 
 export const engineResourceKeys = {
@@ -50,6 +52,7 @@ export const engineResourceKeys = {
   personas: ["otome-forge", "engine", "personas"] as const,
   backgrounds: ["otome-forge", "engine", "backgrounds"] as const,
   lorebooks: ["otome-forge", "engine", "lorebooks"] as const,
+  voices: ["otome-forge", "engine", "voices"] as const,
 };
 
 function text(value: unknown): string {
@@ -103,6 +106,55 @@ function loadState(query: UseQueryResult<unknown>) {
     retrying,
     /** Asks the Engine again: after a failed load, or once the player has added one in the Engine. */
     refetch: query.refetch,
+  };
+}
+
+export interface SpeechVoice {
+  id: string;
+  name: string;
+}
+
+/** The voices of a GET /tts/voices reply, by name: the named ones when the Engine lists names, else the plain ids. */
+export function speechVoices(value: unknown): SpeechVoice[] {
+  const reply = isRecord(value) ? value : {};
+  const named = rowsOf(reply.voiceOptions).map((row) => ({
+    id: text(row.id).trim(),
+    name: text(row.name).trim() || text(row.id).trim(),
+  }));
+  const plain = (Array.isArray(reply.voices) ? reply.voices : []).map((id) => ({
+    id: text(id).trim(),
+    name: text(id).trim(),
+  }));
+  const byId = new Map((named.length ? named : plain).filter((voice) => voice.id).map((voice) => [voice.id, voice]));
+  return [...byId.values()].sort(byName);
+}
+
+/**
+ * #3137: the voice service the Engine's voice settings use (lib/audio.ts speechSource, "" while speech is off or not
+ * read yet) and the voices it offers. The service is kept when only its list fails to load.
+ */
+export function useSpeechVoices() {
+  const config = useQuery({
+    queryKey: engineResourceKeys.voices,
+    queryFn: () => api.get<unknown>("/tts/config"),
+    staleTime: STALE_TIME,
+  });
+  const source = speechSource(config.data);
+  const connectionId = isRecord(config.data) ? text(config.data.connectionId).trim() : "";
+  const voices = useQuery({
+    queryKey: [...engineResourceKeys.voices, source],
+    queryFn: async () =>
+      speechVoices(
+        await api.get<unknown>(`/tts/voices${connectionId ? `?connectionId=${encodeURIComponent(connectionId)}` : ""}`),
+      ),
+    enabled: !!source,
+    staleTime: STALE_TIME,
+  });
+  return {
+    source,
+    known: config.isSuccess,
+    voices: voices.data ?? [],
+    ...loadState(config.isSuccess ? voices : config),
   };
 }
 
@@ -168,6 +220,8 @@ export function useEngineBackgrounds() {
 export interface ConnectionLists {
   text: ConnectionOption[];
   image: ConnectionOption[];
+  /** #3169: the connections that make the animated scenes. */
+  video: ConnectionOption[];
   /** Audio connections that make music (`provider === "audio_generation"`, music on). */
   music: ConnectionOption[];
   /**
@@ -177,12 +231,12 @@ export interface ConnectionLists {
   embeddings: ConnectionOption[];
 }
 
-const NO_CONNECTIONS: ConnectionLists = { text: [], image: [], music: [], embeddings: [] };
+const NO_CONNECTIONS: ConnectionLists = { text: [], image: [], video: [], music: [], embeddings: [] };
 /** The Engine's Local Model sidecar as an Embedding Connection (shared LOCAL_SIDECAR_CONNECTION_ID). */
 const LOCAL_SIDECAR_ID = "__local_sidecar__";
 
 function toConnectionLists(rows: Row[]): ConnectionLists {
-  const lists: ConnectionLists = { text: [], image: [], music: [], embeddings: [] };
+  const lists: ConnectionLists = { text: [], image: [], video: [], music: [], embeddings: [] };
   const withModel = new Set(rows.filter((row) => text(row.embeddingModel).trim()).map((row) => text(row.id)));
   withModel.add(LOCAL_SIDECAR_ID);
   for (const row of rows) {
@@ -198,6 +252,7 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
       maxContext: Number(row.maxContext) > 0 ? Number(row.maxContext) : null,
     };
     if (provider === IMAGE_PROVIDER) lists.image.push(option);
+    else if (provider === VIDEO_PROVIDER) lists.video.push(option);
     else if (provider === AUDIO_PROVIDER) {
       if (row.audioMusic === "true" || row.audioMusic === true) lists.music.push(option);
     } else if (!NON_TEXT_PROVIDERS.has(provider)) {
@@ -208,13 +263,14 @@ function toConnectionLists(rows: Row[]): ConnectionLists {
   lists.text.sort(byName);
   lists.embeddings.sort(byName);
   lists.image.sort(byName);
+  lists.video.sort(byName);
   lists.music.sort(byName);
   return lists;
 }
 
 const fetchConnections = async () => rowsOf(await api.get<unknown>("/connections"));
 
-/** Text connections (for the story's jobs), image connections and music connections. */
+/** Text connections (for the story's jobs), image, video and music connections. */
 export function useConnections() {
   const query = useQuery({
     queryKey: engineResourceKeys.connections,
@@ -228,14 +284,14 @@ export function useConnections() {
   };
 }
 
-/** Each text and image connection's name by its id. */
+/** Each text, image and video connection's name by its id. */
 function connectionNames(rows: Row[]): Record<string, string> {
-  const { text: textConnections, image } = toConnectionLists(rows);
-  return Object.fromEntries([...textConnections, ...image].map(({ id, name }) => [id, name]));
+  const { text: textConnections, image, video } = toConnectionLists(rows);
+  return Object.fromEntries([...textConnections, ...image, ...video].map(({ id, name }) => [id, name]));
 }
 
 /**
- * #2594: the text and image connections' names by id, from the list useConnections loads (this asks for nothing), or
+ * #2594: the text, image and video connections' names by id, from the list useConnections loads (this asks for nothing), or
  * undefined until it is here. The caller renders again when it arrives, so a provider failure shown before then names
  * its connection.
  */

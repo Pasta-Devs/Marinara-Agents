@@ -12,9 +12,11 @@ import { getLongTermMemoryDirectories, getLongTermMemoryRoot, safeJoin } from ".
 import { readLtmSettingsFile } from "../settings.js";
 import { readLongTermMemoryUsage, longTermMemoryUsagePath } from "../recall/usage.js";
 import { withLtmVaultLock } from "./vault-lock.js";
-import { pruneLtmActivityIndex } from "./activity-index.js";
+import { removeLtmNotesFromDebugLog } from "../maintenance/debug-log.js";
+import { pruneLtmActivityIndex, removeDeletedLtmNotesFromHistory } from "./activity-index.js";
 
 const lastRetentionRun = new Map<string, number>();
+const lastHistoryCleanup = new Map<string, number>();
 const RETENTION_INTERVAL_MS = 24 * 60 * 60 * 1000;
 // An accepted id only stops a repeat of the same dispatch from being recorded twice, which
 // arrives within moments. Retention runs at most daily, so an id lives one to two days.
@@ -47,7 +49,7 @@ async function pruneEventLog(path: string, cutoff: number) {
 export const longTermMemoryRetentionConfigPath = (root = getLongTermMemoryRoot()) =>
   safeJoin(getLongTermMemoryDirectories(root).config, "retention.json");
 
-const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks"] as const;
+const LTM_REPAIR_BACKUP_KINDS = ["identity-repairs", "forks", "keyword-labels"] as const;
 
 export function getLtmRepairBackupsRoot(
   kind: (typeof LTM_REPAIR_BACKUP_KINDS)[number],
@@ -82,6 +84,11 @@ export async function removeLtmRepairBackups(root = getLongTermMemoryRoot()) {
   for (const kind of LTM_REPAIR_BACKUP_KINDS) await removePath(getLtmRepairBackupsRoot(kind, root));
 }
 
+// Roots whose change history a one-time repair still has to read, so old events stay until it has.
+const heldEventLogs = new Set<string>();
+export const holdLtmEventLog = (root: string) => void heldEventLogs.add(resolve(root));
+export const releaseLtmEventLog = (root: string) => void heldEventLogs.delete(resolve(root));
+
 async function runLongTermMemoryRetentionUnsafe({
   root = getLongTermMemoryRoot(),
   now = new Date(),
@@ -97,6 +104,24 @@ async function runLongTermMemoryRetentionUnsafe({
   if (tx.some((x) => x.name.endsWith(".json"))) {
     return { ran: false, skippedPendingRecovery: true, quarantineArtifacts: 0 };
   }
+
+  // Follows no limit from the settings, so it runs even while the rest waits for them. It reads the whole log, so it
+  // keeps to the interval too when a later step fails and every use of the store tries again.
+  if (force || now.getTime() - (lastHistoryCleanup.get(key) ?? 0) >= RETENTION_INTERVAL_MS) {
+    lastHistoryCleanup.set(key, now.getTime());
+    await removeDeletedLtmNotesFromHistory(root).catch((error) =>
+      logger.warn(error, "[ltm] Could not remove deleted memories from the change history"),
+    );
+    await removeLtmNotesFromDebugLog([], root).catch((error) =>
+      logger.warn(error, "[ltm] Could not remove deleted memories from the activity log"),
+    );
+  }
+
+  // The copy from before the keyword labels were corrected also holds the text of memories deleted since, so no
+  // setting keeps it longer than the 90 days users were told, or makes it wait.
+  const labelBackup = getLtmRepairBackupsRoot("keyword-labels", root);
+  if (((await statPath(labelBackup))?.lastModified ?? Infinity) < now.getTime() - 90 * 86400000)
+    await removePath(labelBackup);
 
   const { settings: config, newer } = await readLtmSettingsFile(
     longTermMemoryRetentionConfigPath(root),
@@ -177,7 +202,7 @@ async function runLongTermMemoryRetentionUnsafe({
   }
 
   // 4. Event log cleanup
-  for (const eventLogPath of [dirs.eventLog, dirs.debugLog]) {
+  for (const eventLogPath of heldEventLogs.has(key) ? [dirs.debugLog] : [dirs.eventLog, dirs.debugLog]) {
     eventsRemoved += await pruneEventLog(eventLogPath, eventCutoff);
   }
   try {

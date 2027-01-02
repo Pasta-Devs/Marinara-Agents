@@ -190,7 +190,7 @@ function SlpPromptPipelineBlock({
             <div className="rounded-lg bg-[var(--slurp-canvas)] ring-1 ring-inset ring-[var(--slurp-outline)]">
               {liveText !== undefined && enabled && (
                 <p className="border-b border-[var(--slurp-outline)] px-3 py-1.5 text-[0.7rem] font-semibold text-[var(--noodle-accent-foreground)]">
-                  {t("ui.slurp.settings.prompts.liveForCreator", { defaultValue: "As the preview Creator gets it" })}
+                  {t("ui.slurp.settings.prompts.liveForCreator", { defaultValue: "As the preview creator gets it" })}
                 </p>
               )}
               <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words px-3 py-2.5 font-sans text-xs leading-5 text-[var(--slurp-muted)]">
@@ -198,7 +198,7 @@ function SlpPromptPipelineBlock({
                   ? shownText ||
                     t("ui.slurp.settings.prompts.previewEmpty", {
                       defaultValue:
-                        "Filled in when this prompt runs, from the Creator and the moment. The live preview covers the post prompt.",
+                        "Filled in when this prompt runs, from the creator and the moment. The live preview covers the post prompt.",
                     })
                   : t("ui.slurp.settings.prompts.blockDisabled", { defaultValue: "Disabled" })}
               </pre>

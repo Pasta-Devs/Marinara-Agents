@@ -92,7 +92,7 @@ components:
 
 Long-Term Memory is an Operate-mode capability inside Marinara Engine. Its visual language is inherited editor chrome: neutral, compact, state-aware, and designed to help a contributor move from source material to a trustworthy saved memory without losing context. The interface favors clear labels, small status signals, grouped records, and explicit confirmation over decorative treatment.
 
-The workspace is a responsive three-pane workstation rather than a single settings form. Memories, Review, and Lorebook browsing place selection and navigation in a navigator, the active record or proposed change in a workbench, and metadata, diagnostics, or extraction detail in an inspector. On narrow containers, the panes become keyboard-accessible tabs; the task stays the same while the spatial model collapses.
+The workspace is a responsive two-pane workstation rather than a single settings form. Memories, Review, and Lorebook browsing place selection and navigation in a navigator and the active record or proposed change in a workbench. Metadata, diagnostics, or extraction detail belongs to the open record: it opens inside the workbench from a button, and is closed until asked for. On narrow containers, the panes become keyboard-accessible tabs; the task stays the same while the spatial model collapses.
 
 **Key Characteristics:**
 - Evidence-led and operational, not promotional or gamified.
@@ -106,7 +106,7 @@ The palette is inherited from Marinara editor variables and neutral Engine surfa
 
 ### Primary
 - **Editor Accent** (`var(--marinara-editor-accent)`): Primary actions, healthy-state indicators, recommended import paths, and successful status text.
-- **Engine Primary** (`var(--primary)`): Inline text links (small semibold, underlined with offset), checkbox accents, and a `10%`-opacity wash marking the selected row in navigator and review lists. The open Vault row adds a left-edge bar in the same color and `aria-current="true"`, so the mark is not tint alone.
+- **Engine Primary** (`var(--primary)`): Inline text links (small semibold, underlined with offset), checkbox accents, and a light wash with a thin outline marking the open row in every list (`openRowStyle`). The open row's title is also bold and it carries `aria-current="true"`, so the mark is not tint alone.
 - **Destructive** (`var(--destructive)`): Permanent deletion, failed operations, validation errors, and blocked review changes.
 
 ### Secondary
@@ -150,11 +150,11 @@ Onboarding uses definition lists for vocabulary, unordered lists for parallel op
 
 The top-level detail surface uses a full-height editor shell with a header, wide content region, and a sticky bottom navigation rail on small containers. The main content fills the width the Engine gives it, with no cap of its own, and uses a generous `1.25rem` section rhythm (`space-y-5`) with tighter `0.75rem` to `1rem` internal gaps.
 
-`LtmWorkspace` is the canonical spatial primitive. At less than `48rem` container width, panes are presented one at a time with a tab rail. From `48rem` to just below `72rem`, the navigator remains visible while workbench and inspector share the second column and switch through a top tab rail. At `72rem` and wider, the layout is three columns: navigator `17rem` to `20rem` (growing with the page from about `87rem`, up to `28rem`), flexible workbench, and inspector `16rem` to `22rem`.
+`LtmWorkspace` is the canonical spatial primitive. At less than `48rem` container width, panes are presented one at a time with a tab rail. From `48rem`, both panes are visible without tabs: navigator `17rem` to `20rem` (growing with the page from about `87rem`, up to `28rem`) and a flexible workbench. From `72rem` (`ltmWideBreakpointRem`) a workbench also has room for a detail column beside its record.
 
-Memories and Review use navigator/workbench/inspector slots. Lorebook browsing uses the same pattern with a book navigator and entry workbench. Sources and settings use tab rails for source types, availability states, or settings groups; from `48rem` of its own column, Sources also splits its card into the list and the chosen source's preview, and below that it stays one column, with the preview opening inline under the chosen row. Sources puts its source-type tabs in its header like the Vault's header, caps its list pane with the Vault's shared height and width, and splits the lorebooks the same way (books left, entries right). The source scope row stacks its label above the place picker below `40rem` of the destination container and sits in one row, with the picker capped at `36rem`, from `40rem`.
+Memories uses a navigator and a workbench that share one joined frame, with a single line between them, and the page fills the width it is given. Its Memory info is part of the open memory: from `72rem` it stands beside the name and text in a column of at most `18rem`; below that it opens above the text, under the memory's name, never as a tab of its own. Its boxes start open where there is room (History stays closed) and closed below `72rem`, where each closed box still shows its value in its heading. Review uses a navigator and a workbench: the list of suggestions and the open one, whose Details are part of it. In the list a suggestion is set in from the source it came from, so its title starts under the source's title. Lorebook browsing uses the same pattern with a book navigator and entry workbench. Sources and settings use tab rails for source types, availability states, or settings groups; from `48rem` of its own column, Sources also splits its card into the list and the chosen source's preview, and below that it stays one column, with the preview opening inline under the chosen row. Sources puts its source-type tabs in its header like the Vault's header and its search and Filters row above the list and the preview, caps its list pane with the Vault's shared height and width, and splits the lorebooks the same way (books left, entries right). The source scope row stacks its label above the place picker below `40rem` of the destination container and sits in one row, with the picker capped at `36rem`, from `40rem`.
 
-On mobile, controls retain a minimum touch target of `2.75rem` (`min-h-11`); the four-item destination navigation becomes a full-width four-column rail with `min-h-14` items. Desktop-only inline row actions become explicit overflow actions on mobile. Respect `prefers-reduced-motion` by disabling smooth scrolling, transitions, and animations.
+Buttons, fields and switches share one height, `--ltm-control` (`ltmControlCss`): `2.75rem` wherever there is a touch screen or the window is narrower than `48rem`, and the Engine's own `2.25rem` in a wide window with only a mouse. On mobile, controls therefore retain a minimum touch target of `2.75rem`; the five-item destination navigation becomes a full-width five-column rail with `min-h-14` items. Desktop-only inline row actions become explicit overflow actions on mobile. Respect `prefers-reduced-motion` by disabling smooth scrolling, transitions, and animations.
 
 ## Elevation & Depth
 
@@ -166,44 +166,49 @@ The workspace uses inherited editor chrome with tonal layering and dividers as t
 
 The form language is compact and gently rounded. Rails and primary panels use approximately `0.5rem` corners (`rounded-lg`); fields, buttons, row controls, and nested sections use approximately `0.375rem` to `0.5rem` (`rounded-md` to `rounded-lg`). Status, freshness, disposition, type, and dependency markers use pill silhouettes (`rounded-full`) when they behave as compact classifications.
 
-Use borders to define interactive or nested regions without boxing every text block. List rows are separated by dividers; nested memory sections and dialogs use a border plus the inherited surface background. Avoid ornamental shapes and avoid changing corner language per destination.
+Use borders to define interactive or nested regions without boxing every text block. List rows are separated by dividers; nested memory sections and dialogs use a border plus the inherited surface background. On every page a section, settings group or information box takes an edge of 24% of the text colour and a title band of 7% (`data-ltm-band`, both in `ltmBoxCss`): the inherited border alone is too faint to show where one section stops and the next starts, and a mix of the text colour follows every theme. The band is for titles only, never for content such as a quote. The parts of a box are rows with a plain line between them; repeated groups inside one (sources in the list, rejected suggestions, pairs of the same person) are divided by a line as strong as the edge. A box sits on the page itself, never inside another box. Avoid ornamental shapes and avoid changing corner language per destination.
 
 ## Components
 
 ### Buttons
 - **Character:** Tactile, compact controls for explicit operations.
-- **Primary:** `mari-editor-action mari-editor-action--primary`; minimum height `2.75rem`, horizontal padding around `0.75rem`, and editor accent treatment. Use for the next constructive action: save, import, accept, apply, or preview.
+- **Primary:** `mari-editor-action mari-editor-action--primary`; minimum height `2.75rem` on touch and in a narrow window, `2.25rem` in a wide window with only a mouse (`controlHeight`), horizontal padding around `0.75rem`, and editor accent treatment. Use for the next constructive action: save, import, accept, apply, or preview.
 - **Default:** `mari-editor-action`; use for navigation, refresh, secondary edits, and dismissal.
 - **Destructive:** `mari-editor-action mari-editor-action--danger`; use for permanent deletion, skip, clear, abort, and a reset that discards memories. Keep the label explicit.
-- **Reset to defaults (link):** an underlined text button (`min-h-11`) after a "·" in the Memory Settings reassurance line, with the host's destructive confirm before it runs; use for a reset that discards custom values but no memories. It is not in Troubleshooting, so Delete all data stays the one destructive control there. Focus returns to it once the reloaded forms are back.
-- **Icon buttons:** `mari-editor-action` with a fixed `2.75rem` square, a visible accessible label, and a tooltip/title where appropriate.
+- **Reset to defaults (link):** an underlined text button (`min-h-11`) at the end of the Memory Settings reassurance line, which opens a dialog listing each setting now and after (`ResetSettingsDialog`); use for a reset that discards custom values but no memories. It is not in Troubleshooting, so Delete all data stays the one destructive control there. Focus returns to it once the reloaded forms are back.
+- **Icon buttons:** `mari-editor-action` as a square of the same height, a visible accessible label, and a tooltip/title where appropriate.
 - **Hover / Focus:** Use the inherited tab/action state, `var(--ring)` or `var(--marinara-editor-focus-ring)` for visible keyboard focus, and no custom motion beyond the existing transition vocabulary.
 
 ### Inputs / Fields
-- **Style:** `mari-editor-field`, full width, minimum height `2.75rem`, horizontal padding `0.75rem`, and inherited control/background variables.
+- **Style:** `mari-editor-field`, full width, the buttons' height, horizontal padding `0.75rem`, and inherited control/background variables.
 - **Labels:** Small semibold or medium labels sit above fields and use `var(--muted-foreground)` for supporting form copy.
 - **Focus:** A visible `2px` focus ring using `var(--ring)` or the editor focus-ring variable.
 - **Numeric fields:** Commit on blur or Enter, clamp to the declared range, and restore invalid or empty text rather than leaving an ambiguous value.
 - **Textareas:** Preserve the same field treatment; use enough height for evidence and prompts, with a maximum readable line length where copy is explanatory.
+- **Search:** The host's `SearchInput` (`components/ui/SearchInput`) with `className="ltm-search"`, which gives it the buttons' height and takes away the second frame the Engine's editor draws round every input. It has its own clear button and clears on Escape.
 - **Dropdowns:** The host's `Select` (`components/ui/Select`), with the field class as its `className` and the visible label's text as its `label`. The host's `Select` takes no `aria-disabled` and no blur handler, so a dropdown that a running save or task locks stays enabled, dims (`opacity-50`) and ignores a pick in its own handler, and a field that saves on its own relies on that save's debounce rather than on blur. An option that cannot be picked gets a `disabledReason`, which the host shows as its second line.
 
 ### Cards / Containers
-- **Panel:** `mari-editor-panel`; use for list shells, workbenches, dialogs, review drafts, and grouped settings.
+- **Panel:** `mari-editor-panel`; use for list shells, workbenches, and review drafts. A titled part of a page is a titled box instead (`ltmBoxCss`).
 - **Soft panel:** `mari-editor-panel mari-editor-panel--soft`; use for guidance, health summaries, status messages, import scope, and secondary context.
+- **Dialog:** `ModalDialog` in `shared-controls.tsx`, which is the Engine's own `Modal`: its title bar, close button, blurred background and Escape, and on a phone it slides up from the bottom. It takes the focus to `initialFocus` and gives it back to the control that opened it. Set only the width.
 - **Internal padding:** Usually `0.75rem` (`p-3`), increasing to `1rem` on larger review workbenches or when content needs breathing room.
 - **Lists:** Use dividers between rows, tonal group headers, selected-row backgrounds, and a clear empty/loading/error surface.
 
 ### Chips
 - **Classification chips:** Small secondary-filled or bordered pills for note type, status, disposition, importance, freshness, confidence, and dependencies.
 - **State chips:** Use editor accent or destructive semantic colors, or the strong editor border for a warning, with a text label; never use a colored dot or pill without a readable state.
-- **Token pills:** Memory tags and keywords use compact secondary-filled rounded rectangles with a small remove control. The remove control keeps its `2.75rem` target by reaching past the pill's top and bottom edges (a negative block margin), so the pill itself stays near text height. The pill keeps that room as its own block margin, so stacked pills' targets never overlap.
-- **Chip buttons:** `Button chip` (the Engine's `mari-chrome-control`, which sets no font size) gets `0.75rem` text, the same as the actions and tabs beside it. A chip that shares a row with full-height actions also takes their `2.75rem` height (the Vault's List / Graph / Timeline).
+- **Token pills:** Memory tags and the keywords of a Review suggestion use compact secondary-filled rounded rectangles with a small remove control. The remove control keeps its `2.75rem` target by reaching past the pill's top and bottom edges (a negative block margin), so the pill itself stays near text height. The pill keeps that room as its own block margin, so stacked pills' targets never overlap.
+- **Keyword box:** A memory's keywords sit in one bordered box with their field (`vault/KeywordBox.tsx`). A chip the person added has a pencil and a 5% fill; a generated one has only an outline. The difference is also in the chip's title and its screen-reader text.
+- **Chip buttons:** `Button chip` (the Engine's `mari-chrome-control`, which sets no font size) gets `0.75rem` text, the same as the actions and tabs beside it.
+- **Pressed buttons and open rows:** A full-height `Button` that stays on (a filter, an open Details, Results or Try) takes `pressedButtonStyle` from `shared-controls.tsx`: a light primary tint and a primary border. Pair it with `aria-pressed` or `aria-expanded`. The open row of every list takes `openRowStyle`, a lighter tint and a thin outline, and a bold title. Pair it with `aria-current`. The tint alone says nothing to a screen reader.
 
 ### Navigation
-- **Destination rail:** Four destinations in order: Memories, Review, Sources, Memory Settings. Use Lucide icons and optional numeric badges for memory and pending-review counts.
-- **Desktop:** Horizontal `mari-editor-tab-rail` with scrollable tab items and `min-h-11` controls (a package rule beats the Engine's `2.25rem` tab height).
-- **Mobile:** Full-width four-column rail, sticky to the bottom with safe-area padding. Keep labels short and icons prominent.
-- **Tab rows:** The host's `Tabs` (`components/ui/Tabs`) for the workspace panes, Sources' kinds and statuses, the place kinds, the Settings sections and What model to use?. It moves between tabs with the arrow keys, Home and End. Give it an `idPrefix`, so each panel takes the id `<idPrefix>-panel-<id>` and `aria-labelledby` `<idPrefix>-tab-<id>`, and `tabClassName="!min-h-11"`, because the Engine's unlayered `2.5rem` tab height beats `min-h-11`. A row of four place kinds shows four to a line once it is wide enough and two below (`useTabColumns`); the place picker's row drops to one at `15rem` or narrower.
+- **Destination rail:** Five destinations in order: Memories, Review, Sources, Activity, Memory Settings. Use Lucide icons and optional numeric badges for memory and pending-review counts.
+- **Desktop:** Horizontal `mari-editor-tab-rail` with scrollable tab items at the buttons' height (`controlHeight`, set by a package rule).
+- **Mobile:** Full-width five-column rail, sticky to the bottom with safe-area padding. Keep labels short and icons prominent.
+- **Tab rows:** The host's `Tabs` (`components/ui/Tabs`) for the workspace panes, Sources' kinds and statuses, the place kinds, the Settings sections and What model to use?. It moves between tabs with the arrow keys, Home and End. Give it an `idPrefix`, so each panel takes the id `<idPrefix>-panel-<id>` and `aria-labelledby` `<idPrefix>-tab-<id>`. A row beside a page's title or actions takes `{...joinedTabsProps}`, which puts each icon beside its name and gives each tab only the width it needs. A row that fills its column takes `className="ltm-joined"`, which keeps equal tabs. Both set the height. A row of four place kinds shows four to a line once it is wide enough and two below (`useTabColumns`); the place picker's row drops to one at `15rem` or narrower.
+- **View switches and filters:** `JoinedSwitch` draws the same joined row for buttons that change a view or a filter rather than a tab panel (List / Graph / Timeline, Waiting / Rejected, All / Conflicts, All / Problems). It is a named group of `aria-pressed` buttons, each with an optional icon and count.
 - **Active state:** The destination rail uses `data-active` plus the inherited tab treatment and `aria-current`. The host's `Tabs` mark the selected tab with `aria-selected` and point only that tab at its panel with `aria-controls`.
 - **Switches:** The host's `Switch` (`components/ui/Switch`) inside a label that keeps the `2.75rem` target. A switch that a running save locks passes `aria-disabled` and ignores changes.
 
@@ -225,11 +230,18 @@ These patterns are implementation conventions for Long-Term Memory, not a public
 
 | Pattern | Source | Contract |
 | --- | --- | --- |
-| Responsive workspace | `LtmWorkspace.tsx` | Controlled navigator/workbench/inspector slots. Container width, not viewport width, selects one-pane tabs, two-column navigation, or the full three-pane layout. Keep pane state in the caller. |
-| Actions | `shared-controls.tsx` (`Button`, `IconButton`) | Engine action styling, `2.75rem` touch targets, explicit primary/destructive tones, and an accessible label for every icon-only action. |
-| Fields | `shared-controls.tsx` (`inputClass`, `compactInputClass`, `NumberField`) | Engine field styling. Numeric values commit on blur or Enter (Memory Settings also reports a valid in-range draft while typing, `liveCommit`), clamp to their declared range, and recover from invalid input. |
+| Responsive workspace | `LtmWorkspace.tsx` | Controlled navigator and workbench slots. Container width, not viewport width, selects one-pane tabs or the two-column layout. Keep pane state in the caller. A detail column belongs to the workbench's content and uses `ltmWideBreakpointRem`; `useWidthRem` gives an element's own width. |
+| Overflow menu | `ActionMenu.tsx` | Built on the host's `Popover`, so it opens on the side that has room; the Engine's own context menu is not offered to packages. A "⋯" button for the less common actions of a page or record, with a one-line explanation where the name alone does not say what happens. `ActionMenuGroup` names a part of a long list. The actions are ordinary buttons. Opening it moves the focus to the first one, and Tab moves on from there. Escape or a click elsewhere closes it, and choosing an action hands focus back to the button. Keep the action people need every time outside it. |
+| Titled box | `LtmWorkspace.tsx` (`ltmBoxCss`), `review/ReviewControls.tsx` (`ReviewBox`) | One titled part of a page: `data-ltm-box` on the box, `data-ltm-band` on its title bar, then each child as a row with its own padding. Every page uses it: memory sections, Review, source previews, activity events and settings groups. The page's `<style>` includes `ltmBoxCss`. `ReviewBox` adds an info button and actions on the band. |
+| Information box | `vault/InfoBox.tsx` | A collapsible part of Memory info. Closed, its heading carries a short summary of what is inside, so the value can be read without opening it. The caller holds the open state. |
+| Joined switch | `shared-controls.tsx` (`JoinedSwitch`, `joinedTabsProps`) | The one look for a few views or choices in a row. `JoinedSwitch` for pressed buttons, the host's `Tabs` with `joinedTabsProps` where each choice has a tab panel. |
+| Filters button | `shared-controls.tsx` (`FiltersButton`) | Opens a page's filter panel and counts what is set ("Filters · 2 on"). Memories, Sources and Activity put it right after the search. |
+| Dialog | `shared-controls.tsx` (`ModalDialog`, `ConfirmDialog`, `UnsavedChangesDialog`) | Every dialog of the package. `closeLocked` keeps it open while work runs. |
+| Retry | `shared-controls.tsx` (`RetryButton`) | The one Retry: a button with its icon, never a text link. |
+| Actions | `shared-controls.tsx` (`Button`, `IconButton`) | Engine action styling, one height (`2.75rem` on touch and in a narrow window, `2.25rem` in a wide window with only a mouse (`controlHeight`)), explicit primary/destructive tones, and an accessible label for every icon-only action. |
+| Fields | `shared-controls.tsx` (`inputClass`, `compactInputClass`, `NumberField`) | Engine field styling. Numeric values commit on blur or Enter (Memory Settings uses its `NumberInput` in a row of its own, which also reports a valid in-range draft while typing, `liveCommit`, and says what happens to an empty or out-of-range one), clamp to their declared range, and recover from invalid input. |
 | Feedback | `shared-controls.tsx` (`StatusSurface`) | Neutral, success, warning, and danger states with polite live announcements; a warning shows an icon and the strong border; danger uses an alert. |
-| Context help | `shared-controls.tsx` (`InfoPopover`) | Only where the help holds an example or a list; one or two sentences of guidance are a muted `0.6875rem` hint under the control (`hint` on `Toggle`, `NumberField`, `SliderField`, or a `<p>` read with `aria-describedby`), never behind an (i). Hover/focus preview, click-to-pin behavior, Escape/outside-click dismissal, focus restoration, viewport-aware portal placement, and one open popover at a time. |
+| Context help | `shared-controls.tsx` (`InfoPopover`) | Only where the help holds an example or a list; one or two sentences of guidance are a muted `0.6875rem` hint under the control (`hint` on `Toggle` and `NumberField`; `0.75rem` in the Memory Settings rows, or a `<p>` read with `aria-describedby`), never behind an (i). Hover/focus preview, click-to-pin behavior, Escape/outside-click dismissal, focus restoration, viewport-aware portal placement, and one open popover at a time. |
 | Composite focus | `shared-controls.tsx` (`ClickSurface`) | Gives a compound row one visible `focus-within` treatment without making its wrapper an extra control. |
 
 `MemoryVault.tsx`, `ReviewQueue.tsx`, and `SourcesWorkspace.tsx` are the reference consumers for `LtmWorkspace`. Prefer extending these shared package-local primitives over adding a second button, field, status, popover, or responsive-pane implementation.
@@ -237,7 +249,7 @@ These patterns are implementation conventions for Long-Term Memory, not a public
 ### Feature-coupled patterns
 
 - `SourceScopeCombobox.tsx` and `AvailabilityTabRail.tsx` are reusable for Long-Term Memory scope selection. Both render 100 places per list or memory group with a "Show N more" row. Their target kinds, selection keys, copy shape, and availability semantics are domain contracts, not generic picker APIs.
-- `LongTermMemoryNavigation.tsx` owns the fixed Memories, Review, Sources, and Settings destinations and their localized labels. It is navigation for this capability, not a general tab component.
+- `LongTermMemoryNavigation.tsx` owns the fixed Memories, Review, Sources, Activity, and Settings destinations and their localized labels. It is navigation for this capability, not a general tab component.
 - `InfoPopover` consumes `useLtmTranslation` for its accessible trigger name. Keep it package-local unless another real consumer first supplies an injected localization contract.
 - `LtmWorkspace` uses browser `ResizeObserver`, `MutationObserver`, container queries, and `data-ltm-*` hooks. It is suitable for client-rendered capability surfaces, not server rendering without an explicit browser boundary.
 
@@ -257,9 +269,9 @@ Until that second consumer exists, this file and the source components above are
 
 ### Do:
 - **Do** reuse `mari-editor-shell`, `mari-editor-header`, `mari-editor-panel`, `mari-editor-field`, `mari-editor-action`, `mari-editor-tab`, and their Engine theme variables.
-- **Do** keep the three-pane model consistent across Memories, Review, and Lorebook browsing, collapsing it through `LtmWorkspace` rather than inventing page-specific breakpoints.
+- **Do** keep the list-and-record model consistent across Memories, Review, and Lorebook browsing, collapsing it through `LtmWorkspace` rather than inventing page-specific breakpoints.
 - **Do** make source scope, freshness, evidence, confidence, dependencies, and index health visible before destructive or irreversible actions.
-- **Do** preserve keyboard navigation, focus restoration, accessible names, live status announcements, native dialogs, and reduced-motion behavior.
+- **Do** preserve keyboard navigation, focus restoration, accessible names, live status announcements, the Engine's dialogs, and reduced-motion behavior.
 - **Do** use localization keys for all user-facing copy and allow labels to wrap or truncate safely at narrow widths.
 - **Do** treat the client as a themed Engine contribution: feature-specific styling should be semantic and token-backed, not a second global design system.
 
@@ -268,4 +280,4 @@ Until that second consumer exists, this file and the source components above are
 - **Don't** replace evidence-led review with decorative cards, gamified progress, confidence theater, or unlabelled color coding.
 - **Don't** hide destructive actions behind unlabeled icons, hover-only affordances, or ambiguous menu items on touch layouts.
 - **Don't** make every section a floating card or add shadows to ordinary panels; the inherited editor chrome already provides the depth system.
-- **Don't** collapse the responsive workspace into a generic single-column page that loses the current navigator/workbench/inspector task flow.
+- **Don't** collapse the responsive workspace into a generic single-column page that loses the current navigator/workbench task flow, or give a record's details a pane or tab away from the record.

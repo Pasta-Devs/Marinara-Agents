@@ -337,7 +337,7 @@ const forbiddenAboutMeKeeperPaths = [
 ];
 for (const relativePath of forbiddenAboutMeKeeperPaths) {
   if (existsSync(join(repoRoot, relativePath))) {
-    throw new Error(`About Me is a core Conversation feature and must not ship as an agent package: ${relativePath}`);
+    throw new Error(`About me is a core Conversation feature and must not ship as an agent package: ${relativePath}`);
   }
 }
 
@@ -354,7 +354,7 @@ async function assertNoAboutMeKeeperReferences(path) {
     if (!textExtensions.has(extname(entry.name))) continue;
     const contents = await readFile(entryPath, "utf8");
     if (aboutMeKeeperMarkers.some((marker) => contents.includes(marker))) {
-      throw new Error(`About Me is a core Conversation feature and must not be bundled as an agent: ${entryPath}`);
+      throw new Error(`About me is a core Conversation feature and must not be bundled as an agent: ${entryPath}`);
     }
   }
 }
@@ -363,7 +363,7 @@ for (const relativePath of ["packages", "sources/engine", "catalog"]) {
 }
 const readme = await readFile(join(repoRoot, "README.md"), "utf8");
 if (aboutMeKeeperMarkers.some((marker) => readme.includes(marker))) {
-  throw new Error("README.md must not describe About Me as an agent package");
+  throw new Error("README.md must not describe About me as an agent package");
 }
 
 const ids = new Set();
@@ -515,7 +515,7 @@ for (const entry of catalog.packages) {
     if (entrypoint) assertPortableRelativePath(entrypoint, `${name} entrypoint for ${manifest.id}`);
   }
   if (manifest.id === "about-me-keeper") {
-    throw new Error("About Me is a core Conversation feature and must not appear in the agent catalog");
+    throw new Error("About me is a core Conversation feature and must not appear in the agent catalog");
   }
   if (manifest.id === "hierarchical-maps") {
     if (manifest.schemaVersion !== 2) {
@@ -1102,8 +1102,8 @@ const agentOnly = publishedCatalog.packages.filter(
   (entry) => !isRulesetPackage(entry.manifest) && !entry.manifest.entrypoints.server,
 ).length;
 const features = publishedCatalog.packages.length - agentOnly - rulesets;
-if (publishedCatalog.packages.length !== 47 || agentOnly !== 27 || features !== 20 || rulesets !== 0) {
-  throw new Error(`Expected 27 agents, 20 features, and 0 rulesets, found ${agentOnly}, ${features}, and ${rulesets}`);
+if (publishedCatalog.packages.length !== 48 || agentOnly !== 27 || features !== 21 || rulesets !== 0) {
+  throw new Error(`Expected 27 agents, 21 features, and 0 rulesets, found ${agentOnly}, ${features}, and ${rulesets}`);
 }
 console.log(
   `Catalog valid: ${publishedCatalog.packages.length} packages (${agentOnly} agents, ${features} features, ${rulesets} rulesets).`,

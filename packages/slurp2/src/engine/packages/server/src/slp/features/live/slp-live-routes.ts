@@ -52,7 +52,6 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
     const at = slurpWorldNow();
     // Watching moves the show to now, so the screen never waits for the next world tick.
     const show = stored.endedAt ? stored : await simulateSlurpLiveShow(app.db, stored, settings, at);
-    if (!show.endedAt) await storage.save(show.id, { watchedAt: at.toISOString() });
     return slpLiveView(show, at.getTime(), personaId ? `persona:${personaId}` : null, settings.live);
   });
 
@@ -170,8 +169,8 @@ export async function slpLiveRoutes(app: SlpRouter, { noodle, resolveViewerPerso
     if (!(await resolveViewerPersona(parsed.data.personaId)))
       return reply.code(404).send({ error: "Slurp persona not found" });
     const result = await hostSlurpLiveShow(app.db, parsed.data);
-    if (result === "missing") return reply.code(404).send({ error: "No such Creator" });
-    if (result === "live") return reply.code(409).send({ error: "This Creator is already live" });
+    if (result === "missing") return reply.code(404).send({ error: "No such creator" });
+    if (result === "live") return reply.code(409).send({ error: "This creator is already live" });
     const settings = await noodle.getSettings();
     return slpLiveView(result.show, slurpWorldNowMs(), `persona:${parsed.data.personaId}`, settings.live);
   });

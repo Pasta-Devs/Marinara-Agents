@@ -11,7 +11,7 @@ const evaluate = (code: string, scope: Record<string, unknown>) =>
   runInNewContext(stripTypeScriptTypes(code.replace(/export /gu, "")), scope);
 
 async function main() {
-  // A 600-character idea and long brand/collab copy cannot truncate disclosure or partner instructions.
+  // A long idea and long brand/collab copy arrive whole, next to the disclosure and partner instructions.
   const assist = source("server/src/slp/features/assist/slp-assist-service.ts");
   let guide = "";
   const draft = evaluate(`${assist.slice(assist.indexOf("export async function draftSlpPost"))}\ndraftSlpPost;`, {
@@ -29,17 +29,19 @@ async function main() {
       guide = input.request.noodlerPostGuide;
       return { title: "Title", content: "caption", imagePrompt: null };
     },
-    // A tight limit, so the wish and what rides along compete for it.
-    SLP_CREATOR_POST_GUIDE_MAX_LENGTH: 1700,
     logger: { warn: () => undefined },
     fail: () => {
       throw new Error("Unexpected refusal");
     },
   }) as (db: object, input: object) => Promise<unknown>;
-  await draft({}, { accountId: "page", dealId: "deal", collabId: "collab", idea: "z".repeat(600), picture: false });
+  await draft(
+    {},
+    { accountId: "page", dealId: "deal", collabId: "collab", idea: `${"z".repeat(5_000)} end`, picture: false },
+  );
   assert.match(guide, /mark it #ad/u);
   assert.match(guide, /@partner.*Tag them/u);
-  assert.ok(guide.length <= 1700 && guide.startsWith("z") && !guide.includes("z".repeat(600)), "the wish gives way");
+  assert.ok(guide.startsWith(`${"z".repeat(5_000)} end\n`), "the whole wish leads");
+  for (const copy of ["x", "y"]) assert.ok(guide.includes(copy.repeat(600)), "the brand's and the collab's own words");
 
   // Discarding a sponsored draft must not settle the old deal on the next unrelated post.
   const composer = source("client/src/slp/app/screens/SlpScreenComposer.tsx");

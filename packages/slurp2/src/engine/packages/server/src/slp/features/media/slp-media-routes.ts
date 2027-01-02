@@ -170,7 +170,7 @@ export async function slpMediaRoutes(app: SlpRouter, deps: SlpRouteDeps) {
         }
       });
       if (!locked.acquired)
-        return reply.code(409).send({ error: "Another operation for this Creator is already running." });
+        return reply.code(409).send({ error: "Another operation for this creator is already running." });
       if (!locked.value) return reply.code(404).send({ error: "Creator profile not found" });
       return locked.value;
     } catch (error) {
@@ -183,7 +183,8 @@ export async function slpMediaRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const parsed = z
       .object({
         kind: z.enum(["avatar", "banner"]),
-        guidance: z.string().max(2000).optional(),
+        // No length: the sign-up's photo shoot sends the page's whole wardrobe and places here.
+        guidance: z.string().optional(),
         options: z
           .object({
             creatorDetails: z.boolean(),
@@ -201,7 +202,7 @@ export async function slpMediaRoutes(app: SlpRouter, deps: SlpRouteDeps) {
       ...parsed.data,
     });
     if (result === "missing") return reply.code(404).send({ error: "Creator profile not found" });
-    if (result === "busy") return reply.code(409).send({ error: "Another Creator operation is running." });
+    if (result === "busy") return reply.code(409).send({ error: "Another creator operation is running." });
     if (result === "unavailable")
       return reply.code(400).send({ error: "No image generation connection is available." });
     return (await noodle.listNoodlerStageProfiles()).find((profile) => profile.id === id);

@@ -8,7 +8,7 @@ export const forgeAudioEnglish = {
     "Use the current Engine voice connection. Characters with an assigned voice speak; Voice other characters covers everyone else.",
   "audio.settings.otherVoices": "Voice other characters",
   "audio.settings.otherVoicesHint":
-    "Characters without an assigned voice, including NPCs, use the Engine's Male NPC defaults and Female NPC defaults, matched to male or female when known. To pick them, turn on Use default voices for random NPCs under Random NPC Voices in Connections → Text to Speech; the lists still apply here if that switch is turned off later. If both lists are empty, any voice of the current connection is used. Each name keeps the same voice. Also covers combat voice lines. Assigned voices still win; your persona uses only its own voice.",
+    "Characters without an assigned voice, including NPCs, use the Engine's Male NPC defaults and Female NPC defaults, matched to male or female when known. To pick them, turn on Use default voices for random NPCs under Random NPC voices in Connections → Text to speech; the lists still apply here if that switch is turned off later. If both lists are empty, any voice of the current connection is used. Each name keeps the same voice. Also covers combat voice lines. Assigned voices still win; your persona uses only its own voice.",
   "audio.settings.combatVoices": "Combat voice lines",
   "audio.settings.combatVoicesHint":
     "Save and reuse four short battle lines per voiced character, in Classic and Formation. Lines are prepared when the battle screen opens; the first time uses your model and voice providers. Characters without an assigned Engine voice stay silent unless Voice other characters is on.",

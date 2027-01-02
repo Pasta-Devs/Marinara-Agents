@@ -240,7 +240,7 @@ export async function prepareLongTermMemorySource(options: PrepareOptions): Prom
       (note) => !isLtmSourceLikeNote(note) && canUpdateLtmScopedTarget(note.scope, requestedScope),
     );
     const response = {
-      summary: "Directly ingested Game Mode summary.",
+      summary: "Directly ingested Game mode summary.",
       incomplete: false,
       units: directGameUnits(options.sourceNote, sourceText, sourceHash),
     };

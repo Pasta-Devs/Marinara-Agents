@@ -1,5 +1,89 @@
 # Long-Term Memory changelog
 
+## 1.8.18 — 2027-01-01
+
+- Memories opens faster when you have many chats and source notes. Since 1.8.12 it collected every name in your source notes each time you opened the page or saved a memory, and the whole Engine waited for that.
+- Opening a character or relationship memory no longer holds up the Engine for as long.
+
+## 1.8.17 — 2027-01-01
+
+- Activity: a reply's headings count memories, as its title does. A memory with several parts is listed once, with its parts under it.
+- If the text of a deleted memory could not be removed from the activity log, this is now tried again after a restart too, and Activity tells you until it worked.
+
+## 1.8.16 — 2027-01-01
+
+- Memory settings has a new layout with the same settings. One you changed shows what it was, with Undo.
+- Memory settings: "Try these settings" shows which memories a message brings up with your changes before you save them. It saves no settings and records no reply.
+- Activity: "Try again with current settings" opens a past reply in Memory settings.
+- Memory settings: the four matching sliders are always visible, and you can adjust any style directly.
+- Memory settings: "Reset to defaults" shows what it will change first and keeps your own prompt templates.
+- Memory settings: "Saved" shows only when everything was saved. If only part of it was, the page says which part.
+
+## 1.8.15 — 2027-01-01
+
+- Activity is now a short list by day with the open event beside it. Only events that need attention have an icon, and one line sums up the problems.
+- Activity: a reply shows which memories it used, and which were left out and why.
+- Activity: see and copy the memory text the AI was sent with a reply. "Record recall explanations" now keeps a copy of that text in the activity log.
+- Activity: retry a failed background import, and hide a problem you have dealt with. A failure is marked fixed once later background imports have read everything it failed on.
+- Deleting a memory for good also removes its text from the activity log.
+
+## 1.8.14 — 2027-01-01
+
+- "Review queue" is now called Review, as in its tab, and has a new layout. Your suggestions are listed by source, and the one you pick opens beside the list, or in place of it on a phone.
+- Review: each source has a Results button that shows what the AI kept, left out and found already saved.
+- Review: confidence, risk, keywords and links are under a Details button. Shaky suggestions are labelled "Low confidence".
+- Review: "Add selected" adds the suggestions that are ready and leaves out those that still need you to choose a text.
+- Review: discarding waiting suggestions and clearing rejected ones ask you right where you pressed.
+
+## 1.8.13 — 2027-01-01
+
+- Memories: a memory's keywords are in one compact box you type in. The ones you added come first and have a pencil. After ten, "more" shows the rest.
+- Memories: linked memories are short rows with the link type and the kind of memory. After five, "Show all" shows the rest.
+- "Link a memory" opens a picker that lists memories with words in common first. You can search, choose a type, sort, include other places, and link several at once.
+
+## 1.8.12 — 2026-12-31
+
+- "Memory vault" is now called Memories, as in its tab, and has a new layout that uses the full width of the screen. Search, Filters and Source notes share one row, and each section of a memory is its own box.
+- Memories: "Memory info" holds importance, story date, keywords, links, origin and history.
+- Memories: archived memories are in one closed group at the end of the list, each with a Restore button.
+- Memories: saving no longer silently overwrites a change made to the same memory elsewhere. Your edits stay, and you are told which newer text the next save would replace.
+- Memories: archiving more than 100 at once works.
+- Memories: people who exist only in the story show by name in the list.
+- A backup leaves out a damaged memory and says so. Before a restore you see the backup's date and everything it replaces.
+- Timeline opens large enough to read.
+- Tidy with AI and Find story dates: "Check the next batch" appears once no suggestion is ticked or kept. One button clears all.
+
+## 1.8.11 — 2026-12-31
+
+- Sources: search and Filters sit in one row above the list, and the row you open has a light tint with a thin outline.
+- Search boxes, pop-up windows, tick boxes and spinners are Marinara's own, so they look and act as in the rest of the app. Escape clears a search box.
+- With a mouse in a wide window, buttons and fields are smaller, so more fits. Touch screens and narrow windows keep the larger ones.
+
+## 1.8.10 — 2026-12-31
+
+- Fixed: keywords the AI had generated were labelled as added by you. Those the change history proves are relabelled once, after a backup that is kept for 90 days. The words you chose to skip when matching now apply to them. Other keywords keep their label, and skipped words still do not apply to them.
+
+## 1.8.9 — 2026-12-31
+
+- Fixed: a chat's own recall settings, such as a smaller memory budget, were ignored when a reply was made. If you once set some in Chat settings, they apply now.
+- Fixed: when a restore or "Delete all data" failed near the end, your memories were not put back.
+- Fixed: a memory you had deleted could come back, or a later edit could be lost, after a save that was cut short, such as on a full disk.
+- Fixed: one damaged memory file no longer empties the memory list.
+- Fixed: a backup from a newer version is no longer refused because of a setting this version does not have.
+- Fixed: extracting a source could fail when it found a relationship between two people.
+- Fixed: the search index is updated in the background again after you change a memory. This had failed since 1.8.0.
+- Deleting a memory for good also removes its text from the change history.
+
+## 1.8.8 — 2026-12-30
+
+- Tidy with AI, Link memories and People read each memory to its end. Before, they read its first 600 characters, or 200 for a person, so they could miss what a long memory says. These checks send more text to your model now. (#3145)
+- When a chat import names people you already have memories of, the model sees everything saved about them instead of 6,000 characters in all, so it repeats fewer details. (#3145)
+- If something does not fit your model, the longest memories get shorter first. The instructions and the text being imported stay whole. (#3145)
+
+## 1.8.7 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Memory settings", "Memory vault". Nothing else changes.
+
 ## 1.8.6 — 2026-12-23
 
 - Long-Term Memory also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

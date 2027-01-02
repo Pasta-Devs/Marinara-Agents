@@ -4,13 +4,16 @@
 //
 // It carries the Engine's own libraries and its QueryClient (packages/client/src/lib/query-client.ts) from
 // MARINARA_ENGINE_ROOT, and no stores or services: a package that needs those reads the adapters' fallbacks here.
-// It also carries the Engine's API client and its Switch and Tabs, which a package cannot load without. It leaves
-// Select out, so a package's dropdowns stay native <select>s that a test can pick from with selectOption.
+// It also carries the Engine's API client and the shared controls a package takes from the Engine. It leaves Select
+// out, so a package's dropdowns stay native <select>s that a test can pick from with selectOption.
 // Serve the returned script as a module before the package's client.js.
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readHostContractSpecifiers, readHostModuleImports } from "../scripts/esbuild-host-plugins.mjs";
+
+const hostComponents = ["Checkbox", "Modal", "Popover", "SearchInput", "Spinner", "Switch", "Tabs"];
 
 // `toaster: true` also mounts the one sonner Toaster the Engine's App.tsx mounts, in its own root appended to
 // document.body, so a package's `toast()` calls render in the fixture page. It shares the bundled `sonner` module with
@@ -29,12 +32,32 @@ export async function buildPackageHostFixture(
     (specifier, index) => `import * as m${index} from ${JSON.stringify(moduleImports[specifier])};`,
   );
   const modules = specifiers.map((specifier, index) => `${JSON.stringify(specifier)}: m${index}`);
+  const componentImports = hostComponents.map(
+    (name) => `import { ${name} } from ${JSON.stringify(join(clientRoot, `src/components/ui/${name}.tsx`))};`,
+  );
+  // The words inside those controls ("Clear search", "Close …"), which the Engine's own localization setup would load.
+  const english = JSON.parse(readFileSync(join(clientRoot, "src/localization/locales/en.json"), "utf8")) as Record<
+    string,
+    string
+  >;
+  const controlTexts = Object.fromEntries(
+    Object.entries(english).filter(([key]) => /^(?:connections\.list|search\.field|ui\.ui)\./u.test(key)),
+  );
   const contents = `${imports.join("\n")}
+import { initReactI18next } from "react-i18next";
+import { i18n } from ${JSON.stringify(join(clientRoot, "src/localization/engine-i18n.ts"))};
 import { queryClient } from ${JSON.stringify(join(clientRoot, "src/lib/query-client.ts"))};
 import { supportedCapabilityApi } from ${JSON.stringify(join(engineRoot, "packages/shared/src/schemas/capability-package.schema.ts"))};
 import * as api from ${JSON.stringify(join(clientRoot, "src/lib/api-client.ts"))};
-import { Switch } from ${JSON.stringify(join(clientRoot, "src/components/ui/Switch.tsx"))};
-import { Tabs } from ${JSON.stringify(join(clientRoot, "src/components/ui/Tabs.tsx"))};
+${componentImports.join("\n")}
+i18n.use(initReactI18next).init({
+  lng: "en",
+  resources: { en: { translation: ${JSON.stringify(controlTexts)} } },
+  keySeparator: false,
+  nsSeparator: false,
+  interpolation: { escapeValue: false },
+  initAsync: false,
+});
 Object.defineProperty(globalThis, "__MARINARA_HOST__", {
   value: Object.freeze({
     version: 1,
@@ -43,7 +66,7 @@ Object.defineProperty(globalThis, "__MARINARA_HOST__", {
     services: Object.freeze({}),
     modules: Object.freeze({ ${modules.join(", ")} }),
     queryClient,
-    components: Object.freeze({ Switch, Tabs }),
+    components: Object.freeze({ ${hostComponents.join(", ")} }),
     data: Object.freeze({}),
     api,
   }),

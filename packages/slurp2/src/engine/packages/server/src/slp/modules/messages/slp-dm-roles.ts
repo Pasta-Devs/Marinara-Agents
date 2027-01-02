@@ -350,9 +350,12 @@ export function slurpDmTranscript(
               words,
             );
           case "post_preview": {
-            const title = protect(String(line.metadata?.title ?? line.content));
             const locked = line.metadata?.access === "locked";
             const owned = locked && input.postUnlocked?.(line.metadata?.postId);
+            // The stored line is only a preview of an untitled post; whoever may read the post gets its words.
+            const readable = creatorSide || !locked || owned;
+            const postText = readable && typeof line.metadata?.content === "string" ? line.metadata.content : "";
+            const title = protect(String(line.metadata?.title || postText || line.content));
             const whose = creatorSide ? "your" : `${input.creator.name}'s`;
             return out(
               `shared ${whose} post "${title}"${locked ? (owned ? `, a locked post ${viewerObject} already unlocked` : ", a locked post") : ""}`,
@@ -379,7 +382,7 @@ export function slurpDmTranscript(
               from: "Slurp",
               event: notice
                 .replace(/\bThe fan\b/gu, creatorSide ? input.viewer.name : "You")
-                .replace(/\bThe Creator\b/gu, creatorSide ? "You" : input.creator.name),
+                .replace(/\bThe [Cc]reator\b/gu, creatorSide ? "You" : input.creator.name),
               ...(image ? { image } : {}),
               at: line.createdAt,
             };

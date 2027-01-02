@@ -277,7 +277,7 @@ function applyCardPlay(
   if (hand.length === 1) {
     if (opts.sayUno) {
       state.mustCallUno[seatId] = false;
-      events.push({ type: "uno_called", seatId, message: `${nameOf(state, seatId)} calls UNO!` });
+      events.push({ type: "uno_called", seatId, message: `${nameOf(state, seatId)} calls "Last card!"` });
     } else {
       state.mustCallUno[seatId] = state.config.unoPenalty > 0;
     }
@@ -503,7 +503,7 @@ function handleCallOut(
   events.push({
     type: "uno_caught",
     seatId: target,
-    message: `${nameOf(state, target)} forgot to say UNO and draws ${penalty}! (caught by ${nameOf(state, seatId)})`,
+    message: `${nameOf(state, target)} forgot to say "Last card!" and draws ${penalty}! (caught by ${nameOf(state, seatId)})`,
     data: { caughtBy: seatId },
   });
   setLast(state, seatId, `caught ${nameOf(state, target)}`);
@@ -511,9 +511,9 @@ function handleCallOut(
 }
 
 function handleDeclareUno(state: UnoState, seatId: string, events: GameEvent[]): MoveResult<UnoState, UnoMove> {
-  if ((state.hands[seatId]?.length ?? 0) !== 1) return fail("You can only call UNO when you hold exactly one card.");
+  if ((state.hands[seatId]?.length ?? 0) !== 1) return fail('You can only call "Last card!" when you hold exactly one card.');
   state.mustCallUno[seatId] = false;
-  events.push({ type: "uno_called", seatId, message: `${nameOf(state, seatId)} calls UNO!` });
+  events.push({ type: "uno_called", seatId, message: `${nameOf(state, seatId)} calls "Last card!"` });
   return { ok: true, state, events };
 }
 
@@ -714,7 +714,7 @@ function buildBoardSummary(state: UnoState, seatId: string): string {
   lines.push("Table:");
   for (const s of state.seatOrder) {
     const here = s === currentSeatId(state) ? " (your turn)" : "";
-    const uno = state.mustCallUno[s] ? " — at 1 card, hasn't said UNO" : "";
+    const uno = state.mustCallUno[s] ? ' — at 1 card, hasn\'t said "Last card!"' : "";
     lines.push(`  • ${nameOf(state, s)}: ${state.hands[s]?.length ?? 0} cards${uno}${here}`);
   }
   lines.push(`Your hand: ${hand.length ? hand.map(cardLabel).join(", ") : "(empty)"}.`);
@@ -744,7 +744,7 @@ function buildInstructions(state: UnoState, seatId: string): string {
     parts.push("Play a legal card with play_card, or draw_card if you cannot or choose not to play.");
   }
   if (hand.length === 2) {
-    parts.push("If this play leaves you with one card, set say_uno=true (or call_uno).");
+    parts.push("If this play leaves you with one card, set say_last_card=true (or call_last_card).");
   }
   if (hand.some((card) => card.color === "wild")) {
     const counts = colorCounts(hand);
@@ -778,7 +778,7 @@ function buildSpectatorSummary(state: UnoState): string {
       .map((s) => `${nameOf(state, s)} (${state.hands[s]?.length ?? 0} left)`)
       .join(", ");
     const lines: string[] = [
-      `The game of UNO just finished${winner ? ` — ${winner} emptied their hand first and won` : ""}.`,
+      `The game of Last Card just finished${winner ? ` — ${winner} emptied their hand first and won` : ""}.`,
       `Final hands (fewer cards is better): ${standings}.`,
     ];
     const plays = recentPlayLines(state, 6);
@@ -786,7 +786,7 @@ function buildSpectatorSummary(state: UnoState): string {
     return lines.join("\n");
   }
   const top = topCard(state);
-  const lines: string[] = ["A game of UNO is in progress at the table."];
+  const lines: string[] = ["A game of Last Card is in progress at the table."];
   lines.push(
     `Top card: ${top ? cardLabel(top) : "—"} (active color: ${cap(state.activeColor)}). ` +
       `Play direction: ${state.direction === 1 ? "clockwise" : "counter-clockwise"}.`,
@@ -830,7 +830,7 @@ function buildParticipantSummary(state: UnoState, seatId: string): string {
 export const unoEngine: TurnGameEngine<UnoState, UnoMove, UnoConfig, UnoPublicView> = {
   gameType: "uno",
   schemaVersion: 1,
-  label: "UNO",
+  label: "Last Card",
   minPlayers: UNO_MIN_PLAYERS,
   maxPlayers: UNO_MAX_PLAYERS,
   hiddenInformation: true,
@@ -1114,16 +1114,16 @@ export const unoEngine: TurnGameEngine<UnoState, UnoMove, UnoConfig, UnoPublicVi
           type: "play",
           ...(face() ? { card: face() } : {}),
           ...(declared() ? { declaredColor: declared() } : {}),
-          ...(args.say_uno === true ? { sayUno: true } : {}),
+          ...(args.say_last_card === true ? { sayUno: true } : {}),
           ...(str(args.swap_target) ? { swapTargetSeatId: str(args.swap_target) } : {}),
         };
       case "draw_card":
         return { type: "draw" };
       case "pass_turn":
         return { type: "pass" };
-      case "call_uno":
+      case "call_last_card":
         return { type: "declare_uno" };
-      case "catch_uno":
+      case "catch_last_card":
         return { type: "call_out", targetSeatId: str(args.target) ?? "" };
       case "jump_in":
         return { type: "jump_in", ...(face() ? { card: face() } : {}) };

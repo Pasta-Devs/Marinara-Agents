@@ -108,7 +108,7 @@ const DEFAULT_MAPS_DESCRIPTION =
 const MAPS_PHASE_META = [
   {
     phase: "pre_generation",
-    label: "Pre-Generation",
+    label: "Pre-generation",
     icon: Zap,
   },
   {
@@ -118,7 +118,7 @@ const MAPS_PHASE_META = [
   },
   {
     phase: "post_processing",
-    label: "Post-Processing",
+    label: "Post-processing",
     icon: Clock,
   },
 ] as const;
@@ -743,7 +743,7 @@ export function SpatialMapsHome({
             <button
               type="button"
               onClick={() => void closeHome()}
-              aria-label="Back to Agents"
+              aria-label="Back to agents"
               className="mari-editor-action inline-flex"
               style={{ minHeight: 44, minWidth: 44 }}
             >
@@ -858,7 +858,7 @@ export function SpatialMapsHome({
             </div>
           </MapsFieldGroup>
 
-          <MapsFieldGroup label="Pipeline Phase" icon={<Zap size="0.875rem" />}>
+          <MapsFieldGroup label="Pipeline phase" icon={<Zap size="0.875rem" />}>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {MAPS_PHASE_META.map((meta) => {
                 const active = meta.phase === "pre_generation";
@@ -887,9 +887,9 @@ export function SpatialMapsHome({
             </p>
           </MapsFieldGroup>
 
-          <MapsFieldGroup label="Connection Override" icon={<Link2 size="0.875rem" />}>
+          <MapsFieldGroup label="Connection override" icon={<Link2 size="0.875rem" />}>
             <SpatialConnectionOverrideSelect
-              ariaLabel="Connection Override"
+              ariaLabel="Connection override"
               value={agentConnectionId}
               onChange={(connectionId) => {
                 setAgentConnectionId(connectionId);

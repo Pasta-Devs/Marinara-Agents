@@ -98,7 +98,7 @@ export function CreatorCollabsEditor({
   if (others.length === 0)
     return (
       <p className={noteClass}>
-        {t("ui.slurp.settings.creators.collabsNone", { defaultValue: "Add another Creator to set up collabs." })}
+        {t("ui.slurp.settings.creators.collabsNone", { defaultValue: "Add another creator to set up collabs." })}
       </p>
     );
   return (
@@ -106,7 +106,7 @@ export function CreatorCollabsEditor({
       <p className={noteClass}>
         {t("ui.slurp.settings.creators.collabsDetail", {
           defaultValue:
-            "Pick who this Creator may collab with and what they make together. Collabs happen as shared arcs; automatic crossovers choose a partner from this list first.",
+            "Pick who this creator may collab with and what they make together. Collabs happen as shared arcs; automatic crossovers choose a partner from this list first.",
         })}
       </p>
       {others.map((partner) => {

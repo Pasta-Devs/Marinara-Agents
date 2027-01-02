@@ -62,4 +62,14 @@ assert.doesNotMatch(editor, /<select/u, "heat levels are a button row");
 assert.match(editor, /value=\{draft\.routine\}/u, "routine stays text");
 assert.match(editor, /values=\{entries\(draft\.essentials\)\}/u, "what is always true is editable");
 
+// Every list takes as many entries as the setting says, so a raised number counts at once; a full list
+// leads to the setting, and asks before it leaves changes behind.
+assert.match(editor, /const listMax = useSlurpSettings\(\)\.data\?\.lifeDetailsMax \?\? LIST_MAX_DEFAULT;/u);
+assert.equal((editor.match(/<ChipListInput/gu) ?? []).length - 1, (editor.match(/max=\{listMax\}/gu) ?? []).length);
+assert.match(editor, /unsaved &&\s+!\(await showConfirmDialog/u);
+assert.match(editor, /section: "basic", target: "general", settingKey: "lifeDetailsMax"/u);
+// A list longer than the number (it was lowered) is saved whole: the draft cuts nothing.
+const crew = Array.from({ length: 12 }, (_, index) => ({ name: `Crew ${index}`, relation: "team" }));
+assert.deepEqual(slpCanonAnchorsFromDraft(slpCanonAnchorDraft({ ...anchors, people: crew }), {}).people, crew);
+
 console.log("slurp2 canon anchor editor regression checks passed");

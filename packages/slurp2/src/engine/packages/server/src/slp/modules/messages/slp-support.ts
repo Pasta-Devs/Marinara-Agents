@@ -152,8 +152,8 @@ export function slurpSupportSteeringPatch(
 /** What the migration needs from storage. `moveMessages` is one transaction. */
 export type SlurpSupportMigrationStore = {
   listThreads(): Promise<{ id: string; viewerAccountId: string; creatorAccountId: string }[]>;
-  /** Every message of the thread, any order. */
-  listMessages(threadId: string): Promise<Parameters<typeof slurpSupportMessageIds>[0][number][]>;
+  /** Every stored message of every thread, any order. */
+  listMessages(): Promise<(Parameters<typeof slurpSupportMessageIds>[0][number] & { threadId: string })[]>;
   /** Support's one thread with this Creator, opened when missing. Null when the Creator is gone. */
   openSupportThread(creatorAccountId: string): Promise<string | null>;
   moveMessages(sourceThreadId: string, targetThreadId: string, messageIds: string[]): Promise<void>;
@@ -177,9 +177,16 @@ export async function migrateSlurpSupportLines(
 ): Promise<{ threads: number; messages: number }> {
   let threads = 0;
   let messages = 0;
+  // One read for the whole run: a read per thread scans the whole table each time.
+  const histories = new Map<string, Awaited<ReturnType<SlurpSupportMigrationStore["listMessages"]>>>();
+  for (const message of await store.listMessages()) {
+    const history = histories.get(message.threadId);
+    if (history) history.push(message);
+    else histories.set(message.threadId, [message]);
+  }
   for (const thread of await store.listThreads()) {
     if (thread.viewerAccountId === SLURP_SUPPORT_ACCOUNT_ID) continue;
-    const history = [...(await store.listMessages(thread.id))].sort(byTime);
+    const history = (histories.get(thread.id) ?? []).sort(byTime);
     const ids = slurpSupportMessageIds(history);
     if (ids.length === 0) continue;
     const target = await store.openSupportThread(thread.creatorAccountId);
@@ -291,7 +298,7 @@ export const SLURP_SUPPORT_PHOTO_GUIDANCE =
 
 /** The picture when the model forgot one: Support's own words are its subject, so it differs each time. */
 export function slurpSupportPhotoFallback(request: string): { prompt: string; caption: string; spicy: boolean } {
-  const asked = request.replace(/\s+/gu, " ").trim().slice(0, 400);
+  const asked = request.replace(/\s+/gu, " ").trim();
   return {
     prompt: asked
       ? `a phone photo taken right now that shows what was asked for: "${asked}"; candid, natural light`

@@ -20,8 +20,9 @@ import { chapterId } from "../ids.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { leadCandidates, leaders, mainChapters, planNextChapter, type ChapterDeps } from "./chapters.js";
-import { FRIEND_STORY_NODES, planFriendChapter } from "./friend-stories.js";
+import { FRIEND_STORY_NODES, planFriendChapter, sideStoryPlanOptions } from "./friend-stories.js";
 import { friendCards } from "./friends.js";
+import type { SideStoryOptions } from "./side-story-plan.js";
 
 /** What the Story screen shows of the ending. */
 export type EndingView = NonNullable<StoryView["ending"]>;
@@ -53,11 +54,7 @@ export function endingView(run: RunDocuments, mains: readonly Chapter[], epilogu
 }
 
 /** POST /runs/:run/ending (see the header): the finale or the epilogue, planned now or as already planned. */
-export async function nextEndingStep(
-  deps: ChapterDeps,
-  runId: string,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
-): Promise<Chapter> {
+export async function nextEndingStep(deps: ChapterDeps, runId: string, options: SideStoryOptions): Promise<Chapter> {
   const run = await readRun(deps.store, runId);
   if (!run) throw runNotFound();
   if (run.state.ended) throw locked("This story has ended.");
@@ -71,10 +68,10 @@ export async function nextEndingStep(
     const open = mains.find((chapter) => !run.state.chapters[chapter.key]?.completed);
     if (open) throw conflict("Finish the chapter you are reading first.");
     const lead = leadCandidates(run.state, leaders(run.state, cast))[0]?.li ?? cast[0]!;
-    return planNextChapter(deps, runId, lead, { debugMode, ...(signal ? { signal } : {}), finale: true });
+    return planNextChapter(deps, runId, lead, { ...options, finale: true });
   }
   if (!run.state.chapters[finale.key]?.completed) return finale;
-  return planEpilogue(deps, runId, run, { debugMode, ...(signal ? { signal } : {}) });
+  return planEpilogue(deps, runId, run, options);
 }
 
 /** The epilogue, planned once (three scenes, every love interest in each). */
@@ -82,7 +79,7 @@ function planEpilogue(
   deps: ChapterDeps,
   runId: string,
   run: RunDocuments,
-  options: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
   return planFriendChapter(
     deps,
@@ -95,7 +92,7 @@ function planEpilogue(
       cast: run.units.filter((unit) => unit.bible).map((unit) => unit.id),
       story: { ending: "epilogue" },
     },
-    options,
+    sideStoryPlanOptions(deps, runId, options),
   );
 }
 

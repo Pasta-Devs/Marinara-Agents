@@ -4,6 +4,10 @@ import {
   isInternalEvidence,
   visibleEvidence,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/review/evidence-tags.ts";
+import {
+  mutationDisplayLabel,
+  readableSectionText,
+} from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/review/review-state.ts";
 
 for (const tag of [
   "chat:7d6c0c1e-3f6a-4d0e-9c1a-0a5d4f8f2b11",
@@ -44,5 +48,18 @@ assert.deepEqual(
   ["source_note:source-a", "Rika: I have kept the lighthouse key."],
 );
 assert.deepEqual(visibleEvidence(["chat:chat-a", "chat_name:New Branch"]), []);
+
+// Section text is a stored bullet list: one bullet reads without its dash, several start on their own line.
+assert.equal(readableSectionText("- The bell rang twice."), "The bell rang twice.");
+assert.equal(readableSectionText("- It rang.\n- It stopped."), "\n- It rang.\n- It stopped.");
+assert.equal(readableSectionText("The keeper - a widow - left."), "The keeper - a widow - left.");
+
+// A question about a suggestion names the memory by its title, never by the id in the extraction's own summary.
+const untranslated = ((key: string) => key) as never;
+const suggestion = { kind: "create_note", summary: "Create world memory world_two_bells" };
+assert.equal(
+  mutationDisplayLabel({ ...suggestion, note: { title: "Two bells" } } as never, new Map(), untranslated),
+  '"Two bells"',
+);
 
 console.log("long-term-memory review evidence regression passed");

@@ -788,7 +788,7 @@ export const slurpContentOpportunities = fileTable("slurp2_content_opportunities
 export const slurpContentCampaigns = fileTable("slurp2_content_campaigns", {
   id: text("id").primaryKey(),
   creatorAccountId: text("creator_account_id").notNull(),
-  /** `open` while any stage can still run; `closed` once every stage is done, skipped, or expired. */
+  /** `open` while any stage can still run. A finished or expired campaign is deleted; `closed` is on older rows. */
   status: text("status").notNull(),
   createdAt: text("created_at").notNull(),
   expiresAt: text("expires_at").notNull(),

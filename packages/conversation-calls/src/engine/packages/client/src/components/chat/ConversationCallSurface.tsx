@@ -48,6 +48,7 @@ import type {
   MessageReaction,
 } from "@marinara-engine/shared";
 import { cn, generateClientId, getAvatarCropStyle, type AvatarCropValue } from "../../lib/utils";
+import { leaveAmbientAudioSession, returnToAmbientAudioSession } from "../../lib/call-audio-session";
 import {
   CALL_MIC_SILENCE_MS,
   CALL_MIC_MIN_PEAK_RMS,
@@ -177,7 +178,6 @@ const MOBILE_CALL_PICKER_TABS: ConversationMediaPickerTab[] = [
 const CALL_SILENCE_CHECK_MS = 150_000;
 const CALL_SILENCE_POLL_MS = 10_000;
 const CALL_TTS_INTERRUPT_VOICED_MS = 600;
-const CALL_TTS_INTERRUPT_TEXT_MAX_CHARS = 1200;
 const CALL_TTS_MAX_REQUEST_CHARS = 3_900;
 const CALL_VIDEO_LOOP_GUARD_SECONDS = 0.12;
 const CALL_OPTIMISTIC_MESSAGE_RECONCILE_MS = 5 * 60 * 1000;
@@ -1561,6 +1561,9 @@ export function ConversationCallSurface({
       callPlaybackAbortRef.current?.abort();
       ttsService.stop();
       callPlaybackAbortRef.current = null;
+      // The call ended or its screen closed. The session goes back once the microphone is closed.
+      stopLiveMicCapture();
+      returnToAmbientAudioSession();
     };
   }, [session.id, session.status, stopLiveMicCapture]);
 
@@ -1958,7 +1961,7 @@ export function ConversationCallSurface({
       {
         characterId: activeVoice.characterId,
         speakerName: activeVoice.speakerName,
-        spokenText: activeVoice.spokenText.slice(0, CALL_TTS_INTERRUPT_TEXT_MAX_CHARS),
+        spokenText: activeVoice.spokenText,
       },
       {
         onError: (error) => {
@@ -2460,7 +2463,7 @@ export function ConversationCallSurface({
 
   const startSystemVoiceTyping = useCallback(() => {
     if (!callAudioEnabled) {
-      toast.warning("Call audio is disabled in Chat Settings.");
+      toast.warning("Call audio is disabled in Chat settings.");
       return;
     }
     markUserActivity();
@@ -2503,7 +2506,7 @@ export function ConversationCallSurface({
 
   const toggleCamera = useCallback(async () => {
     if (!videoControlsEnabled) {
-      toast.warning("Camera input is disabled in Chat Settings.");
+      toast.warning("Camera input is disabled in Chat settings.");
       return;
     }
     if (cameraStream) {
@@ -2521,7 +2524,7 @@ export function ConversationCallSurface({
 
   const toggleScreenShare = useCallback(async () => {
     if (!videoControlsEnabled) {
-      toast.warning("Screen input is disabled in Chat Settings.");
+      toast.warning("Screen input is disabled in Chat settings.");
       return;
     }
     if (screenStream) {
@@ -2549,7 +2552,7 @@ export function ConversationCallSurface({
   const startBrowserSpeechRecognition = useCallback(() => {
     if (recording) return;
     if (!callAudioEnabled) {
-      toast.warning("Call audio is disabled in Chat Settings.");
+      toast.warning("Call audio is disabled in Chat settings.");
       return;
     }
     const Recognition = getBrowserSpeechRecognitionCtor();
@@ -2606,6 +2609,7 @@ export function ConversationCallSurface({
     };
     speechRecognitionRef.current = { recognition, captionTurn };
     setRecording(true);
+    leaveAmbientAudioSession();
     try {
       recognition.start();
     } catch (error) {
@@ -2665,7 +2669,7 @@ export function ConversationCallSurface({
   const startRecording = useCallback(async () => {
     if (recording) return;
     if (!callAudioEnabled) {
-      toast.warning("Call audio is disabled in Chat Settings.");
+      toast.warning("Call audio is disabled in Chat settings.");
       return;
     }
     if (systemVoiceInputMode) {
@@ -2691,6 +2695,7 @@ export function ConversationCallSurface({
     }
     const request = ++micRequest.current;
     setRecording(true);
+    leaveAmbientAudioSession();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -3513,7 +3518,7 @@ export function ConversationCallSurface({
                     )}
                     title={
                       !callAudioEnabled
-                        ? "Enable call audio in Chat Settings"
+                        ? "Enable call audio in Chat settings"
                         : pushToTalk
                           ? `Hold to talk (${mic.key})`
                           : recording
@@ -3572,7 +3577,7 @@ export function ConversationCallSurface({
                         ? "Turn camera off"
                         : "Turn camera on"
                       : nativeInputMode
-                        ? "Enable camera input in Chat Settings"
+                        ? "Enable camera input in Chat settings"
                         : "Switch audio input mode to provider-native audio/video"
                   }
                 >
@@ -3594,7 +3599,7 @@ export function ConversationCallSurface({
                         ? "Stop sharing screen"
                         : "Share screen"
                       : nativeInputMode
-                        ? "Enable screen input in Chat Settings"
+                        ? "Enable screen input in Chat settings"
                         : "Switch audio input mode to provider-native audio/video"
                   }
                 >
@@ -3673,13 +3678,13 @@ export function ConversationCallSurface({
           ref={mobileChatSheetRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Call Chat"
+          aria-label="Call chat"
           className="absolute inset-0 z-40 flex flex-col bg-[var(--background)] md:hidden"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--marinara-chat-chrome-panel-divider)] px-4 py-3">
             <div className="min-w-0">
               <div className="truncate text-sm font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-                Call Chat
+                Call chat
               </div>
               <div className="text-xs text-[var(--marinara-chat-chrome-panel-muted)]">{elapsedLabel}</div>
             </div>

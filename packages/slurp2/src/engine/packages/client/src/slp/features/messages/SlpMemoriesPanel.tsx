@@ -175,7 +175,7 @@ export function SlurpMemoriesPanel({
           </h3>
           <p className="pb-2 text-[0.65rem] leading-snug text-[var(--muted-foreground)]">
             {localizeUi("ui.slurp.messages.scheduledFollowUpsHint", {
-              defaultValue: "Messages the Creator will send proactively.",
+              defaultValue: "Messages the creator will send proactively.",
             })}
           </p>
           <ul className="space-y-1.5">

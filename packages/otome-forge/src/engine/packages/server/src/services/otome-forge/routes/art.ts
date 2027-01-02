@@ -13,6 +13,11 @@
 // POST /runs/:run/art/cg {key, i, prompt?, negativePrompt?}  → {art}; paints that beat's CG now (the tap)
 // POST /runs/:run/art/cg/prompt {key, i}                   → {prompt, negativePrompt}
 // POST /runs/:run/art/cg/seen {key, i}                     → {unlocked, album}; 409 until it is ready and shown
+// POST /runs/:run/art/film {key, i}                        → {film}; #3169: makes that animated scene's film now, from
+//                                                            the picture it has (Try again), and answers once it has
+//                                                            started; the reader's scene poll brings the rest. 409
+//                                                            while the picture is not painted: its own tap (art/cg)
+//                                                            makes both. The film itself is served by S/art/film.ts
 // POST /runs/:run/stickers                                 → {started}; the phone opened: with images on, the
 //                                                            protagonist's five stickers start (#2044, once)
 // POST /runs/:run/art/sticker {sticker, prompt?, negativePrompt?} → {art}; paints that sticker now (the tap)
@@ -48,7 +53,7 @@ import type {
   Unit,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import { cutoutsPending, queueCutouts } from "../art/cutout.js";
-import { cgPromptFor, cgView, markCgSeen, paintCgNow } from "../art/cg.js";
+import { cgPromptFor, cgView, filmNow, markCgSeen, paintCgNow } from "../art/cg.js";
 import { itemArtView, outfitOf } from "../art/outfits.js";
 import { paintStickerNow, startPlayerStickers, stickerPromptFor } from "../art/stickers.js";
 import { kittenPromptFor, paintKittenNow } from "../art/kittens.js";
@@ -65,6 +70,7 @@ import {
   notFound,
 } from "../http.js";
 import { isChapterKey, isItemStoryKey } from "../ids.js";
+import { CgLineSchema } from "../schemas/story.js";
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { readItem } from "../items/open.js";
 import { wornLookUrl } from "../schemas/common.js";
@@ -84,14 +90,17 @@ const Edited = {
   prompt: z.string().max(PROMPT_MAX).optional(),
   negativePrompt: z.string().max(PROMPT_MAX).optional(),
 };
-const PlaceBody = z.object({ place: z.string().min(1).max(120), ...Edited });
-const PlacePromptBody = z.object({ place: z.string().min(1).max(120) });
-const BackgroundBody = z.object({ place: z.string().min(1).max(120), url: z.string().min(1).max(2000) });
+const PlaceName = z.string().min(1).max(120);
+const PlacePromptBody = z.object({ place: PlaceName, savedPlace: PlaceName.optional() });
+const PlaceBody = PlacePromptBody.extend(Edited);
+const BackgroundBody = PlacePromptBody.extend({ url: z.string().min(1).max(2000) });
 const BeatRef = { key: z.string().min(1).max(120), i: z.number().int().min(0).max(BEAT_MAX) };
 // A key image's reviewed prompt carries each person's NovelAI caption as a paragraph of its own (S/prompts.ts cgPrompt
 // showCaptions), so it has room for the shared prompt and one caption each.
 const CgBody = z.object({
   ...BeatRef,
+  // #3154: the line the player asks for a picture on.
+  line: CgLineSchema.optional(),
   ...Edited,
   prompt: z
     .string()
@@ -99,6 +108,7 @@ const CgBody = z.object({
     .optional(),
 });
 const CgRefBody = z.object(BeatRef);
+const CgPromptBody = z.object({ ...BeatRef, line: CgLineSchema.optional() });
 const StickerRef = { sticker: z.string().regex(STICKER_ID) };
 const StickerBody = z.object({ ...StickerRef, ...Edited });
 const StickerRefBody = z.object(StickerRef);
@@ -235,9 +245,10 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place",
     handle(async (request) => {
-      const { place, prompt, negativePrompt } = parseBody(PlaceBody, request.body);
+      const { place, savedPlace, prompt, negativePrompt } = parseBody(PlaceBody, request.body);
       const { runId } = runParam(request);
       const painted = await paintPlaceNow(deps, runId, place, {
+        savedPlace,
         debugMode: debugModeOf(request),
         edited: { prompt, negativePrompt },
       });
@@ -250,9 +261,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place/background",
     handle(async (request) => {
-      const { place, url } = parseBody(BackgroundBody, request.body);
+      const { place, savedPlace, url } = parseBody(BackgroundBody, request.body);
       const { runId } = runParam(request);
-      const chosen = await chooseBackground(deps, runId, place, url);
+      const chosen = await chooseBackground(deps, runId, place, url, savedPlace);
       const run = await readRun(store, runId);
       if (!run) throw runNotFound();
       return { place: chosen, world: toWorldView(withPlaceViews(runId, run.world)) };
@@ -262,9 +273,9 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
   router.post(
     "/runs/:run/art/place/prompt",
     handle(async (request) => {
-      const { place } = parseBody(PlacePromptBody, request.body);
+      const { place, savedPlace } = parseBody(PlacePromptBody, request.body);
       const { runId } = runParam(request);
-      const { prompt, negativePrompt } = await placePromptFor(deps, runId, place);
+      const { prompt, negativePrompt } = await placePromptFor(deps, runId, place, {}, savedPlace);
       return { prompt, negativePrompt };
     }),
   );
@@ -278,18 +289,31 @@ export const registerArtRoutes: RegisterRoutes = (router, deps) => {
       const art = await paintCgNow(deps, runId, key, i, {
         debugMode: debugModeOf(request),
         edited: { prompt: body.prompt, negativePrompt: body.negativePrompt },
+        line: body.line,
       });
       return { art: art ?? null };
     }),
   );
 
   router.post(
-    "/runs/:run/art/cg/prompt",
+    "/runs/:run/art/film",
     handle(async (request) => {
       const body = parseBody(CgRefBody, request.body);
       const { runId } = runParam(request);
       const { key, i } = beatRef(body.key, body.i);
-      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request));
+      return {
+        film: await filmNow(deps, runId, key, i, { debugMode: debugModeOf(request), active: deps.art?.active }),
+      };
+    }),
+  );
+
+  router.post(
+    "/runs/:run/art/cg/prompt",
+    handle(async (request) => {
+      const body = parseBody(CgPromptBody, request.body);
+      const { runId } = runParam(request);
+      const { key, i } = beatRef(body.key, body.i);
+      const { prompt, negativePrompt } = await cgPromptFor(deps, runId, key, i, {}, debugModeOf(request), body.line);
       return { prompt, negativePrompt };
     }),
   );

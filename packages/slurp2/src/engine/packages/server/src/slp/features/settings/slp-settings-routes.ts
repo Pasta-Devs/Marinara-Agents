@@ -97,7 +97,7 @@ export async function slpSettingsRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const body = slurpPromptResultPreviewSchema.safeParse(req.body ?? {});
     if (!body.success) return reply.code(400).send({ error: body.error.flatten() });
     const account = await noodle.getNoodlerAccountById(body.data.creatorAccountId);
-    if (!account) return reply.code(404).send({ error: "That Creator no longer exists." });
+    if (!account) return reply.code(404).send({ error: "That creator no longer exists." });
     const settings = await noodle.getSettings();
     const connection = await resolveSlurpTextConnection(
       createConnectionsStorage(app.db),

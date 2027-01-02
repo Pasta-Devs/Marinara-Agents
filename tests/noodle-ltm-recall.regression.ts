@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { runInNewContext } from "node:vm";
+import { partsThatFit } from "@helper-kit/fit-prompt";
+import { fitMessagesToContext } from "./fixtures/vendored-fitter.ts";
 
 // Noodle can read Long-Term Memory's recall through the published capability (Agents#1842). It is
 // off by default, reads only through `long-term-memory:recall`, and a missing, refusing or failing
@@ -169,7 +171,7 @@ async function main() {
       characterScheduleContext: "",
       loreContext: "",
       randomUserContext: "",
-      chatContext: "CHATS",
+      chatContext: { lines: [], write: () => "CHATS" },
       enhancedTimelineWriting: false,
       timelineFeatureInstructions: [],
       activeCharacters: [],
@@ -183,6 +185,9 @@ async function main() {
       NOODLE_RECALLED_MEMORY_INSTRUCTION: "",
       NOODLE_LEGACY_RECALLED_MEMORY_INSTRUCTION: "",
       noodleTimelinePostTargetInstruction: () => "",
+      noodleTimelineMaxTokensForPrompt: () => 1_024,
+      fitMessagesToContext,
+      partsThatFit,
       formatNoodleCurrentTime: () => "Sunday",
       formatNoodleTimelineForPrompt: () => "TIMELINE",
       formatNoodleVisionManifest: () => "",

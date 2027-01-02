@@ -9,18 +9,34 @@
 // that set `explicit` is painted explicit only while Heat and the rating are both Explicit at the paid call, and then
 // without the outfit lines (S/prompts.ts cgPrompt). #2923: such a CG paints on the Explicit pictures connection while one
 // is chosen (S/art/image-client.ts sceneKind); every other CG on the Scene art connection.
+// #3154: Paint this scene. In a scene with no key image the player can ask for one on the line they are reading
+// (paintCgNow's `line`): its people are whoever is there by then, its prompt is written from the lines up to it, it is
+// explicit only from the lines the writer marked as the planned sex on, and the Album gets it once it is painted.
 // The paint belongs to the beat as it was written (`written.at`): a rewrite while it paints gets nothing, and the
 // image is deleted again. The album gains a CG only through POST .../art/cg/seen, once the CG is ready and the beat has
 // been read to the segment it opens on; a second report changes nothing. A beat eased off before the CG's segment never
 // shows it, so it is not painted (a paint still waiting in the lane stops). The beat writer calls queueScenePaints with
 // a beat once it is written, and startBeatCg (OtomeArt.prepareSceneCg) once it is served, awaiting only the CG's
 // record so the reader's first art read sees it pending or waiting; the first to write the record paints (startPaint).
+// #3169: the key image of an animated scene (ChapterNode.animated) is the picture its film starts from (S/art/film.ts):
+// painted in the video style when the player set one, and explicit only while the film may be too. The film's record
+// (beat.cg.film) is written with the picture's and follows a paint's rules: it waits for the same tap, a picture that is
+// not painted leaves it `stopped` or waiting, and it is made as soon as the picture is ready, after the picture's own
+// paint has ended, in its video connection's lane. A repaint by hand makes a new film from the new picture; the old one
+// stays until then. A scene in a chapter already read gets no film of its own, and neither does a picture with a child
+// friend in it. A rewrite or an ease-off before its line stops the film and removes its file.
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { forgeSubjectReference } from "@forge-kit/image-avatar-references.mjs";
 import type {
   AlbumCg,
   Beat,
+  BeatView,
+  CgFilm,
+  CgLine,
+  Chapter,
   CgWrittenPrompt,
+  FilmWrittenPrompt,
   CharacterCaption,
   Cutout,
   LiId,
@@ -30,17 +46,36 @@ import type {
   Unit,
   World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { generateJson, resolveConnectionId } from "../generation.js";
+import { generateJson, providerReason, resolveConnectionId } from "../generation.js";
 import { isEngineArt } from "../../../../../client/src/features/otome-forge/shared/engine-art.js";
 import { sameName } from "../../../../../client/src/features/otome-forge/shared/faces.js";
-import { OtomeForgeError, notFound, runNotFound, conflict, noConnection, noJobConnection } from "../http.js";
+import {
+  explicitCgAllowed,
+  explicitFilmAllowed,
+  explicitMarkAllowed,
+  videosOn,
+} from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { samePlace } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import {
+  buildTimeline,
+  cgOpens,
+  cgLineAt,
+  confrontationBeat,
+  type ReaderLine,
+  type Timeline,
+} from "../../../../../client/src/features/otome-forge/lib/reader-state.js";
+import { OtomeForgeError, notFound, runNotFound, conflict, busy, noConnection, noJobConnection } from "../http.js";
 import { beatId, runDocTarget, stateId } from "../ids.js";
 import { STATE_LIMITS, keepNewest, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
+import { animatedScene } from "../schemas/story-arc.js";
 import { normalizeBeat } from "../schemas/story.js";
 import type { OtomeStore } from "../store.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
+import { arcCovering, listArcs } from "../story/arc.js";
 import { readBeat, readChapter } from "../story/canon.js";
+import { confrontationMainline, toConfrontationView } from "../story/confrontation.js";
 import { beatLooks, dressRun } from "../story/scene-looks.js";
+import { namesPerson } from "../story/side-cast.js";
 import {
   GALLERY_REF_PREFIX,
   imageConnectionFor,
@@ -51,6 +86,7 @@ import {
   type StyleProfile,
 } from "./image-client.js";
 import { cutoutsFor, queueCutouts, type CutoutDeps } from "./cutout.js";
+import { FILM_SERVICE, filmConnection, makeClip, removeFilm, startFilm, stopFilm, writeFilmPrompt } from "./film.js";
 import {
   imagesOf,
   paintRecord,
@@ -75,26 +111,44 @@ import {
   SCENE_SIZE,
   cgPrompt,
   cgWriterMessages,
+  childNames,
+  childrenAdded,
+  childrenNamed,
+  childTag,
+  childWorld,
   effectiveImageRating,
+  pictureWorld,
   withCaptionLines,
 } from "../prompts.js";
-import { coreOf, fold, nameWords } from "../names.js";
+import { coreOf, fold, mentionsPerson, nameWords } from "../names.js";
 
 type BeatCg = NonNullable<Beat["cg"]>;
 
 /** The paint of the CG of beat `key`/`i` as written at `writtenAt` (a rewrite is another paint). */
 const ownerOf = (key: string, i: number, writtenAt: string): PaintOwner => `cg:${key}/${i}@${writtenAt}`;
+/** #3169: the film made from it. */
+const filmOwner = ({ key, i, written }: Pick<Beat, "key" | "i" | "written">): PaintOwner =>
+  `film:${key}/${i}@${written.at}`;
 /** The album entry's key. */
 export const albumKey = (key: string, i: number) => `${key}/${i}`;
 
 const noCg = () => new OtomeForgeError(404, "This beat has no key image.", "not-found");
+const sceneChanged = () => conflict("This scene changed. Open it again.");
 
-/** The beat's CG as the client should see it: a pending paint this process is not painting reads as stopped. */
+/**
+ * The beat's CG as the client should see it: a pending paint this process is not painting reads as stopped, and so does
+ * a pending film (#3169), whose written prompt stays here.
+ */
 export function cgView(runId: string, beat: Pick<Beat, "key" | "i" | "cg" | "written">): BeatCg | null {
   if (!beat.cg) return null;
-  const art = paintView(runId, ownerOf(beat.key, beat.i, beat.written.at), beat.cg.art);
-  return art ? { ...beat.cg, art } : beat.cg;
+  const { filmPrompt: _written, ...cg } = beat.cg;
+  const art = paintView(runId, ownerOf(beat.key, beat.i, beat.written.at), cg.art);
+  const film = paintView(runId, filmOwner(beat), cg.film);
+  return { ...cg, ...(art ? { art } : {}), ...(film ? { film } : {}) };
 }
+
+/** Eased off before its key image's line, which nobody will see. */
+const cutBefore = (beat: Pick<Beat, "easedOff" | "cg">) => !!beat.easedOff && beat.easedOff.at < (beat.cg?.at ?? 0);
 
 /** True while `beat` is still the one written at `writtenAt` and its CG paint is the one marked pending at `at`. */
 const paintsFor = (beat: Beat | null, writtenAt: string, at?: string) =>
@@ -433,7 +487,7 @@ export type CutoutOwner = LiId | "player";
  * The cut-outs of these pictures, each kept by its owner, for a paint and its prompt review: it cuts each one with no
  * cut-out yet (free, art/cutout.ts) and waits for those cut-outs alone, then answers a picture's cut-out only when its
  * file loads. A cut that failed, or a cut-out whose file is gone, answers nothing, and the caller sends what it would
- * have without one. Scene art (outfitCutouts), the pair portrait and the Photo Shoot share it.
+ * have without one. Scene art (outfitCutouts), a likeness (cutLikeness), the pair portrait and the Photo Shoot share it.
  */
 export async function loadedCutouts(
   deps: OutfitDeps,
@@ -448,7 +502,7 @@ export async function loadedCutouts(
   const ownerDoc = (run: RunDocuments, owner: CutoutOwner) =>
     owner === "player"
       ? { id: "player", cutouts: run.player.cutouts ?? {} }
-      : run.units.find((unit) => unit.id === owner);
+      : [...run.units, ...(run.friends ?? [])].find((unit) => unit.id === owner);
   const run = await readRun(deps.store, runId);
   if (!run) return cutoutOf;
   // A cut-out already saved, failed or on its way is not cut again (queueCutouts claims each in its document).
@@ -467,6 +521,25 @@ export async function loadedCutouts(
     }),
   );
   return cutoutOf;
+}
+
+/**
+ * The likeness of someone painted alone (a repaint, a new look, a wardrobe banner's art, a sticker, a kitten or a
+ * figurine): their own look goes cut out of its backdrop (loadedCutouts), or as painted when it cannot be cut. Nothing
+ * is cut while their card's or persona's picture loads, which the kit sends instead of the look. For the paid call
+ * only: a prompt review sends no picture.
+ */
+export async function cutLikeness(
+  deps: OutfitDeps,
+  runId: string,
+  owner: CutoutOwner,
+  image: ImageSubject,
+): Promise<ImageSubject> {
+  const { portrait, ...card } = image;
+  if (!portrait || isEngineArt(portrait)) return image;
+  if (await forgeSubjectReference(imagesOf(deps as ArtDeps), card)) return image;
+  const cutoutOf = await loadedCutouts(deps, runId, [{ owner, url: portrait }]);
+  return { ...image, portrait: cutoutOf(owner, portrait) ?? portrait };
 }
 
 /**
@@ -504,6 +577,7 @@ function castSubjects(
       // #2646: an alternate form with keepLikeness === false uses its own description as identityLine (so explicit CGs
       // keep its anatomy when clothing is stripped) and omits base identity and card/portrait references.
       const keepLikeness = worn?.keepLikeness !== false;
+      const child = childTag(unit);
       return {
         person: {
           name: unit.name,
@@ -515,6 +589,7 @@ function castSubjects(
             ? worn?.outfitLine || unit.outfitLine || (unit.bible ?? unit.friend)?.look.outfitLine || ""
             : "",
           presentation: (unit.bible ?? unit.friend)?.look.presentation ?? "person",
+          ...(child ? { child } : {}),
         },
         image: {
           kind: "character",
@@ -559,6 +634,163 @@ function castSubjects(
   });
 }
 
+// #3154: a picture the player asks for
+
+/** Where a line is, to compare it. */
+const lineId = (line: CgLine | null) =>
+  line ? [line.at, line.branch?.choice, line.branch?.option, line.branch?.step].join("|") : "";
+
+/** True for the same line, read on the same picks. */
+const sameRead = (one: CgLine, other: CgLine) =>
+  lineId(one) === lineId(other) && JSON.stringify(one.picks ?? {}) === JSON.stringify(other.picks ?? {});
+
+/**
+ * The lines a read of the scene has reached at `line`, in the reader's own order; none when the scene has no such line.
+ * The read's own picks lead there: a replay may have picked otherwise than the first read (choiceCanon).
+ */
+function readTo(beat: Beat, line: CgLine, protagonist: string): Timeline {
+  const { choice, option } = line.branch ?? {};
+  const game = toConfrontationView(beat);
+  const view: BeatView = game ? confrontationBeat(game) : beat;
+  const picks = { ...view.choiceCanon, ...line.picks, ...(choice && option ? { [choice]: option } : {}) };
+  const timeline = buildTimeline({ ...view, choiceCanon: picks }, picks, protagonist);
+  return { ...timeline, lines: timeline.lines.slice(0, cgOpens(timeline, line) + 1) };
+}
+
+/**
+ * The lines a key image's prompt is written from, and the one it opens on: the whole scene for one the scene writer
+ * marked, and the lines read by then for one the player asked for.
+ */
+function sceneOf(beat: Beat, protagonist: string): { lines: Segment[]; at: number } {
+  if (!beat.cg?.asked) return { lines: beat.segments, at: beat.cg?.at ?? 0 };
+  const lines = readTo(beat, beat.cg, protagonist).lines.map((line) => line.segment);
+  return { lines, at: lines.length - 1 };
+}
+
+/**
+ * Who is there at the last of `lines`, newest speaker first: a love interest or friend from their first line until they
+ * leave (Segment.exits), anyone else until the scene moves to another place, and whoever of the scene's cast the last
+ * line names. The protagonist is there too, except in his side of a moment before she speaks.
+ */
+function castAt(
+  lines: ReadonlyArray<Pick<ReaderLine, "segment">>,
+  run: RunDocuments,
+  chapter: Chapter,
+  i: number,
+): string[] {
+  const known = drawable(run);
+  const unitOf = (name: string) => known.find((unit) => sameName(name, unit.name));
+  let here: string[] = [];
+  let place = "";
+  let leaving: readonly LiId[] = [];
+  const leave = (ids: readonly LiId[]) => (here = here.filter((name) => !ids.includes(unitOf(name)?.id ?? "")));
+  for (const { segment } of lines) {
+    leave(leaving);
+    if (segment.place && !samePlace(segment.place, place)) {
+      here = here.filter((name) => unitOf(name) || sameName(name, run.player.name));
+      place = segment.place;
+    }
+    // A line's own speaker leaves after it.
+    leave(segment.exits ?? []);
+    leaving = segment.exits ?? [];
+    const speaker = segment.speaker.trim();
+    // "???" names nobody; "45" is a name.
+    if (/[\p{L}\p{N}]/u.test(speaker)) here = [speaker, ...here.filter((name) => !sameName(name, speaker))];
+  }
+  const last = lines.at(-1)?.segment.text ?? "";
+  const cast = chapter.nodes[i]?.cast ?? [];
+  const named = known.filter((unit) => cast.includes(unit.id) && mentionsPerson(last, unit.name));
+  const others = [...here, ...named.map((unit) => unit.name)].filter(
+    (name, index, all) => !sameName(name, run.player.name) && all.findIndex((other) => sameName(other, name)) === index,
+  );
+  const her = !chapter.hisSide || here.some((name) => sameName(name, run.player.name));
+  return her ? [...others.slice(0, CG_PEOPLE_MAX - 1), run.player.name || "you"] : others.slice(0, CG_PEOPLE_MAX);
+}
+
+/**
+ * The key image a player asks for at `line`. Explicit only where the world allows it and the sex the plan called for is
+ * already on the page in this place: from the first line the writer marked (Beat.sexAt), or in the ending of a
+ * climax game whose plan reaches it (a Closer's only when it opened: its other endings are written free of it).
+ */
+function askedCg(run: RunDocuments, chapter: Chapter, beat: Beat, line: CgLine): BeatCg {
+  const read = readTo(beat, line, run.player.name);
+  const { lines } = read;
+  const last = lines.at(-1);
+  // Its address as this read has it, so picks the scene doesn't have are never stored.
+  const at = cgLineAt(read, lines.length - 1);
+  if (!last || !at) throw sceneChanged();
+  let place = "";
+  let sex = false;
+  const marked = new Set(beat.sexAt?.map((mark) => lineId(mark)));
+  for (const [index, { segment }] of lines.entries()) {
+    if (segment.place && !samePlace(segment.place, place)) {
+      place = segment.place;
+      sex = false;
+    }
+    if (marked.has(lineId(cgLineAt(read, index)))) sex = true;
+  }
+  const game = beat.confrontation;
+  const ending = game?.ending ? (game.endings[game.ending]?.length ?? 0) : 0;
+  const reached = game
+    ? chapter.nodes[beat.i]?.sex === true &&
+      (game.kind !== "closer" || game.ending === "opened") &&
+      last.main >= confrontationMainline(beat) - ending
+    : sex;
+  return {
+    ...at,
+    cast: castAt(lines, run, chapter, beat.i),
+    ...(reached && explicitCgAllowed(run.world) ? { explicit: true as const } : {}),
+    asked: true,
+  };
+}
+
+/**
+ * #3169: the key image of an animated scene whose writer left it out: on the line two thirds into the scene, with whoever
+ * is there by then, as askedCg has one. Explicit only once the planned sex is on the shared path in that place.
+ */
+export function lateKeyImage(run: RunDocuments, chapter: Chapter, beat: Beat): BeatCg {
+  const { segments, sexAt = [] } = beat;
+  const at = Math.floor((segments.length * 2) / 3);
+  const here = (index: number) => samePlace(segments[index]?.place ?? "", segments[at]?.place ?? "");
+  const reached = sexAt.some((mark) => !mark.branch && mark.at <= at && here(mark.at));
+  const lines = segments.slice(0, at + 1).map((segment) => ({ segment }));
+  return {
+    at,
+    cast: castAt(lines, run, chapter, beat.i),
+    ...(reached && explicitMarkAllowed(run.world, true) ? { explicit: true as const } : {}),
+  };
+}
+
+/**
+ * Marks the scene's key image where the player asked for one, before its prompt is written, and resolves the beat with
+ * it. A scene that has one (painted, painting or marked by its writer) keeps it: a 409. One the player asked for that
+ * painted nothing gives way, and keeps its written prompt when it is asked for on the same line again. `held`: the
+ * caller holds the scene's paint, so one still stored as painting was cut short by a restart.
+ */
+async function askCg(deps: ArtDeps, runId: string, beat: Beat, line: CgLine, held = false): Promise<Beat> {
+  const [run, chapter] = await Promise.all([readRun(deps.store, runId), readChapter(deps.store, runId, beat.key)]);
+  if (!run) throw runNotFound();
+  if (!chapter) throw notFound("beat");
+  const cg = askedCg(run, chapter, beat, line);
+  if (!(await cgPlan(deps, runId, run, { ...beat, cg })).connectionId) throw noConnection();
+  let taken = false;
+  const result = await updateIfChanged(
+    deps.store,
+    runDocTarget("beat", beatId(runId, beat.key, beat.i)),
+    normalizeBeat,
+    (current) => {
+      const old = current?.cg;
+      taken = !!old && (!old.asked || !!old.art?.url || (!held && cgView(runId, current!)?.art?.state === "pending"));
+      if (!current || current.written.at !== beat.written.at || taken) return undefined;
+      const same = !!old && sameRead(old, cg);
+      return { ...current, cg: { ...cg, ...(same && old?.prompt ? { prompt: old.prompt } : {}) } };
+    },
+  );
+  if (taken) throw conflict("This scene already has a picture.");
+  if (!result?.value?.cg || result.value.written.at !== beat.written.at) throw sceneChanged();
+  return result.value;
+}
+
 // The key image's prompt, written from the scene
 
 const CaptionReplySchema = z.object({
@@ -594,7 +826,7 @@ async function writeCgPrompt(
   deps: ArtDeps,
   runId: string,
   world: World,
-  scene: { lines: readonly string[]; at: number; explicit: boolean },
+  scene: { lines: readonly string[]; at: number; explicit: boolean; children?: readonly string[] },
   people: readonly CgPerson[],
   style: StyleProfile,
   guide: PromptWriterGuide,
@@ -603,7 +835,11 @@ async function writeCgPrompt(
   const captions = guide.captions > 0 && style.novelai === true && people.length >= 2;
   const connectionId = resolveConnectionId(world, "imagePrompts");
   if (!connectionId) throw noJobConnection("imagePrompts");
-  const rating = effectiveImageRating({ world, use: "cg", explicitScene: scene.explicit });
+  const rating = effectiveImageRating({
+    world: scene.children?.length ? childWorld(world) : pictureWorld(world, people),
+    use: "cg",
+    explicitScene: scene.explicit,
+  });
   const { value } = await generateJson(deps, {
     runId,
     job: "imagePrompts",
@@ -615,6 +851,7 @@ async function writeCgPrompt(
       lines: scene.lines,
       at: scene.at,
       explicit: scene.explicit,
+      ...(scene.children?.length ? { children: scene.children } : {}),
       illustration: guide.illustration,
       instructions: guide.instructions,
       captions,
@@ -665,18 +902,23 @@ export async function writeTapPrompt(
   people: readonly CgPerson[],
   style: StyleProfile,
   debugMode: boolean,
+  /** #3150: the child friends its brief names (S/prompts.ts childrenNamed). */
+  children: readonly string[] = [],
 ): Promise<CgWrittenPrompt> {
   const connectionId = imageConnectionFor(world.images, "scene");
-  const rating = effectiveImageRating({ world, use: "cg" });
+  const rating = effectiveImageRating({
+    world: children.length ? childWorld(world) : pictureWorld(world, people),
+    use: "cg",
+  });
   // The writer's own connection and guide too (#2724): a change of either writes it again.
   const guide = (connectionId && (await imagesOf(deps).promptWriter?.(connectionId))) || NO_GUIDE;
   const writer = [resolveConnectionId(world, "imagePrompts"), guide.illustration, guide.instructions, guide.captions];
   const key = createHash("sha256")
-    .update(JSON.stringify([runId, promptBasis(connectionId, style, people), writer, rating, lines]))
+    .update(JSON.stringify([runId, promptBasis(connectionId, style, people, children), writer, rating, lines]))
     .digest("hex");
   const kept = tapPrompts.get(key);
   if (kept) return kept;
-  const scene = { lines, at: lines.length - 1, explicit: false };
+  const scene = { lines, at: lines.length - 1, explicit: false, children };
   const written = await writeCgPrompt(deps, runId, world, scene, people, style, guide, debugMode);
   tapPrompts.set(key, written);
   if (tapPrompts.size > TAP_PROMPTS_MAX) tapPrompts.delete(tapPrompts.keys().next().value!);
@@ -686,14 +928,120 @@ export async function writeTapPrompt(
 /**
  * What a written prompt was written for, besides its rating: the scene's image connection, the prompt's form (tags or
  * sentences, NovelAI) and each person's look. A change of any writes it again, so a prompt never paints an old look or
- * another connection's form.
+ * another connection's form. #3150: `children` it can show count too.
  */
-function promptBasis(connectionId: string | null, style: StyleProfile, people: readonly CgPerson[]): string {
+function promptBasis(
+  connectionId: string | null,
+  style: StyleProfile,
+  people: readonly CgPerson[],
+  children: readonly string[] = [],
+): string {
   const looks = people.map((person) =>
-    [person.name, person.presentation, person.identityLine, person.outfitLine].map((part) => part.trim()).join("|"),
+    [person.name, person.presentation, person.identityLine, person.outfitLine, ...(person.child ? [person.child] : [])]
+      .map((part) => part.trim())
+      .join("|"),
   );
-  const key = [connectionId ?? "", style.tagged === true, style.novelai === true, ...looks].join("\n");
+  const key = [connectionId ?? "", style.tagged === true, style.novelai === true, ...looks, ...children].join("\n");
   return createHash("sha256").update(key).digest("hex").slice(0, 16);
+}
+
+/** Everyone a story key image can draw as themselves: the love interests and (#3150) her friends. */
+export const drawable = (run: Pick<RunDocuments, "units" | "friends">) => [...run.units, ...(run.friends ?? [])];
+
+/**
+ * #3150: the child friends a story key image can show, by name (`children`): whoever its cast means, and whoever its
+ * brief, the player's edit (`inEdit`) or the line it opens on names or gives the words to, since the picture may draw them though
+ * its cast leaves them out. `added` are the ones its brief shows or who speak that line: they are in the picture, so it
+ * draws them as themselves. One the line only talks about may not be, so nothing asks for a child there unless the
+ * words that are sent name them (S/prompts.ts picturedChildren).
+ */
+function cgChildren(
+  run: RunDocuments,
+  beat: Beat,
+  cast: readonly string[],
+  present: readonly string[],
+  inEdit: readonly string[],
+): { children: string[]; added: string[] } {
+  const names = childNames(run.friends);
+  if (!names.length || !beat.cg) return { children: [], added: [] };
+  const scene = sceneOf(beat, run.player.name);
+  const line = scene.lines[scene.at];
+  const brief = beat.cg.brief || line?.text || "";
+  const drawn = castSubjects(cast, drawable(run), run.player, { present, brief }).map((subject) => subject.person.name);
+  const added = names.filter(
+    (name) =>
+      !drawn.includes(name) && (namesPerson(line?.speaker ?? "", name) || mentionsPerson(beat.cg!.brief ?? "", name)),
+  );
+  const children = names.filter(
+    (name) =>
+      drawn.includes(name) || added.includes(name) || inEdit.includes(name) || mentionsPerson(line?.text ?? "", name),
+  );
+  return { children, added };
+}
+
+/**
+ * What a story key image is painted as, read the same way by the start, the tap, the check before the paid call and the
+ * build: its world (#3150: a childWorld when it can show a child friend), whose connection it uses (#2923) and which.
+ * #3169: `animated`, a film is made from it; `explicit`, the scene marked it so, and the film may be explicit too.
+ */
+async function cgPlan(
+  deps: Pick<ArtDeps, "store">,
+  runId: string,
+  run: RunDocuments,
+  beat: Beat,
+  inEdit: readonly string[] = [],
+) {
+  const chapter = await readChapter(deps.store, runId, beat.key);
+  // The node's love interests settle a name several share, and stand in for a cast that names nobody.
+  const present = chapter?.nodes[beat.i]?.cast ?? [];
+  // One the player asked for is read from the scene again: a picture saved before "45" counted as a name lacks him.
+  const cast =
+    beat.cg?.asked && chapter
+      ? castAt(readTo(beat, beat.cg, run.player.name).lines, run, chapter, beat.i)
+      : (beat.cg?.cast ?? []);
+  const { children, added } = cgChildren(run, beat, cast, present, inEdit);
+  const world = children.length ? childWorld(run.world) : run.world;
+  const animated =
+    chapter?.nodes[beat.i]?.animated === true && !beat.cg?.asked && !children.length && videosOn(run.world);
+  const explicit = beat.cg?.explicit === true && (!animated || explicitFilmAllowed(run.world));
+  const kind = sceneKind(world, explicit);
+  const connectionId = imageConnectionFor(run.world.images, kind);
+  return { chapter, present, cast, children, added, world, animated, explicit, kind, connectionId };
+}
+
+/**
+ * The frame of a beat's CG, for its own prompt and (#3169) its film's: how it is painted (cgPlan), the lines it is
+ * written from with the one it opens on, and who is in it, each in the look this scene dresses them in (#2509,
+ * S/story/scene-looks.ts), whose picture is their reference.
+ */
+async function frameOf(deps: ArtDeps, runId: string, beat: Beat, inEdit: readonly string[] = []) {
+  const run = await readRun(deps.store, runId);
+  if (!run) throw runNotFound();
+  run.player = await withPersonaImageAppearance(deps.runtime, run.player);
+  const cg = beat.cg;
+  if (!cg) throw noCg();
+  const plan = await cgPlan(deps, runId, run, beat, inEdit);
+  const { chapter, present, cast, added } = plan;
+  const { lines, at } = sceneOf(beat, run.player.name);
+  const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
+  const everyone = drawable({ units: dressedRun.units, friends: run.friends });
+  // A cast that names nobody is taken from the brief, else from the line the key image opens on. #3150: a friend in it
+  // is drawn as themselves too, so a child is known for one, and so is a child only the brief or the speaker names.
+  const subjects = [
+    ...cgSubjects(cast, everyone, dressedRun.player, {
+      present,
+      brief: cg.brief || lines[at]?.text || "",
+    }),
+    ...cgSubjects(added, everyone, dressedRun.player),
+  ].slice(0, CG_PEOPLE_MAX);
+  return { run, cg, plan, lines, at, subjects };
+}
+
+/** #3151: the child friends a written prompt draws: its writer read the whole scene, so another line may name one. */
+function drawnChildren(run: RunDocuments, lines: readonly Segment[], written: CgWrittenPrompt | undefined): string[] {
+  // In lowercase too, as tags are.
+  const wrote = [written?.text ?? "", ...(written?.captions ?? []).map((caption) => caption.prompt)].join("\n");
+  return childrenNamed(run.friends, ...lines.map(sceneLine)).filter((name) => mentionsPerson(wrote, name, true));
 }
 
 /**
@@ -707,7 +1055,11 @@ async function buildCg(
   runId: string,
   beat: Beat,
   edited: Partial<ImagePrompt> = {},
-  { debugMode = false, rewrite = false }: { debugMode?: boolean; rewrite?: boolean } = {},
+  {
+    debugMode = false,
+    rewrite = false,
+    inEdit = [],
+  }: { debugMode?: boolean; rewrite?: boolean; inEdit?: readonly string[] } = {},
 ): Promise<
   CaptionedPrompt & {
     world: World;
@@ -717,47 +1069,27 @@ async function buildCg(
     kind: "scene" | "explicit";
   }
 > {
-  const run = await readRun(deps.store, runId);
-  if (!run) throw runNotFound();
-  run.player = await withPersonaImageAppearance(deps.runtime, run.player);
-  const cg = beat.cg;
-  if (!cg) throw noCg();
-  // The node's love interests settle a name several share, and stand in for a cast that names nobody.
-  const chapter = await readChapter(deps.store, runId, beat.key);
-  const present = chapter?.nodes[beat.i]?.cast ?? [];
-  // #2509: each of them in the look this scene dresses them in (S/story/scene-looks.ts): its picture is their reference.
-  const dressedRun = dressRun(run, chapter ? await beatLooks(deps.store, runId, chapter, beat.i) : null);
+  const frame = await frameOf(deps, runId, beat, inEdit);
+  const { run, cg, lines, at } = frame;
+  // #3150: with a child in it the picture is safe for work, whatever the scene marked. #2923: an explicit one is on the
+  // Explicit pictures connection, in its style and with its guide.
+  const { children, world, animated, explicit, kind, connectionId } = frame.plan;
   // Each person's outfit goes cut out, so what is not cut yet is cut first (free), for the paint and for the
   // prompt review alike, so both name the same pictures.
-  const subjects = await outfitCutouts(
-    deps,
-    runId,
-    // A cast that names nobody is taken from the brief, else from the line the key image opens on.
-    cgSubjects(cg.cast, dressedRun.units, dressedRun.player, {
-      present,
-      brief: cg.brief || beat.segments[cg.at]?.text || "",
-    }),
-  );
+  const subjects = await outfitCutouts(deps, runId, frame.subjects);
   const images = imagesOf(deps);
-  // #2923: an explicit one on the Explicit pictures connection, in its style and with its guide.
-  const kind = sceneKind(run.world, cg.explicit);
-  const style = await worldStyle(images, run.world.images, kind);
+  const people = subjects.map((subject) => subject.person);
+  const style = await worldStyle(images, run.world.images, kind, animated ? run.world.videos?.style?.trim() : "");
   // A prompt written under another rating (Heat or the image rating changed since) is written again, so a moment
   // written explicit is never painted from its words at a lower rating.
-  const rating = effectiveImageRating({ world: run.world, use: "cg", explicitScene: cg.explicit === true });
-  const connectionId = imageConnectionFor(run.world.images, kind);
-  const basis = promptBasis(
-    connectionId,
-    style,
-    subjects.map((subject) => subject.person),
-  );
+  const rating = effectiveImageRating({ world, use: "cg", explicitScene: explicit });
+  const basis = promptBasis(connectionId, style, people, children);
   const current = (prompt: BeatCg["prompt"]) =>
     prompt?.rating === rating && prompt.basis === basis ? prompt : undefined;
   let written = rewrite ? undefined : current(cg.prompt);
   if (!written) {
     const guide = (connectionId && (await images.promptWriter?.(connectionId))) || NO_GUIDE;
-    const scene = { lines: beat.segments.map(sceneLine), at: cg.at, explicit: cg.explicit === true };
-    const people = subjects.map((subject) => subject.person);
+    const scene = { lines: lines.map(sceneLine), at, explicit, children };
     const keep = {
       ...(await writeCgPrompt(deps, runId, run.world, scene, people, style, guide, debugMode)),
       basis,
@@ -765,30 +1097,60 @@ async function buildCg(
     // The rating changed while it was written (#2537): built again, so the prompt, its tags and its
     // negatives are all the ones in force now. Each lap needs the player to change a setting, so it ends.
     const now = await readRun(deps.store, runId);
-    if (now && effectiveImageRating({ world: now.world, use: "cg", explicitScene: cg.explicit === true }) !== rating) {
-      return buildCg(deps, runId, beat, edited, { debugMode, rewrite });
+    const ratingNow =
+      now &&
+      effectiveImageRating({
+        world: children.length ? childWorld(now.world) : now.world,
+        use: "cg",
+        explicitScene: explicit,
+      });
+    if (ratingNow && ratingNow !== rating) {
+      return buildCg(deps, runId, beat, edited, { debugMode, rewrite, inEdit });
     }
     // A review and a paint that wrote at once both use the one stored first, so what was reviewed is what is painted;
-    // a Repaint's review replaces the old one.
+    // a Repaint's review replaces the old one. #3154: a picture asked for on another line meanwhile keeps its own.
     const saved = await updateCg(deps, runId, beat, beat.written.at, (stored) =>
-      !rewrite && current(stored.prompt) ? null : { ...stored, prompt: keep },
+      !sameRead(stored, cg) || (!rewrite && current(stored.prompt)) ? null : { ...stored, prompt: keep },
     );
-    written = (rewrite ? undefined : current(saved?.beat.cg?.prompt)) ?? keep;
+    const stored = saved?.beat.cg;
+    written = (rewrite || !stored || !sameRead(stored, cg) ? undefined : current(stored.prompt)) ?? keep;
   }
   const prompt = cgPrompt(
     {
       brief: cg.brief ?? "",
-      people: subjects.map((subject) => subject.person),
+      people,
       world: run.world,
       style,
       use: "cg",
-      explicit: cg.explicit === true,
+      explicit,
+      children: [...new Set([...children, ...drawnChildren(run, lines, written)])],
+      friends: run.friends,
       references: cgReferences(subjects).labels,
       written,
     },
     edited,
   );
   return { ...prompt, world: run.world, subjects, connectionId, kind };
+}
+
+/**
+ * #3151: the child friends the player's edit of a CG's prompt adds (S/prompts.ts childrenAdded). Read once, at the tap:
+ * the paint may write the prompt again for them. A prompt that cannot be built here fails again in the paint, which
+ * records why, so until then every name in the edit counts.
+ */
+async function childrenInEdit(
+  deps: ArtDeps,
+  runId: string,
+  run: RunDocuments,
+  beat: Beat,
+  edited: Partial<ImagePrompt> = {},
+  debugMode = false,
+): Promise<string[]> {
+  if (!edited.prompt?.trim() || !childNames(run.friends).length) return [];
+  const shown = await buildCg(deps, runId, beat, {}, { debugMode })
+    .then(withCaptionLines)
+    .catch(() => ({ prompt: "", negativePrompt: "" }));
+  return childrenAdded(run.friends, edited, shown);
 }
 
 /** The prompt a CG's paint sends (the review dialog shows it), with `edited` text kept and made safe. */
@@ -799,9 +1161,12 @@ export async function cgPromptFor(
   i: number,
   edited: Partial<ImagePrompt> = {},
   debugMode = false,
+  line?: CgLine,
 ): Promise<ImagePrompt> {
-  const beat = await readBeat(deps.store, runId, key, i);
+  let beat = await readBeat(deps.store, runId, key, i);
   if (!beat) throw notFound("beat");
+  // #3154: the review of a picture asked for marks it first, so the prompt it writes is kept for the paint.
+  if (line) beat = await askCg(deps, runId, beat, line);
   if (!beat.cg) throw noCg();
   // The review of a Repaint (a painted picture) writes the new prompt now, and the reviewed paint keeps it. On NovelAI
   // its people's captions show as "Name: …" lines, so what is reviewed is what is sent.
@@ -819,8 +1184,9 @@ async function paintCg(
   beat: Beat,
   at: string,
   connectionId: string,
-  options: PaintOptions & { consent: boolean; edited?: Partial<ImagePrompt> },
+  options: PaintOptions & { consent: boolean; edited?: Partial<ImagePrompt>; inEdit?: readonly string[] },
 ): Promise<Paint | null> {
+  const { inEdit } = options;
   const writtenAt = beat.written.at;
   const images = imagesOf(deps);
   // #2923: whose connection the paid call went to, saved beside its failure.
@@ -836,10 +1202,8 @@ async function paintCg(
       ]);
       if (!run || !paintsFor(current, writtenAt, at)) return "gone";
       // Eased off before its line: it can never be shown or unlocked, so nothing is paid for it.
-      if (current!.easedOff && current!.easedOff.at < current!.cg!.at) return "stopped";
-      if (imageConnectionFor(run.world.images, sceneKind(run.world, current!.cg!.explicit)) !== connectionId) {
-        return "stopped";
-      }
+      if (cutBefore(current!)) return "stopped";
+      if ((await cgPlan(deps, runId, run, current!, inEdit)).connectionId !== connectionId) return "stopped";
       if (!options.consent && run.world.images.ask) return "waiting-consent";
       return "paint";
     },
@@ -847,14 +1211,14 @@ async function paintCg(
     // the writer works still stops the paint before it pays (paintRecord checks again).
     async prepare() {
       const stored = await readBeat(deps.store, runId, beat.key, beat.i);
-      if (stored?.cg) await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
+      if (stored?.cg) await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode, inEdit });
     },
     async paint() {
       // Built now, so the rating, the 18+ gate and everyone's looks are the ones in force at the paid call.
       // The beat as stored now: the prompt review may have written its prompt since this paint was queued.
       const stored = (await readBeat(deps.store, runId, beat.key, beat.i)) ?? beat;
-      const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode });
-      // #2923: Settings → Images changed after the check, so the prompt is in another connection's style: nothing paid.
+      const built = await buildCg(deps, runId, stored, options.edited, { debugMode: options.debugMode, inEdit });
+      // #2923: Settings → Images & videos changed after the check, so the prompt is in another connection's style: nothing paid.
       if (built.connectionId !== connectionId) return "stopped";
       tried = built.kind;
       warnUnmatched(deps.runtime.logger, `cg ${albumKey(beat.key, beat.i)}`, built.subjects);
@@ -876,15 +1240,218 @@ async function paintCg(
         if (cg.art?.state !== "pending" || cg.art.at !== at) return null;
         replaced = cg.art;
         const left = art.state === "failed" && tried ? { ...art, connection: tried } : art;
-        return { ...cg, art: withKeptPicture(left, replaced) };
+        // #3169: without its picture there is no film: it waits for the same tap, or reads as stopped.
+        const film =
+          cg.film?.state === "pending" && art.state !== "ready"
+            ? { ...cg.film, state: art.state === "waiting-consent" ? art.state : ("stopped" as const) }
+            : cg.film;
+        return { ...cg, art: withKeptPicture(left, replaced), ...(film ? { film } : {}) };
       });
       if (!saved?.changed) return false;
       const now = saved.beat.cg?.art;
       // A repaint replaces the picture it painted over; only a gallery image of ours is deleted, and only once
       // the Album shows the new picture too.
       if (now?.state === "ready") {
-        await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), now);
+        await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), saved.beat.cg!);
         await releaseReplacedImage(deps, replaced, now);
+        // #3154: the player has read the line they asked for it on, and may have read past the scene by now.
+        if (saved.beat.cg?.asked) {
+          await markCgSeen(deps, runId, beat.key, beat.i).catch((error: unknown) =>
+            deps.runtime.logger.warn(
+              "[otome-forge] keeping the asked key image %s in the album failed: %s",
+              albumKey(beat.key, beat.i),
+              error instanceof Error ? error.message : String(error),
+            ),
+          );
+        }
+      }
+      return true;
+    },
+  });
+}
+
+/** What the Album keeps of a CG: its picture and (#3169) its film, or null while it has no picture. */
+function albumPicture({ art, film }: BeatCg): Pick<AlbumCg, "url" | "ref" | "film"> | null {
+  if (!art?.url || !art.ref) return null;
+  return {
+    url: art.url,
+    ref: art.ref,
+    ...(film?.url && film.seconds ? { film: { url: film.url, seconds: film.seconds } } : {}),
+  };
+}
+
+/**
+ * Points the Album's CG entry for `key` at the picture its record now shows (a repaint of an unlocked CG) and (#3169) at
+ * its film, so the keepsake follows the beat instead of holding what the repaint replaced. A film the entry lets go of
+ * is removed. Never throws: the CG is painted. False when the Album could not be saved and may still name the old film.
+ */
+async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, cg: BeatCg): Promise<boolean> {
+  const picture = albumPicture(cg);
+  if (!picture) return true;
+  let old: AlbumCg["film"];
+  let saved = true;
+  await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
+    const at = current.album.cgs.findIndex((entry) => entry.key === key);
+    if (at < 0) return undefined;
+    const { film, ...entry } = current.album.cgs[at];
+    if (entry.ref === picture.ref && film?.url === picture.film?.url) return undefined;
+    old = film;
+    const cgs = [...current.album.cgs];
+    cgs[at] = { ...entry, ...picture };
+    return { ...current, album: { ...current.album, cgs } };
+  }).catch((error: unknown) => {
+    saved = false;
+    deps.runtime.logger.warn(
+      "[otome-forge] moving the album's key image %s to its new picture failed: %s",
+      key,
+      error instanceof Error ? error.message : String(error),
+    );
+  });
+  if (saved && old && old.url !== picture.film?.url) await removeFilm(deps, old.url);
+  return saved;
+}
+
+// #3169: the film of an animated scene
+
+/** Whether a paint of this CG makes a film too: an animated scene, and not one replayed that has none of its own. */
+const filmsWith = (run: RunDocuments, beat: Beat, { animated }: { animated: boolean }): boolean => {
+  const progress = run.state.chapters[beat.key];
+  return animated && (!!beat.cg?.film || !(progress?.completed || beat.i < (progress?.beatsRead ?? 0)));
+};
+
+/** The record a film starts on: pending beside the old film, which plays until the new one is made. */
+const filming = (film: CgFilm | undefined, at: string, state: CgFilm["state"] = "pending"): CgFilm => ({
+  state,
+  at,
+  ...(film?.url ? { url: film.url, seconds: film.seconds } : {}),
+});
+
+/** What a CG keeps when no film comes from its picture: the film it had, or none. */
+const keptFilm = (film: CgFilm | undefined) => (film?.url ? { film: filming(film, film.at, "ready") } : {});
+
+/** #3169: painted explicit while the videos' rating or Heat no longer allows that: no film starts from this picture. */
+const tooExplicit = (cg: BeatCg | undefined, plan: { explicit: boolean }) =>
+  cg?.prompt?.rating === "explicit" && !plan.explicit;
+
+/** Whether the picture a film starts from is there. A repaint in flight replaces it, so there is none then. */
+const filmable = (runId: string, beat: Beat) => {
+  const art = cgView(runId, beat)?.art;
+  return art?.state !== "pending" && !!art?.ref?.startsWith(GALLERY_REF_PREFIX);
+};
+
+/** Makes the film of `beat` (stored, as written at beat.written.at), whose record the caller has marked pending at `at`. */
+async function makeFilm(
+  deps: ArtDeps,
+  runId: string,
+  beat: Beat,
+  at: string,
+  { debugMode, active, signal }: { debugMode: boolean; active?: () => boolean; signal: AbortSignal },
+): Promise<void> {
+  const mine = (stored: Beat | null | undefined): stored is Beat & { cg: BeatCg } =>
+    stored?.written.at === beat.written.at && stored.cg?.film?.state === "pending" && stored.cg.film.at === at;
+  const update = (change: (cg: BeatCg) => BeatCg | null) =>
+    updateCg(deps, runId, beat, beat.written.at, (cg) => (mine({ ...beat, cg }) ? change(cg) : null));
+  const stored = await readBeat(deps.store, runId, beat.key, beat.i);
+  if (!mine(stored)) return;
+  // The writer read the scene, so the picture may show a child friend its cast leaves out: no film, and no word of it.
+  const frame = await frameOf(deps, runId, stored);
+  const { connectionId, connection } = filmConnection(frame.run.world, stored.cg.explicit);
+  if (drawnChildren(frame.run, frame.lines, stored.cg.prompt).length || !frame.plan.animated || !connectionId) {
+    await update(({ film, ...cg }) => ({ ...cg, ...keptFilm(film) }));
+    return;
+  }
+  let written: FilmWrittenPrompt | undefined;
+  /** Whose failure a failed record tells of: the video connection's once it was asked, else the prompt writer's. */
+  let paying = false;
+  let refused: unknown;
+  /** The prompt for the scene, the settings and the picture as they are now; the kept one while nothing changed. */
+  const write = async (): Promise<FilmWrittenPrompt | undefined> => {
+    const now = await readBeat(deps.store, runId, beat.key, beat.i);
+    if (!mine(now)) return undefined;
+    const { run, cg, lines, at: moment, subjects } = await frameOf(deps, runId, now);
+    const chapter = await readChapter(deps.store, runId, beat.key);
+    const number = chapter?.number ?? 0;
+    const what = animatedScene(arcCovering(await listArcs(deps.store, runId), number), number);
+    return writeFilmPrompt(
+      deps,
+      runId,
+      {
+        world: run.world,
+        people: subjects.map((subject) => subject.person),
+        bare: cg.prompt?.rating === "explicit",
+        explicit: cg.explicit === true,
+        what: cg.offPlan ? "" : (what ?? chapter?.nodes[beat.i]?.guide ?? ""),
+        picture: cg.prompt?.text ?? "",
+        lines: lines.map(sceneLine),
+        at: moment,
+      },
+      { ref: cg.art?.ref ?? "", connectionId },
+      written ?? cg.filmPrompt,
+      { debugMode, signal },
+    );
+  };
+  await paintRecord(deps, {
+    connectionId,
+    label: `film ${albumKey(beat.key, beat.i)}`,
+    service: FILM_SERVICE,
+    signal,
+    active,
+    async check(): Promise<PaintCheck> {
+      const [current, run] = await Promise.all([
+        readBeat(deps.store, runId, beat.key, beat.i),
+        readRun(deps.store, runId),
+      ]);
+      if (!run || !mine(current)) return "gone";
+      if (signal.aborted || cutBefore(current) || !filmable(runId, current)) return "stopped";
+      const plan = await cgPlan(deps, runId, run, current);
+      return plan.animated &&
+        !tooExplicit(current.cg, plan) &&
+        filmConnection(run.world, current.cg.explicit).connectionId === connectionId
+        ? "paint"
+        : "stopped";
+    },
+    // A setting that changed while the prompt was written (the rating, the style, the length) writes it again, so what
+    // is paid for follows the ones in force. Each lap needs the player to change one, so it ends.
+    async prepare() {
+      try {
+        for (let next = await write(); next && next !== written; next = await write()) written = next;
+      } catch (error) {
+        refused = error;
+        throw error;
+      }
+      if (written) await update((cg) => ({ ...cg, filmPrompt: written! }));
+    },
+    async paint() {
+      const ref = (await readBeat(deps.store, runId, beat.key, beat.i))?.cg?.art?.ref;
+      if (!written || !ref) return "stopped";
+      paying = true;
+      return makeClip(deps, runId, { ref, connectionId, written }, { debugMode, signal });
+    },
+    discard: (film) => removeFilm(deps, film.url),
+    async save({ state, at: ended, url, error }) {
+      let replaced: string | undefined;
+      const saved = await update(({ film, ...cg }) => {
+        if (state === "ready") {
+          replaced = film?.url;
+          return { ...cg, film: { state, at: ended, url: url!, seconds: written!.seconds } };
+        }
+        const left = filming(film, ended, signal.aborted ? "stopped" : state);
+        if (left.state !== "failed") return { ...cg, film: left };
+        const provider = paying
+          ? { job: "video" as const, connectionId, reason: providerReason(error ?? "") }
+          : refused instanceof OtomeForgeError
+            ? refused.provider
+            : undefined;
+        return {
+          ...cg,
+          film: { ...left, error, ...(provider ? { provider } : {}), ...(paying ? { connection } : {}) },
+        };
+      });
+      if (!saved?.changed) return false;
+      if (state === "ready") {
+        // The Album first, so it never names a file that is gone.
+        const moved = await updateAlbumPicture(deps, runId, albumKey(beat.key, beat.i), saved.beat.cg!);
+        if (moved && replaced !== url) await removeFilm(deps, replaced);
       }
       return true;
     },
@@ -892,24 +1459,86 @@ async function paintCg(
 }
 
 /**
- * Points the Album's CG entry for `key` at the picture its record now shows (a repaint of an unlocked CG), so
- * the keepsake follows the beat instead of holding the image the repaint replaced. Never throws: the CG is painted.
+ * POST /runs/:run/art/film: makes an animated scene's film now (Try again, or one a stop left unmade), from the picture
+ * it has. Answers with the record once it is pending; the film is made in the background. One being made, or one made,
+ * answers as it is, so no tap pays twice.
  */
-async function updateAlbumPicture(deps: ArtDeps, runId: string, key: string, art: Paint): Promise<void> {
-  if (!art.url || !art.ref) return;
-  await updateIfChanged(deps.store, runDocTarget("state", stateId(runId)), normalizeState, (current) => {
-    const at = current.album.cgs.findIndex((entry) => entry.key === key);
-    if (at < 0 || current.album.cgs[at].ref === art.ref) return undefined;
-    const cgs = [...current.album.cgs];
-    cgs[at] = { ...cgs[at], url: art.url!, ref: art.ref! };
-    return { ...current, album: { ...current.album, cgs } };
-  }).catch((error: unknown) =>
-    deps.runtime.logger.warn(
-      "[otome-forge] moving the album's key image %s to its new picture failed: %s",
-      key,
-      error instanceof Error ? error.message : String(error),
-    ),
-  );
+export async function filmNow(
+  deps: ArtDeps,
+  runId: string,
+  key: string,
+  i: number,
+  options: { debugMode: boolean; active?: () => boolean },
+): Promise<CgFilm> {
+  const [beat, run] = await Promise.all([readBeat(deps.store, runId, key, i), readRun(deps.store, runId)]);
+  if (!beat) throw notFound("beat");
+  if (!run) throw runNotFound();
+  const film = cgView(runId, beat)?.film;
+  if (film?.state === "pending" || film?.state === "ready") return film;
+  if (film && !videosOn(run.world)) throw noConnection();
+  const plan = beat.cg && (await cgPlan(deps, runId, run, beat));
+  if (!plan || !filmsWith(run, beat, plan)) throw notFound("animated scene");
+  if (!filmable(runId, beat)) throw conflict("This key image is not painted yet.");
+  if (tooExplicit(beat.cg, plan)) {
+    throw conflict(
+      "This picture is explicit, and the video rating or Heat no longer allows that. Set them back to Explicit, or repaint the picture at the new rating.",
+    );
+  }
+  const claim = startFilm(runId, filmOwner(beat));
+  if (!claim) throw busy("This film is already being made.");
+  const at = new Date().toISOString();
+  const saved = await updateCg(deps, runId, beat, beat.written.at, (cg) =>
+    filmable(runId, { ...beat, cg }) ? { ...cg, film: filming(cg.film, at) } : null,
+  ).catch((error: unknown) => {
+    claim.release();
+    throw error;
+  });
+  if (!saved?.changed) {
+    claim.release();
+    throw sceneChanged();
+  }
+  void runFilm(deps, runId, saved.beat, at, { ...options, claim });
+  return saved.beat.cg!.film!;
+}
+
+/** makeFilm for a caller holding the scene's film (startFilm), which it lets go of at the end. Never throws. */
+const runFilm = (
+  deps: ArtDeps,
+  runId: string,
+  beat: Beat,
+  at: string,
+  {
+    claim,
+    ...options
+  }: { debugMode: boolean; active?: () => boolean; claim: NonNullable<ReturnType<typeof startFilm>> },
+): Promise<void> =>
+  makeFilm(deps, runId, beat, at, { ...options, signal: claim.signal })
+    .catch((error: unknown) =>
+      deps.runtime.logger.warn(
+        "[otome-forge] making the film %s stopped: %s",
+        albumKey(beat.key, beat.i),
+        error instanceof Error ? error.message : String(error),
+      ),
+    )
+    .finally(claim.release);
+
+/** An ease-off before the key image's line: its film is stopped, and removed if it was made. */
+export async function dropFilm(deps: ArtDeps, runId: string, beat: Beat): Promise<void> {
+  if (!beat.cg?.film || !cutBefore(beat)) return;
+  await stopFilm(runId, filmOwner(beat));
+  let url: string | undefined;
+  await updateCg(deps, runId, beat, beat.written.at, ({ film, filmPrompt: _written, ...cg }) => {
+    url = film?.url;
+    return film ? cg : null;
+  });
+  await releaseFilm(deps, runId, url);
+}
+
+/** Removes a film its beat let go of, unless the Album keeps it. */
+async function releaseFilm(deps: ArtDeps, runId: string, url: string | undefined): Promise<void> {
+  if (!url) return;
+  const state = await deps.store.readDoc(stateId(runId), normalizeState);
+  if (!state?.album.cgs.some((item) => item.film?.url === url)) await removeFilm(deps, url);
 }
 
 /** Each CG whose record a start is writing, by run and owner (see startBeatCg). */
@@ -929,7 +1558,8 @@ export async function startBeatCg(
   options: PaintOptions,
 ): Promise<{ beat: Beat; painting: Promise<void> }> {
   const idle = { beat: written, painting: Promise.resolve() };
-  if (!written.cg || written.cg.art) return idle;
+  // #3154: one the player asked for is painted by their tap alone (its review marks it before that).
+  if (!written.cg || written.cg.art || written.cg.asked) return idle;
   const writtenAt = written.written.at;
   const owner = ownerOf(written.key, written.i, writtenAt);
   const key = `${runId}|${owner}`;
@@ -948,27 +1578,41 @@ export async function startBeatCg(
       error instanceof Error ? error.message : String(error),
     );
   let painting: Promise<void> | null = null;
+  let claim: ReturnType<typeof startFilm> = null;
   try {
     const run = await readRun(deps.store, runId);
-    const connectionId = run ? imageConnectionFor(run.world.images, sceneKind(run.world, written.cg.explicit)) : null;
-    if (!run || !connectionId) return idle;
+    const plan = run ? await cgPlan(deps, runId, run, written) : null;
+    if (!run || !plan?.connectionId) return idle;
     const wait = run.world.images.ask || options.review === true;
+    const state = wait ? "waiting-consent" : "pending";
     const at = new Date().toISOString();
+    // #3169: the film's record comes with its picture's, so the reader's first art read sees both.
+    const films = filmsWith(run, written, plan);
+    if (films && !wait) claim = startFilm(runId, filmOwner(written));
     const saved = await updateCg(deps, runId, written, writtenAt, (cg) =>
-      cg.art ? null : { ...cg, art: { state: wait ? "waiting-consent" : "pending", at } },
+      cg.art ? null : { ...cg, art: { state, at }, ...(films ? { film: filming(cg.film, at, state) } : {}) },
     );
     if (!saved?.changed || wait) return { ...idle, beat: saved?.beat ?? written };
-    painting = paintCg(deps, runId, saved.beat, at, connectionId, { ...options, consent: false })
+    const { beat } = saved;
+    painting = paintCg(deps, runId, beat, at, plan.connectionId, { ...options, consent: false })
       .then(() => undefined, stopped)
       .finally(release);
-    return { beat: saved.beat, painting };
+    // Once the picture's own paint has ended, so a tap on the picture never waits for its film.
+    if (claim) {
+      const held = claim;
+      painting = painting.then(() => runFilm(deps, runId, beat, at, { ...options, claim: held }));
+    }
+    return { beat, painting };
   } catch (error) {
     stopped(error);
     return idle;
   } finally {
     recording.delete(key);
     recorded();
-    if (!painting) release();
+    if (!painting) {
+      release();
+      claim?.release();
+    }
   }
 }
 
@@ -981,19 +1625,26 @@ export async function paintBeatCg(deps: ArtDeps, runId: string, written: Beat, o
 /**
  * POST /runs/:run/art/cg: the tap that paints a beat's CG now (its consent, Retry, or a repaint of a ready one).
  * Waits for the paint and resolves the CG's record as left; a tap while it is painting waits for that paint, so no tap
- * pays twice.
+ * pays twice. #3154: with `line`, the scene has no key image yet and the player asks for one there (askCg). #3169: the
+ * same tap makes an animated scene's film, in the background once the picture is ready; one still being made from the
+ * picture this replaces is stopped.
  */
 export async function paintCgNow(
   deps: ArtDeps,
   runId: string,
   key: string,
   i: number,
-  { debugMode, edited, active }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean },
+  {
+    debugMode,
+    edited,
+    active,
+    line,
+  }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean; line?: CgLine },
 ): Promise<Paint | undefined> {
   const read = async () => {
     const beat = await readBeat(deps.store, runId, key, i);
     if (!beat) throw notFound("beat");
-    if (!beat.cg) throw noCg();
+    if (!beat.cg && !line) throw noCg();
     return beat;
   };
   let beat = await read();
@@ -1005,24 +1656,47 @@ export async function paintCgNow(
       return { value: art, art };
     },
     async () => {
+      if (line) beat = await askCg(deps, runId, beat, line, true);
       const run = await readRun(deps.store, runId);
       if (!run) throw runNotFound();
-      const connectionId = imageConnectionFor(run.world.images, sceneKind(run.world, beat.cg?.explicit));
+      if (!(await cgPlan(deps, runId, run, beat)).connectionId) throw noConnection();
+      const inEdit = await childrenInEdit(deps, runId, run, beat, edited, debugMode);
+      const plan = await cgPlan(deps, runId, run, beat, inEdit);
+      const { connectionId } = plan;
       if (!connectionId) throw noConnection();
+      const films = filmsWith(run, beat, plan);
+      const owner = filmOwner(beat);
+      await stopFilm(runId, owner);
+      let claim = films ? startFilm(runId, owner) : null;
       const at = new Date().toISOString();
       // Repaint (a ready picture) writes its prompt again; Retry and consent keep it,
       // and so does a reviewed Repaint, whose review wrote the new one (cgPromptFor).
       const reviewed = !!edited?.prompt?.trim();
-      const saved = await updateCg(deps, runId, beat, beat.written.at, ({ prompt, ...cg }) => ({
-        ...cg,
-        ...(prompt && (cg.art?.state !== "ready" || reviewed) ? { prompt } : {}),
-        art: repainting(cg.art, at),
-      }));
-      if (!saved) throw conflict("This scene changed. Open it again.");
-      if (saved.changed) {
-        await paintCg(deps, runId, saved.beat, at, connectionId, { debugMode, consent: true, edited, active });
+      try {
+        const saved = await updateCg(deps, runId, beat, beat.written.at, ({ prompt, film, ...cg }) => ({
+          ...cg,
+          ...(prompt && (cg.art?.state !== "ready" || reviewed) ? { prompt } : {}),
+          art: repainting(cg.art, at),
+          ...(claim ? { film: filming(film, at) } : keptFilm(film)),
+        }));
+        if (!saved) throw sceneChanged();
+        if (saved.changed) {
+          await paintCg(deps, runId, saved.beat, at, connectionId, {
+            debugMode,
+            consent: true,
+            edited,
+            inEdit,
+            active,
+          });
+          if (claim) {
+            void runFilm(deps, runId, saved.beat, at, { debugMode, active, claim });
+            claim = null;
+          }
+        }
+        return cgView(runId, await read())?.art;
+      } finally {
+        claim?.release();
       }
-      return cgView(runId, await read())?.art;
     },
   );
 }
@@ -1057,15 +1731,13 @@ export async function markCgSeen(
   if (!beat || !chapter) throw notFound("beat");
   const cg = beat.cg;
   if (!cg) throw noCg();
-  const art = cg.art;
-  if (!art?.url || !art.ref) {
-    throw conflict("This key image is not painted yet.");
-  }
+  const picture = albumPicture(cg);
+  if (!picture) throw conflict("This key image is not painted yet.");
   // An Ease off before the CG's segment keeps readThrough below it, and a beat written ahead (its CG painted with it,
   // its readThrough still 0) is not shown until it is the one being read: a CG never shown is never unlocked.
   const run = await readRun(deps.store, runId);
   const progress = run?.state.chapters[key];
-  if (beat.readThrough < cg.at || (!progress?.completed && i > (progress?.beatsRead ?? 0))) {
+  if ((!cg.asked && beat.readThrough < cg.at) || (!progress?.completed && i > (progress?.beatsRead ?? 0))) {
     throw conflict("This key image has not been shown yet.");
   }
   const units = run?.units ?? [];
@@ -1075,8 +1747,7 @@ export async function markCgSeen(
     chapter.lead;
   const entry: AlbumCg = {
     key: albumKey(key, i),
-    url: art.url,
-    ref: art.ref,
+    ...picture,
     at: new Date().toISOString(),
     ...(li ? { li } : {}),
   };
@@ -1088,11 +1759,11 @@ export async function markCgSeen(
   if (!result) throw runNotFound();
   // A repaint that saved between the read above and this write already moved its entry, and found none: the Album now
   // holds the picture the repaint replaced, which it released. Read the beat again and follow it when it moved on
-  // (#2255); one that lands later moves the entry itself through updateAlbumPicture.
-  const now = await readBeat(deps.store, runId, key, i);
-  const current = now?.cg?.art;
-  if (result.changed && current?.url && current.ref && current.ref !== entry.ref) {
-    await updateAlbumPicture(deps, runId, entry.key, current);
+  // (#2255); one that lands later moves the entry itself through updateAlbumPicture. #3169: its film the same.
+  const now = (await readBeat(deps.store, runId, key, i))?.cg;
+  const current = now && albumPicture(now);
+  if (result.changed && current && (current.ref !== entry.ref || current.film?.url !== entry.film?.url)) {
+    await updateAlbumPicture(deps, runId, entry.key, now);
     // The response answers with what the Album holds now, not with the picture the repaint already replaced.
     const moved = await deps.store.readDoc(stateId(runId), normalizeState);
     if (moved) return { unlocked: true, album: moved.album.cgs };
@@ -1101,13 +1772,21 @@ export async function markCgSeen(
 }
 
 /**
- * A beat replaced by a rewrite, or removed: deletes its CG's gallery image unless the album keeps it. Call it after
- * the beat document no longer refers to the image (the Engine refuses to delete an image a document still holds).
+ * A beat replaced by a rewrite, or removed: deletes its CG's gallery image and (#3169) its film unless the album keeps
+ * them, and stops a film being made. Call it after the beat document no longer refers to the image (the Engine refuses to
+ * delete an image a document still holds).
  */
-export async function releaseBeatArt(deps: ArtDeps, runId: string, beat: Pick<Beat, "cg">): Promise<void> {
+export async function releaseBeatArt(
+  deps: ArtDeps,
+  runId: string,
+  beat: Pick<Beat, "key" | "i" | "written" | "cg">,
+): Promise<void> {
   const ref = beat.cg?.art?.ref;
-  if (!ref?.startsWith(GALLERY_REF_PREFIX)) return;
+  const film = beat.cg?.film;
   try {
+    if (film) await stopFilm(runId, filmOwner(beat));
+    await releaseFilm(deps, runId, film?.url);
+    if (!ref?.startsWith(GALLERY_REF_PREFIX)) return;
     const state = await deps.store.readDoc(stateId(runId), normalizeState);
     if (state?.album.cgs.some((item) => item.ref === ref)) return;
     await imagesOf(deps).deleteGalleryImage(ref.slice(GALLERY_REF_PREFIX.length));

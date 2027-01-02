@@ -1,5 +1,19 @@
 # Story Writer release notes
 
+## 0.10.4 — 2026-12-31
+
+- The prompt that plans the timeline no longer calls your chapters excerpts. Nothing else changes. (#3170)
+
+## 0.10.3 — 2026-12-30
+
+- The timeline reads every chapter that has no summary yet from start to end. Before, those chapters shared 60,000 characters, so long ones were read only in part. (#3145)
+- Illustrate reads the whole passage and the six text blocks before it from start to end, instead of their first 6,000 and last 2,000 characters. (#3145)
+- Chapters and summaries are no longer cut when a story is very long. If a story does not fit your model, the oldest text is left out first and the instructions stay whole. (#3145)
+
+## 0.10.2 — 2026-12-29
+
+- Messages write "global gallery" in small letters, as Marinara does now. Nothing else changes.
+
 ## 0.10.1 — 2026-12-23
 
 - Story Writer also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

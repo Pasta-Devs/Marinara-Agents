@@ -17,6 +17,7 @@ import { slurpCreatorPostingIntervalMs, slurpPacedPostsPerDay } from "../../modu
 import { readSlurpCreatorPaceFactor } from "../../data/creators/slp-steering-storage.js";
 import { slpCreatorReserveFingerprintFor } from "../../data/creators/slp-source-resolve.js";
 import type { SlurpCanonAnchors } from "../../modules/feed/slp-post-beat.js";
+import { slurpPostName } from "../../modules/feed/slp-post-history.js";
 import {
   SLURP_TEASE_DROP_DELAY_MS,
   slurpPollAnswerDue,
@@ -79,7 +80,7 @@ export async function slurpCampaignPurposeFacts(
   const tease = inCampaign.find((post) => post.purpose?.kind === "tease");
   const spice = tease?.metadata.slurpSpice;
   return {
-    drop: { teasePostId: tease?.id ?? null, title: tease ? tease.title || tease.content.slice(0, 80) : null },
+    drop: { teasePostId: tease?.id ?? null, title: tease ? slurpPostName(tease) : null },
     spiceKind:
       spice && typeof spice === "object" && typeof (spice as { kind?: unknown }).kind === "string"
         ? (spice as { kind: string }).kind

@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useRef, type HTMLAttributes, type ReactNode } from "react";
 import {
   type LtmDraftMutation,
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { Select } from "../../../components/ui/Select";
-import { Button, inputClass } from "../shared-controls";
+import { Button, controlHeight, inputClass, pressedButtonStyle } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import {
   ambiguousLinkChoiceTarget,
@@ -13,6 +13,7 @@ import {
   replaceAmbiguousLinkTarget,
   type AmbiguousLinkDiagnostic,
 } from "./review-queue-ambiguous-link";
+import { readableSectionText } from "./review-state";
 
 const CONFLICT_TEXT_PREVIEW_LENGTH = 280;
 
@@ -20,12 +21,14 @@ function previewConflictText(value: string) {
   return value.length > CONFLICT_TEXT_PREVIEW_LENGTH ? `${value.slice(0, CONFLICT_TEXT_PREVIEW_LENGTH)}...` : value;
 }
 
-export function ConflictValue({ label, value }: { label: string; value: string }) {
+export function ConflictValue({ label, value: text }: { label: string; value: string }) {
   const labelParts = label.split("{{value}}", 2);
+  const readable = readableSectionText(text);
+  const value = labelParts[0] ? readable : readable.trimStart();
   const renderedLabel = (
     <>
       {labelParts[0]}
-      <span className="font-normal">
+      <span className="whitespace-pre-wrap font-normal">
         {value.length <= CONFLICT_TEXT_PREVIEW_LENGTH ? value : previewConflictText(value)}
       </span>
       {labelParts[1]}
@@ -35,10 +38,40 @@ export function ConflictValue({ label, value }: { label: string; value: string }
   return (
     <details>
       <summary className="min-h-11 cursor-pointer py-3">{renderedLabel}</summary>
-      <p className="mt-1 break-words">{value}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words">{value.trimStart()}</p>
     </details>
   );
 }
+
+/**
+ * One titled part of Review. The title sits on a band, and a thin line divides the direct children, so each child
+ * brings its own padding.
+ */
+export const ReviewBox = forwardRef<
+  HTMLElement,
+  Omit<HTMLAttributes<HTMLElement>, "title"> & {
+    title: ReactNode;
+    /** The full name, for a title that is shown shortened. */
+    titleHint?: string;
+    /** Sits right after the title, such as an info button. */
+    info?: ReactNode;
+    /** Buttons at the end of the band. */
+    actions?: ReactNode;
+  }
+>(function ReviewBox({ title, titleHint, info, actions, children, ...props }, ref) {
+  return (
+    <section ref={ref} data-ltm-box className="min-w-0 rounded-md border border-[var(--border)]" {...props}>
+      <div data-ltm-band className="flex flex-wrap items-center gap-2 px-3 py-1">
+        <h3 className="min-w-0 break-words font-semibold" title={titleHint}>
+          {title}
+        </h3>
+        {info}
+        {actions ? <div className="ml-auto flex flex-wrap gap-2">{actions}</div> : null}
+      </div>
+      {children}
+    </section>
+  );
+});
 
 export function ReviewProgress({
   sources,
@@ -79,7 +112,13 @@ export function ReviewProgress({
               chip
               data-ltm-review-blocked-filter
               aria-pressed={blockedOnly}
-              style={{ minHeight: "2.75rem", minWidth: "2.75rem" }}
+              // A chip's own text colour is too faint to read at this size.
+              style={{
+                minHeight: controlHeight,
+                minWidth: controlHeight,
+                color: "var(--foreground)",
+                ...pressedButtonStyle(blockedOnly),
+              }}
               title={localizeUi("ui.longTermMemory.reviewqueue.reviewBlockedFilterHint")}
               onClick={onToggleBlockedOnly}
             >

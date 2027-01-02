@@ -230,11 +230,15 @@ export function sourceBackedNpcNames(sources: Array<string | undefined>) {
   const names = new Map<string, string>();
   for (const source of sources) {
     if (!source) continue;
+    // A long source repeats its names, and the check below reads the whole source for each one.
+    const checked = new Set<string>();
     for (const match of source.matchAll(SOURCE_BACKED_NPC_NAME_PATTERN)) {
       const words = match[0]!.trim().split(/\s+/g);
       for (let start = 0; start < words.length; start += 1) {
         for (let length = 1; length <= Math.min(4, words.length - start); length += 1) {
           const name = words.slice(start, start + length).join(" ");
+          if (checked.has(name)) continue;
+          checked.add(name);
           if (!isSourceBackedProperName(name, [source])) continue;
           const slug = normalizeSubjectName(name);
           if (slug && !names.has(slug)) names.set(slug, name);

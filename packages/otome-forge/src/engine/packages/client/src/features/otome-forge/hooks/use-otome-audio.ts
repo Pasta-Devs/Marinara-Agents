@@ -15,9 +15,10 @@
 //   while chapter themes are on. Home's music is the Album → Soundtrack row the player chose for it (a mood, or
 //   a chapter's saved theme), Home's own otherwise.
 // - Voices: the kit's voice picking over the Engine's TTS settings (explicit assignments win, and anyone outside the
-//   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses her persona's voice or
-//   stays silent; love interests and, with "voice everyone else", anyone else get the Engine's pool voice for their
-//   gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
+//   cast takes the voice assigned to their name, lib/audio.ts lineVoice; the protagonist uses the voice the player
+//   picked in Your cast (#3137), else her persona's voice, else the one assigned to her name, or stays silent; love
+//   interests and, with "voice everyone else", anyone else
+//   get the Engine's pool voice for their gender). Narration and thoughts are never voiced. Each line has a cache key, so a replay from the
 //   backlog plays the saved clip; a comfort line (the Rough day's) is voiced with none, so it never lands in the
 //   Engine's audio cache. A scene's lines after the one on screen are made ahead, one at a time (prepare,
 //   on an Engine with capability API 1.835's prepareAudio), so each plays as its text starts; on an older Engine a
@@ -183,7 +184,7 @@ interface ControllerDeps {
   lis: readonly RunLiView[];
   /** #2458: her friends, voiced as the love interests are; absent before a run view lists them. */
   friends?: readonly RunFriendView[];
-  player: Pick<Player, "name" | "personaId">;
+  player: Pick<Player, "name" | "personaId" | "ttsVoice">;
   onTracks: (tracks: SoundtrackTrack[]) => void;
 }
 
@@ -227,6 +228,9 @@ export class OtomeAudioController {
   private currentTag: string | null = null;
   /** #2636: the tracks played in this visit, the newest first (stockMusic goes through the ones played longest ago). */
   private played: string[] = [];
+  /** #3169: 1 at the music's set volume, 0 while an animated scene plays with its own sound. */
+  private musicLevel = 1;
+  private musicFade: number | null = null;
   private revision = 0;
   private readiness: { at: number; connection: string; promise: Promise<AudioReadiness | null> } | null = null;
   private probedConnection = "";
@@ -312,7 +316,8 @@ export class OtomeAudioController {
   setDeps(deps: ControllerDeps) {
     if (
       this.deps &&
-      deps.lis.some((li) => this.deps?.lis.find((before) => before.id === li.id)?.cardId !== li.cardId)
+      (deps.player.ttsVoice !== this.deps.player.ttsVoice ||
+        deps.lis.some((li) => this.deps?.lis.find((before) => before.id === li.id)?.cardId !== li.cardId))
     ) {
       this.ttsConfig = null;
     }
@@ -360,7 +365,7 @@ export class OtomeAudioController {
       this.soundProbe = null;
     }
     if (!soundsOn(saved)) this.abortSounds();
-    this.player?.setVolumes({ music: next.musicVolume, sfx: next.sfxVolume });
+    this.applyVolumes();
     this.player?.setMuted(next.muted);
     if (next.muted || !next.tts || next.dialogueVolume <= 0) this.stopVoice();
     else if (ttsService.getActiveId()?.startsWith(this.voicePrefix)) {
@@ -381,6 +386,25 @@ export class OtomeAudioController {
     const sounded = soundSource || sounds(before) !== sounds(saved);
     if (sounded) this.soundPrep.reset();
     if (voiced || sounded || sounds(previous) !== sounds(next)) this.update({ settings: this.snapshot.settings + 1 });
+  }
+
+  private applyVolumes() {
+    const { musicVolume, sfxVolume } = this.settings;
+    this.player?.setVolumes({ music: musicVolume * this.musicLevel, sfx: sfxVolume });
+  }
+
+  /** #3169: the music fades out for an animated scene's own sound, and back in on the track it was on. */
+  hushMusic(hushed: boolean) {
+    if (this.musicFade !== null) window.clearInterval(this.musicFade);
+    const target = hushed ? 0 : 1;
+    this.musicFade = window.setInterval(() => {
+      const left = target - this.musicLevel;
+      this.musicLevel = Math.abs(left) <= 0.1 ? target : this.musicLevel + Math.sign(left) * 0.1;
+      this.applyVolumes();
+      if (this.musicLevel !== target || this.musicFade === null) return;
+      window.clearInterval(this.musicFade);
+      this.musicFade = null;
+    }, 50);
   }
 
   /** The story's recorded tracks (a refetched view); tracks made in this visit stay until the record lists them. */
@@ -1035,6 +1059,7 @@ export class OtomeAudioController {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.musicFade !== null) window.clearInterval(this.musicFade);
     this.voicePrep?.reset();
     this.soundPrep.reset();
     this.abortGeneration();

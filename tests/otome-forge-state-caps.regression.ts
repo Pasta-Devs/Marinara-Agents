@@ -108,8 +108,8 @@ test("the economy's numbers are pinned", () => {
       perLevel: 300,
       levels: [1, 10],
       affection: {
-        // 50, was 60.
-        foil: 50,
+        // Shared by everyone in a main chapter beside its Lead (it was 50 for the Foil alone).
+        others: 100,
         date: 100,
         readHim: 40,
         readMe: 20,
@@ -457,11 +457,11 @@ test("reading pays each beat once and the chapter once, saves its ledger and rec
     { source: "chapter", starlight: 160 },
     // A chapter without a climax pays its Lead the tie.
     { source: "lead", li: KAI, affection: 100 },
-    { source: "foil", li: MIR, affection: 50 },
+    { source: "foil", li: MIR, affection: 100 },
   ]);
   const done = outcome.state;
   assert.equal(done.wallet.starlight, 2000 + 3 * 30 + 160);
-  assert.deepEqual([done.lis[KAI]!.points, done.lis[MIR]!.points], [100, 50]);
+  assert.deepEqual([done.lis[KAI]!.points, done.lis[MIR]!.points], [100, 100]);
   assert.deepEqual(done.chapters["main-1"], { beatsRead: 3, completed: AT, applied: [] });
   assert.equal(done.lis[KAI]!.lastLead, 1);
   assert.deepEqual(done.lis[KAI]!.angst, ["pride"]);
@@ -485,10 +485,45 @@ test("reading pays each beat once and the chapter once, saves its ledger and rec
   const after = read(done, 0, route);
   assert.deepEqual(
     after.grants.map((entry) => entry.starlight ?? entry.affection),
-    [30, 300, 100, 50],
+    [30, 300, 100],
   );
   assert.equal(after.state.ledgers.conflicts[0]!.status, "resolved");
   assert.equal(after.state.lis[KAI]!.lastLead, 1);
+});
+
+test("#3164: everyone else in a main chapter shares 100 affection evenly, whoever the Foil is", () => {
+  const ids = [KAI, MIR, "li-jack-ef56", "li-jill-ab78", "li-noor-cd90"];
+  const [, , JACK, JILL, NOOR] = ids as [string, string, string, string, string];
+  const everyone = () => normalizeState({ lis: Object.fromEntries(ids.map((id) => [id, {}])) });
+  const paid = (casts: string[][], changes: Partial<ReadChapter> = {}, start = everyone()) => {
+    const nodes = casts.map((cast, i) => ({ i, kind: "beat", guide: "", cast })) as Chapter["nodes"];
+    const last = casts.length - 1;
+    const of = chapter({ nodes, ...changes });
+    const waiting = { ...start, chapters: { [of.key]: { beatsRead: last, completed: null, applied: [] } } };
+    const read = readBeatToEnd(waiting, of, last, { at: AT, dayKey: DAY });
+    for (const { li, affection } of read.grants) if (li) assert.equal(read.state.lis[li]!.points, affection);
+    return Object.fromEntries(read.grants.flatMap(({ li, affection }) => (li ? [[li, affection]] : [])));
+  };
+  assert.deepEqual(paid([[KAI], [KAI, MIR]]), { [KAI]: 100, [MIR]: 100 }, "one other: all of it");
+  assert.deepEqual(paid([[KAI, JACK], [MIR]]), { [KAI]: 100, [MIR]: 50, [JACK]: 50 }, "in any scene, once each");
+  assert.deepEqual(
+    paid([[KAI, JACK, JILL], [MIR, JACK], [KAI]]),
+    { [KAI]: 100, [MIR]: 34, [JACK]: 33, [JILL]: 33 },
+    "no point is lost, and someone who isn't in the chapter earns nothing",
+  );
+  assert.deepEqual(paid([ids]), { [KAI]: 100, [MIR]: 25, [JACK]: 25, [JILL]: 25, [NOOR]: 25 });
+  // #2156: one whose grievance with her stands earns nothing, and the others share it all.
+  const wary = everyone();
+  wary.lis[JACK]!.trust = -1;
+  const hurt = pick(
+    wary,
+    [{ li: JACK, trust: -1, grievance: { by: "li", text: "She left him at the gate.", severity: "rupture" } }],
+    { i: 0 },
+  ).state;
+  assert.deepEqual(paid([[KAI, MIR, JACK, JILL]], {}, hurt), { [KAI]: 100, [MIR]: 50, [JILL]: 50 });
+  // Nobody but the Lead: nothing more. A route chapter stays the Lead's alone.
+  assert.deepEqual(paid([[KAI]], { foil: undefined }), { [KAI]: 100 });
+  assert.deepEqual(paid([[KAI, MIR]], { key: `route-${KAI}-2`, kind: "route", number: undefined }), { [KAI]: 100 });
 });
 
 test("the Lead earns by the chapter's climax: 150 won, 100 tied or none, 50 lost, in main, route and repair chapters", () => {
@@ -716,7 +751,7 @@ test("affection loss preserves daily earning caps and unlocked progress, and com
   const done = readBeatToEnd(after, chapter({ nodes: chapter().nodes.slice(0, 1) }), 0, { at: AT, dayKey: DAY });
   // The Lead's tie (no climax), uncapped though the day's affection is spent.
   assert.equal(done.state.lis[KAI]!.points, 1030);
-  assert.equal(done.state.lis[MIR]!.points, 50);
+  assert.equal(done.state.lis[MIR]!.points, 100);
   assert.equal(done.state.wallet.starlight, before.wallet.starlight + 190);
   assert.equal(done.state.daily, before.daily);
   assert.equal(done.state.chapters["main-1"]!.completed, AT);

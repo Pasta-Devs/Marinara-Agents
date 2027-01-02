@@ -142,7 +142,7 @@ export const slpSceneTurnRequestSchema = z
   })
   .strict()
   .refine((input) => input.preset !== "seat" || Boolean(input.helperCreatorId), {
-    message: "Pick the Creator who helps.",
+    message: "Pick the creator who helps.",
     path: ["helperCreatorId"],
   });
 export type SlpSceneTurnRequest = z.infer<typeof slpSceneTurnRequestSchema>;

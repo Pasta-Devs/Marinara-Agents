@@ -23,7 +23,6 @@
 // line another love interest's own chapter left behind. Prompts are English and never localized;
 // the set is written in the world's language.
 import { randomInt } from "@helper-kit/random";
-import { sliceTextToTokenBudget } from "@forge-kit/shared-token-estimator.mjs";
 import { forgeDayKey } from "@forge-kit/time-zone-server.mjs";
 import type { ForgeMemorySource } from "@forge-kit/story-memory.mjs";
 import { z, type ZodType } from "zod";
@@ -64,8 +63,6 @@ import { assertFreeToDate, assertNotHeld } from "./date-night.js";
 export const READ_HIM_MAX_TOKENS = 2400;
 /** His earlier sets whose moments P25 sees, so a new set never repeats them. */
 const RECENT_SETS = 2;
-/** One recalled line: about this many tokens of his top memory. */
-const RECALLED_TOKENS = 160;
 /** The `firsts` key and the Love Timeline kind of his first finished Read Him. */
 export const FIRST_READ_HIM = "read-him";
 export const FIRST_READ_HIM_TIMELINE = "first-read-him";
@@ -360,8 +357,7 @@ export async function recalledLine(
     const newest = result.status.phase === "ready" ? result.recalls?.at(-1) : undefined;
     const top = newest?.content.trim();
     if (!top) return "";
-    const text = sliceTextToTokenBudget(top, RECALLED_TOKENS);
-    return newest?.tag ? `${newest.tag} ${text}` : text;
+    return newest?.tag ? `${newest.tag} ${top}` : top;
   } catch {
     return "";
   }
@@ -420,6 +416,7 @@ export async function startReadHim(
       }),
       schema: ReadHimReplySchema,
       normalize: checkReadHimReply(tells.length),
+      trimmable: [recalled],
       maxTokens: READ_HIM_MAX_TOKENS,
       debugMode,
       lane: "foreground",

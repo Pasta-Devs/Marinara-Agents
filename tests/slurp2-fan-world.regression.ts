@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 
-import {
-  slurpFanMemoryForPrompt,
-  SLURP_FAN_MEMORY_MAX,
-} from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-fan-types.js";
+import { slurpFanMemoryForPrompt } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-fan-types.js";
 import { slurpAudienceWeeklySpend } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-audience-subscription.js";
 import {
   planSlurpWorldTick,
@@ -141,7 +138,6 @@ const memory = slurpFanMemoryForPrompt(
 );
 assert.match(memory ?? "", /followed for 31 days/u);
 assert.match(memory ?? "", /Subscribes/u);
-assert.ok((memory?.length ?? 0) <= SLURP_FAN_MEMORY_MAX);
 
 const root = join(import.meta.dirname, "..", "packages", "slurp2", "src", "engine", "packages", "server", "src");
 const operation = slurp2Source(join(root, "services/slurp/slurp-world.operation.ts"));

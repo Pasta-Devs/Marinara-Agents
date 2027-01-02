@@ -9,7 +9,7 @@
 // POST /runs/:run/art/expressions/prompt {li}                         → {base, prompts} (five read-only previews)
 // POST /runs/:run/art/expressions {li, base?, prompts?}               → {paint} (one explicit replacement set, pending)
 // GET  /image-style-profiles                                          → {defaultProfileId, profiles: [{id, name, promptMode}]}
-//                                                                        (the Engine's, for Settings → Images)
+//                                                                        (the Engine's, for Settings → Images & videos)
 // POST /bibles/read {file}                                            → {bibles} (#2925: a Bibles file setup imports,
 //                                                                        checked whole, S/setup/bible-file.ts; a 400
 //                                                                        for any problem)

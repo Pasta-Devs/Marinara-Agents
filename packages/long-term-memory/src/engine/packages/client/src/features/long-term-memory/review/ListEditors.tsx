@@ -59,7 +59,7 @@ export function KeywordListEditor({
   };
   return (
     <section data-ltm-review-keywords className="space-y-2">
-      <h4 className="text-xs font-medium">{localizeUi("ui.longTermMemory.memoryvault.keywords")}</h4>
+      <h4 className="text-xs font-semibold">{localizeUi("ui.longTermMemory.memoryvault.keywords")}</h4>
       <div className="flex flex-wrap gap-1.5">
         {keywords.map((keyword) => (
           <RemovableChip
@@ -141,7 +141,6 @@ function memoryPicker(
       items={targets as PickerItem[]}
       placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemoryToLink")}
       emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noMatchingMemories")}
-      clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
       onSelect={(item) => onSelect(item.id)}
     />
   );
@@ -178,7 +177,7 @@ export function LinkListEditor({
   const targetLabel = target ? (targets.find((item) => item.id === target)?.label ?? target) : "";
   return (
     <section ref={section} data-ltm-review-links className="space-y-2">
-      <h4 className="text-xs font-medium">{localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}</h4>
+      <h4 className="text-xs font-semibold">{localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}</h4>
       <div className="flex flex-wrap gap-1.5">
         {links.map((link, index) =>
           link.relation === "extracted_from" ? (

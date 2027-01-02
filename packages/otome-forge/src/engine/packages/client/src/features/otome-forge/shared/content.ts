@@ -3,7 +3,7 @@
 // same rules on every write (the client is never trusted). Prompt wording for each limit is English and never
 // localized; the client labels limits through its own literal map of ui.otomeForge.* keys.
 //
-// The 18+ gate unlocks NSFW Heat, Dark romance and image ratings above SFW. Non-consent stays a Line unless the world
+// The 18+ gate unlocks NSFW Heat, Dark romance and image and video ratings above SFW. Non-consent stays a Line unless the world
 // is Dark, its Heat is NSFW and the gate is confirmed; under SFW every sexual item is a Line; outside Dark, nothing
 // aimed at the protagonist may be raised above a Line.
 
@@ -164,8 +164,20 @@ export function limitsForDarkness(
 
 /** Defaults: Heat SFW, Darkness Angst, image rating SFW. */
 export const DEFAULT_IMAGE_RATING: ImageRating = "sfw";
-/** The player's image style (Settings → Images): a short line of art-style words. */
+/** The player's image style (Settings → Images & videos): a short line of art-style words. */
 export const IMAGE_STYLE_MAX = 300;
+/** #3169: the longest animated scene the player may ask for (Settings → Images & videos), in seconds. */
+export const FILM_SECONDS_MIN = 5;
+export const FILM_SECONDS_MAX = 45;
+/** #3169: the animated scenes' settings before the player changes them: off. */
+export function defaultVideos(): {
+  enabled: boolean;
+  connectionId: string | null;
+  rating: ImageRating;
+  maxSeconds: number;
+} {
+  return { enabled: false, connectionId: null, rating: DEFAULT_IMAGE_RATING, maxSeconds: FILM_SECONDS_MAX };
+}
 export function defaultContent(): ContentSettings {
   return { heat: "sfw", darkness: "angst", limits: defaultLimits("angst"), custom: [] };
 }
@@ -201,9 +213,33 @@ export function explicitCgAllowed(world: {
   return world.content.heat === "explicit" && world.images.rating === "explicit";
 }
 
+/** What says whether the animated scenes are on, and their rating (api-types.ts World). */
+interface FilmWorld {
+  images: { connectionId: string | null; rating: ImageRating };
+  videos?: { enabled: boolean; connectionId: string | null; rating: ImageRating };
+}
+
+/**
+ * #3169: the animated scenes are on: switched on, with a video connection, and an image connection for the picture each
+ * film starts from. Off, nothing is planned, written or made for them; the films already made stay.
+ */
+export const videosOn = (world: FilmWorld): boolean =>
+  world.videos?.enabled === true && !!world.videos.connectionId && !!world.images.connectionId;
+
+/** #3169: a film may be explicit: the videos' own Explicit rating, under Explicit Heat, as explicitCgAllowed says of pictures. */
+export const explicitFilmAllowed = (world: FilmWorld & { content: Pick<ContentSettings, "heat"> }): boolean =>
+  videosOn(world) && world.content.heat === "explicit" && world.videos?.rating === "explicit";
+
+/**
+ * Whether a scene writer may mark its key image explicit. #3169: on the node that carries an animated scene the mark is
+ * the film's too, so either rating allows it (S/art/cg.ts cgPlan paints that picture explicit only while both do).
+ */
+export const explicitMarkAllowed = (world: Parameters<typeof explicitCgAllowed>[0] & FilmWorld, animated?: boolean) =>
+  explicitCgAllowed(world) || (animated === true && explicitFilmAllowed(world));
+
 /**
  * #2923: a picture its writer marked explicit (a key image's brief, his [explicit selfie: …]) is painted explicit only
- * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images) paints it, when one is chosen.
+ * where explicitCgAllowed, and then the Explicit pictures connection (Settings → Images & videos) paints it, when one is chosen.
  * Every other picture, and every one while none is chosen, paints where it did.
  */
 export const paintsOnExplicitConnection = (
@@ -221,17 +257,21 @@ export interface GatedSettings {
   heat: Heat;
   darkness: Darkness;
   imageRating: ImageRating;
+  /** #3169: the animated scenes' rating; absent, SFW. */
+  videoRating?: ImageRating;
 }
 
 /**
- * True when going from `from` to `to` raises a gated setting: Heat or the image rating above where it was, or Dark
- * romance from any other Darkness. Lowering a setting, or keeping it, never asks for the gate.
+ * True when going from `from` to `to` raises a gated setting: Heat, the image rating or the videos' above where it was,
+ * or Dark romance from any other Darkness. Lowering a setting, or keeping it, never asks for the gate.
  */
 export function raisesGatedSetting(from: GatedSettings, to: GatedSettings): boolean {
+  const videoRating = (settings: GatedSettings) => IMAGE_RATINGS.indexOf(settings.videoRating ?? DEFAULT_IMAGE_RATING);
   return (
     HEATS.indexOf(to.heat) > HEATS.indexOf(from.heat) ||
     (to.darkness === "dark" && from.darkness !== "dark") ||
-    IMAGE_RATINGS.indexOf(to.imageRating) > IMAGE_RATINGS.indexOf(from.imageRating)
+    IMAGE_RATINGS.indexOf(to.imageRating) > IMAGE_RATINGS.indexOf(from.imageRating) ||
+    videoRating(to) > videoRating(from)
   );
 }
 

@@ -94,7 +94,7 @@ async function previewOther(
   const who = account ? [{ id: account.id, name: account.displayName, avatarUrl: account.avatarUrl ?? null }] : [];
   const missing = typeof input.accountId === "string" && !account;
   const nameOf = account?.displayName ?? "";
-  if (missing) return { who, error: "notFound", summary: "That Creator does not exist." };
+  if (missing) return { who, error: "notFound", summary: "That creator does not exist." };
   // The player writes their own page's posts, so its ideas, life and spice would change nothing.
   const ownPage = account && !slurpRunsItself(account) ? "notAutomatic" : null;
   switch (name) {
@@ -193,7 +193,7 @@ async function previewOther(
         detail: { name: event.name, days },
         // A second start while it runs would double what it gives; the run refuses it too.
         error: live ? "alreadyRunning" : null,
-        summary: `${event.name} starts now for ${days} day(s); every Creator it fits joins.`,
+        summary: `${event.name} starts now for ${days} day(s); every creator it fits joins.`,
       };
     }
     case "steer-storyline": {
@@ -240,7 +240,7 @@ async function previewOther(
         Boolean,
       ) as Account[];
       if (others.length !== (story.withIds ?? []).length)
-        return { who, error: "notFound", summary: "One of these Creators does not exist." };
+        return { who, error: "notFound", summary: "One of these creators does not exist." };
       const everyone = [account!, ...others.filter((other) => other.id !== account!.id)];
       const ownOther = others.some((other) => !slurpRunsItself(other));
       const room = await Promise.all(everyone.map((entry) => storage.arcHasRoom(entry.id)));
@@ -277,7 +277,7 @@ async function previewOther(
         when: "ongoing",
         detail: { name: event.name, days: event.days },
         error: settings.platformEvents.length >= SLURP_PLATFORM_EVENTS_MAX ? "eventsFull" : null,
-        summary: `${event.name} starts now for ${event.days} day(s); every Creator joins in their own way.`,
+        summary: `${event.name} starts now for ${event.days} day(s); every creator joins in their own way.`,
       };
     }
     case "start-trend": {
@@ -301,7 +301,7 @@ async function previewOther(
             : label && slurpTrendMayStart(trends, label, at)
               ? null
               : "trendsFull",
-        summary: `"${label}" starts going round Slurp now. The right Creators join over the next days; some never do.`,
+        summary: `"${label}" starts going round Slurp now. The right creators join over the next days; some never do.`,
       };
     }
     case "steer-trend": {

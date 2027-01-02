@@ -1,5 +1,121 @@
 # Otome Hearth release notes
 
+## 0.98.2 — 2027-01-01
+
+- Some pictures could get a green, pink or cyan shade on hair, skin or clothes. A look is painted on a flat colour, which is then cut away. A repainted look, a new outfit, a wardrobe banner, a sticker, a Kitty Cards kitten and a figurine still sent the look to the image model with that colour behind it. They now send it cut out, as story pictures do. This concerned anyone without a character card or persona picture, such as the love interests your story invented.
+- Pictures you already have stay as they are. Repaint one to paint it from the cut-out look.
+
+## 0.98.1 — 2027-01-01
+
+- Fixed story pictures that left out someone whose name is only digits, such as "45". Paint this scene skipped them, and a story model that wrote the name without quotes lost them, so the picture was painted from the scene's words instead of their look. Repaint brings them back to a picture you asked for with Paint this scene, if their lines in that scene still show their name.
+- Digits in names and titles now stand level with the letters. Before, a name like "45" sat too low in its tag above the dialogue.
+
+## 0.98.0 — 2026-12-31
+
+- Big moments in your story can now play as animated scenes: one or two in each story arc, each up to 45 seconds long, like a short anime of your first kiss. The video plays when you reach the moment, the story goes on after it, and you can watch it again in your Album, or save it.
+- They're off until you turn them on. You need an image connection and a connection that makes videos, both set in Settings → Images & videos, which was called Images before. There you also choose how the videos look, how long they may be, and their own rating.
+- Each one costs 1 image for the picture it starts from, 1 model call for its prompt, and 1 video. Most video services charge by the second, so a lower Longest scene costs less.
+- A video can take several minutes to make. You can keep reading: if one isn't ready when you get there, press Wait, or read on and find it in your Album later. One that fails shows the reason and Try again, and nothing is made twice without your tap.
+
+## 0.97.1 — 2026-12-31
+
+- Removed the note "Card canon wins" from the bibles of people made from a character card, and the hint "A card stays canon" from setup. Both were wrong. A card is used to write the bible, and the story then follows the bible, your edits included.
+
+## 0.97.0 — 2026-12-30
+
+- In a main chapter, all the other love interests in its scenes now share 100 affection evenly when you finish it. Before, only one of them earned any, and it was 50. The chapter's lead still earns 150, 100 or 50, depending on how the chapter ends.
+- When many people earn something, the list at a chapter's end now scrolls, so its title and buttons stay in view.
+
+## 0.96.0 — 2026-12-30
+
+- The look someone wears at home is now always one that scenes can choose for them, for your love interests and for you. It comes on top of the looks picked at random for each chapter. A chapter you've already started keeps its list.
+- The model now reads what each look is, not only its name, so it can choose one that suits the place and the occasion. It costs no extra call.
+
+## 0.95.1 — 2026-12-30
+
+- On a phone, Paint this scene is now an icon like the rest of More reader controls. It costs the same: 1 call on Image prompts and 1 image.
+
+## 0.95.0 — 2026-12-30
+
+- You can ask for a picture of the moment you're reading. Paint this scene, among the reader's controls, paints the line on screen with whoever is there, for 1 call on Image prompts and 1 image. You can keep reading while it paints, and it joins your Album once it's done.
+- A scene can have one picture. The button is greyed out when the scene already has one, or when one comes later in it. A chapter's other scenes can still get theirs.
+- In an intimate scene with explicit images allowed, a picture you ask for is explicit from the point where the scene is. Scenes written before this version get a milder picture; Rewrite the scene to change that.
+
+## 0.94.0 — 2026-12-30
+
+- A child can join your story as a friend. Add a friend has an optional Age: under 18, they get their own messages, Hangouts, stories and stickers, like any friend.
+- Whatever your settings, nothing sexual or romantic involves a child friend, pictures with them are safe for work, they are never in intimate scenes, and their age stays under 18. Dark topics that aren't sexual follow your Darkness and Lines & veils.
+- You can no longer add someone your story drew as a child as an adult friend. With Age left blank, the model takes a friend's age from their card and can get it wrong, so type it in for a child. Friends you already have stay adults.
+- A scene's key picture now draws a friend from their own look. Before, it knew only their name.
+
+## 0.93.1 — 2026-12-30
+
+- Texts reach the writing model whole. Before, long ones were cut or left out in some prompts: each love interest's scene card, the newest notebook entries, the prologue's ending, a card's example dialogue, and the scenes a side character's look or a new friend is written from. Now a text is shortened only when it does not fit the model's context window.
+- Lorebooks are no longer held to about 8,000 tokens a prompt. Every entry that applies is sent when the model's context window has room for it. Prompts can be larger with big lorebooks.
+
+## 0.93.0 — 2026-12-30
+
+- Pick the voice that reads your own lines: **Voice**, on your card in **Your cast**, lists the voices of your voice service. You no longer need a persona or a character for it.
+- **Silent** keeps your lines from being read aloud. **Automatic**, the default, works as before.
+- If you switch to another voice service, the story uses Automatic until you pick a voice again or switch back.
+
+## 0.92.5 — 2026-12-30
+
+- Your lines are voiced when your protagonist was made new in setup: they use the voice assigned to a character or persona with the same name. Before, those lines were always silent.
+- The same goes for a protagonist made from a persona that has no voice of its own. A voice assigned to the persona still comes first.
+
+## 0.92.4 — 2026-12-29
+
+- When Hearth plans a main chapter, it looks through the older conversations, Snapshots, games and readings of whoever leads it for the ones that fit this chapter and Your thoughts…. Before, it looked for what that character wants in general, so nearly the same old memories came back every time.
+- A bond story's plan looks for the ones that fit its theme.
+- A plan can bring back up to 5 of these older memories instead of 3. The memory size stays the same, so a few of the less recent ones can give way. Chapters already planned don't change.
+
+## 0.92.3 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Love timeline", "My wardrobe". Nothing else changes.
+
+## 0.92.2 — 2026-12-29
+
+- When Hearth plans a Hangout, the writer now gets your earlier friendship stories and Hangouts with every friend who comes. It can treat a return as a return, and it knows whom you met there. Before, the plan often went without them, so a Hangout could replay a visit as if it were the first.
+- Stories at the place you picked come first. The memory size stays the same, so a Hangout can carry fewer other old chapters. Hangouts already planned don't change.
+
+## 0.92.1 — 2026-12-29
+
+- You can no longer choose between two copies of the same room for a date or a Hangout. If your story has “Opera House, Balcony” and “The Opera House, the Balcony”, the list shows the newest one. Photo Shoot still offers both pictures, and finished scenes keep theirs.
+- A “the” or a missing comma in a room's name no longer makes a new room, so Hearth doesn't paint it again.
+- The writer now sees the names of the rooms your story already has in the location where a scene opens, so it can use the same name when you go back. This adds up to 60 names to the scene's prompt and no extra calls.
+
+## 0.92.0 — 2026-12-29
+
+- In the Marinara app on an iPhone, an iPad or an Android phone, the period tracker never sends anything to a model. Caring message answers with a comfort line written in advance, also if you chose “Send today’s line” before. This applies when Marinara runs on the phone and when the app is connected to a Marinara on a computer.
+- Settings → Tracker says so there, and has no choice to make. The rest of the tracker works as before.
+- In a browser nothing changes. You choose between “Send today’s line” and “Keep it off the model” as before.
+
+## 0.91.0 — 2026-12-29
+
+- When you choose a place for a date, a Hangout or a photo, places of the same location share one card. “Opera House, Stage” and “Balcony, Opera House” are both under Opera House. Tap it to see them, and All places to go back. Hearth goes by the names the writer gave, so a place whose name shares nothing keeps its own card.
+- The newest places come first, 40 cards at a time. Show more places adds the next 40.
+- The cards load smaller pictures, so they appear sooner.
+- Photo Shoot starts on the newest place instead of the oldest.
+
+## 0.90.1 — 2026-12-28
+
+- The shop link under Settings → Audio → Haptics is gone. Haptics works as before.
+
+## 0.90.0 — 2026-12-28
+
+- You can close the window while Hearth plans a route or repair chapter, an extra story, a bond story, a friend's story or the ending. Planning goes on while you reply to messages, play a game or lock your phone. The Story screen shows that it's still planning, with Cancel. If planning fails, the Story screen says why and offers Try again.
+- You can also leave while Hearth plans a date from Wish or one a love interest asked you on. Album → Dates shows the progress. When the date is ready, choose Continue there. Hearth plans one date at a time.
+- While a scene is being written, a button beside Cancel takes you back. The writing goes on without you. Replies in Messages still wait until the scene is written.
+
+## 0.89.5 — 2026-12-27
+
+- Hearth reuses the picture when the writer swaps the room and building in a place name. A return to “Gallery, North Manor” as “North Manor, Gallery” used to cost another image. If you already have both pictures, Hearth keeps them.
+
+## 0.89.4 — 2026-12-24
+
+- When the model can't write a scene, Hearth stops and tells you, also if you left the app in the meantime. Choose Try again or Switch connection. Since 0.89.2, coming back to the app could start the failed scene over each time, so you kept waiting and paid for every attempt.
+
 ## 0.89.3 — 2026-12-23
 
 - Otome Hearth also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.

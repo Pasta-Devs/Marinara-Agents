@@ -2954,7 +2954,7 @@ Ghouls, Ghasts, the hags and the devils are cruel (Capability API 1.782): they f
 
 _Added in 0.435.0._
 
-The Game Master is told how much a fight may hold, and invented opponents are held to it (Capability API 1.803). Each challenge rating's rung on the threat scale counts for the experience points SRD 5.1 gives it (10 for CR 0 up to 155,000 for CR 30). A member's level is the sum of the sheet's class levels, and each member adds that level's row of SRD 5.2.1's XP Budget per Character: Low, Moderate or High, 50/75/100 at 1st level up to 6,400/13,200/22,000 at 20th. SRD 5.2.1 spends experience points against the party's sum with no multiplier for how many opponents there are, so none is given. Casual games play Low, normal Moderate, and hard and brutal High; a fight with a boss may reach a step higher. This table is the package's only SRD 5.2.1 material, attributed in LICENSE-SRD.md. A first class also sets Class to its name ("Cleric"), so a sheet made with only a class level still opens that class's catalogs.
+The Game Master is told how much a fight may hold, and invented opponents are held to it (Capability API 1.803). Each challenge rating's rung on the threat scale counts for the experience points SRD 5.1 gives it (10 for CR 0 up to 155,000 for CR 30). A member's level is the sum of the sheet's class levels, and each member adds that level's row of SRD 5.2.1's XP Budget per Character: Low, Moderate or High, 50/75/100 at 1st level up to 6,400/13,200/22,000 at 20th. SRD 5.2.1 spends experience points against the party's sum with no multiplier for how many opponents there are, so none is given. Casual games play Low, normal Moderate, hard High and brutal Deadly; a fight with a boss may reach a step higher, Severe on hard and Last stand on brutal. Severe, Deadly and Last stand are this package's own steps, not SRD numbers: a quarter, a half and twice as much again as High. Since 1.1.0 a fight worth less than 0.7 of its budget has its invented opponents raised a tier at a time until it reaches that share (Capability API 1.879). This table is the package's only SRD 5.2.1 material, attributed in LICENSE-SRD.md. A first class also sets Class to its name ("Cleric"), so a sheet made with only a class level still opens that class's catalogs.
 
 ### Fanatics and soldiers
 
@@ -4395,3 +4395,15 @@ Eleven languages ship as `locales/<language>.json`: ar (right to left), de, es, 
 _Added in 0.433.0._
 
 A village now has an **herbalist**, who sells what an herbalism kit makes or holds: potions of healing, antitoxin, healer's kits and herbalism kits (SRD 5.1, Herbalism kit: "proficiency with this kit is required to create antitoxin and potions of healing"). These carry a new **Herbal** tag, and a potion of healing is now sold from a village up (by the herbalist and the temple), where other common magic still waits for a town. The potion of poison carries the tag too, so it still looks like the potion it passes for.
+
+### Grappling with a free hand
+
+_Added in 1.1.0._
+
+A grapple needs a free hand (SRD 5.1, Grappling: "using at least one free hand"), so a character holding a weapon and a shield, or a two-handed weapon, is not offered it (Capability API 1.879). A creature from the bestiary has no sheet and can always grapple. The grapple ends when the grappled creature ends up farther than 5 feet from the grappler, as when a shove pushes it away (SRD 5.1, Grappled: "an effect removes the grappled creature from the reach of the grappler"), and when the grappler is incapacitated while still standing, stunned or paralyzed (SRD 5.1, Grappled: "The condition ends if the grappler is incapacitated").
+
+### Narrated fights
+
+_Added in 1.1.0._
+
+A game may now also choose **Narrated** (Capability API 1.878): the Game Master tells the fight in the story, with no battle screen, and the Engine runs no fight of its own. Tactical stays the style for a fight on a board; Classic, which has no positions, is still not offered.

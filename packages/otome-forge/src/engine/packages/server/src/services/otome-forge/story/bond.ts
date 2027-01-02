@@ -27,11 +27,12 @@ import { chapterId, runDocTarget } from "../ids.js";
 import { BondPlanSchema, STORY_PLAN_TOKENS, type BondPlanReply } from "../items/replies.js";
 import { fillBondReveals } from "../bond.js";
 import { bondPlanMessages } from "../prompts.js";
-import { readRun } from "../schemas/state.js";
+import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { sideStoryNodes, type StoryPlanContext } from "../items/character-story.js";
 import { clean, planLedger, type ChapterDeps, type PlannedChapter } from "../story/chapters.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "../story/canon.js";
+import { laneOf, saveSideStory, type SideStoryOptions } from "./side-story-plan.js";
 
 /**
  * The bond plan's reply as a bond story, or the first rule it breaks: a side story's nodes and tags (sideStoryNodes),
@@ -85,8 +86,9 @@ export async function ensureBondStory(
   deps: ChapterDeps,
   runId: string,
   li: LiId,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
+  const { debugMode, signal } = options;
   const run = await readRun(deps.store, runId);
   if (!run) throw notFound("Otome Hearth story");
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -103,17 +105,20 @@ export async function ensureBondStory(
   if (stored) return stored;
   // The reveal is his bible's entry for this rank; it is written first (one call, once) so the story is planned around
   // the same truth the scenes will later know.
-  const reveals = await fillBondReveals(deps, runId, li, { debugMode, signal });
+  const reveals = await fillBondReveals(deps, runId, li, { debugMode, signal, lane: laneOf(runId, options) });
   const reveal = reveals.find((entry) => entry.level === rank.level)?.truth ?? "";
   signal?.throwIfAborted();
-  return readOrGenerate(runId, read, async () => {
+  const assertOpen = ({ state }: Pick<RunDocuments, "state">) => {
+    const nowState = state.lis[li];
+    if (!nowState || nowState.stage < LAST_STAGE) throw locked(`Bond ranks open after ${unit.name}'s finale.`);
+    if (bondStoriesPlayed(state.chapters, li) > played)
+      throw locked(`${unit.name} has moved on: open the next bond rank instead.`);
+  };
+  return readOrGenerate(laneOf(runId, options), read, async () => {
     signal?.throwIfAborted();
     // Read again in the queue: the state the story is written against is the one of this moment.
     const now = (await readRun(deps.store, runId)) ?? run;
-    const nowState = now.state.lis[li];
-    if (!nowState || nowState.stage < LAST_STAGE) throw locked(`Bond ranks open after ${unit.name}'s finale.`);
-    if (bondStoriesPlayed(now.state.chapters, li) > played)
-      throw locked(`${unit.name} has moved on: open the next bond rank instead.`);
+    assertOpen(now);
     const recallOptions: RecallTextOptions = {
       job: "narration",
       cast: [li],
@@ -121,7 +126,8 @@ export async function ensureBondStory(
       // his own last Character Story if different, and his earlier character chapters prioritized in recall).
       continues: { story: li },
       lastStory: true,
-      query: { plan: unit.bible?.want ?? "", speakers: [unit.name] },
+      // #3132: the small memories, by what this story is about.
+      query: { plan: [rank.focus, reveal].filter(Boolean).join("\n"), speakers: [unit.name] },
       // #2615, long-term recall (S/story/canon.ts): the earlier chapters this story is about, among those every scene of
       // it may know (shared, or his own), saved below for its scenes.
       recallFor: { li },
@@ -179,12 +185,18 @@ export async function ensureBondStory(
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
     };
     // One another request saved first wins.
-    return (
-      (await deps.store.mutateDoc(
-        runDocTarget("chapter", chapterId(runId, key)),
-        normalizeChapter,
-        (current) => current ?? chapter,
-      )) ?? chapter
+    return saveSideStory(
+      deps.store,
+      runId,
+      options,
+      now.world,
+      assertOpen,
+      async () =>
+        (await deps.store.mutateDoc(
+          runDocTarget("chapter", chapterId(runId, key)),
+          normalizeChapter,
+          (current) => current ?? chapter,
+        )) ?? chapter,
     );
   });
 }

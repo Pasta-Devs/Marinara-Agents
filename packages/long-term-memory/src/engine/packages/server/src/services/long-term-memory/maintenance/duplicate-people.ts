@@ -17,20 +17,19 @@ import { LtmServiceError } from "../service-error.js";
 import { recordLtmDebugEvent } from "./debug-log.js";
 import {
   byPlan,
+  checkMessages,
   defaultComplete,
   MAX_CHUNKS,
+  noteText,
   oneLine,
   placeKey,
   planPosition,
   summarizeRebuild,
   takeBatch,
   type LtmTidyComplete,
-  type TidyMessage,
 } from "./tidy.js";
 
 const MAX_CHUNK_PEOPLE = 60;
-const MAX_PERSON_CHARS = 200;
-const MAX_CHUNK_CHARS = 24_000;
 
 /** Sends one chunk's prompt to the model and returns its text. Tests replace it with a fake. */
 export type LtmPeopleComplete = LtmTidyComplete;
@@ -49,12 +48,6 @@ const groupSchema = z
 const placeOf = (note: LtmNote) => JSON.stringify(placeKey(note));
 const byAge = (a: LtmNote, b: LtmNote) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 const refOf = (note: LtmNote) => ({ id: note.id, title: oneLine(note.title ?? "") || "Untitled memory" });
-const textOf = (note: LtmNote, max: number) =>
-  oneLine(
-    Object.values(note.sections)
-      .map((section) => section.text)
-      .join(" "),
-  ).slice(0, max);
 const size = (note: LtmNote) => Object.values(note.sections).reduce((sum, section) => sum + section.text.length, 0);
 /** The most complete memory keeps: the most stored text, then the oldest. */
 const keepFirst = (a: LtmNote, b: LtmNote) => size(b) - size(a) || byAge(a, b);
@@ -108,19 +101,10 @@ async function planLtmDuplicatePeople(storage: LongTermMemoryStorage, after?: st
     if (all.length < 2) continue;
     total += all.length;
     const people = after === undefined ? all : all.filter((note) => planPosition(key, note.id) > after);
-    let chunk: LtmNote[] = [];
-    let chars = 0;
-    for (const person of people) {
-      const length = textOf(person, MAX_PERSON_CHARS).length + (person.title ?? "").length;
-      if (chunk.length && (chunk.length >= MAX_CHUNK_PEOPLE || chars + length > MAX_CHUNK_CHARS)) {
-        queue.push({ people: chunk, key });
-        chunk = [];
-        chars = 0;
-      }
-      chunk.push(person);
-      chars += length;
+    for (let start = 0; start < people.length; start += MAX_CHUNK_PEOPLE) {
+      const chunk = people.slice(start, start + MAX_CHUNK_PEOPLE);
+      if (chunk.length > 1) queue.push({ people: chunk, key });
     }
-    if (chunk.length > 1) queue.push({ people: chunk, key });
   }
   return { queue, total };
 }
@@ -149,18 +133,11 @@ export async function previewLtmDuplicatePeople(options: {
   let failedChunks = 0;
   for (const chunk of processed) {
     signal?.throwIfAborted();
-    const messages: TidyMessage[] = [
-      { role: "system", content: PEOPLE_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: [
-          "People:",
-          ...chunk.people.map(
-            (note, index) => `m${index + 1} | ${refOf(note).title} | ${textOf(note, MAX_PERSON_CHARS)}`,
-          ),
-        ].join("\n"),
-      },
-    ];
+    const messages = checkMessages(languageModel, PEOPLE_SYSTEM_PROMPT, [chunk.people.map(noteText)], ([texts]) =>
+      ["People:", ...chunk.people.map((note, index) => `m${index + 1} | ${refOf(note).title} | ${texts![index]}`)].join(
+        "\n",
+      ),
+    );
     const started = Date.now();
     const debug = {
       root,

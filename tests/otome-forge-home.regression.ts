@@ -326,6 +326,7 @@ for (const { zone, before, after, day, next } of [
 
 test("P16 carries the home wording and the boundary; it recalls as his own reader", async () => {
   const recalls: unknown[] = [];
+  const longCall = `RECALLED: the night on the pier. ${"They counted the lamps. ".repeat(60)}RECALLED-END`;
   const memory = {
     async recall(options: unknown) {
       recalls.push(options);
@@ -336,7 +337,7 @@ test("P16 carries the home wording and the boundary; it recalls as his own reade
         // #2066: the newest small memory he holds is the one the note may draw on.
         recalls: [
           { id: "phone-0", title: "An older call", content: "OLDER-RECALL: the first message.", order: 1 },
-          { id: "phone-1", title: "A call", content: "RECALLED: the night on the pier.", order: 2 },
+          { id: "phone-1", title: "A call", content: longCall, order: 2 },
         ],
         text: "",
       };
@@ -364,6 +365,7 @@ test("P16 carries the home wording and the boundary; it recalls as his own reade
     /What Kai may know of the story \(Kai remembers only what Kai was there for or was told; anything else reached Kai only as news, so the note never claims Kai was there\):\nRECALLED: the night on the pier/,
     "shared canon he may have been off-screen for is framed as news, never as his own memory",
   );
+  assert.ok(sent.at(-1)!.content.includes(longCall), "the memory whole, its end included (#3146)");
   assert.ok(!sent.at(-1)!.content.includes("Something Kai remembers"));
   assert.match(sent.at(-1)!.content, /OFFSCREEN: Kai rewired the bell/);
   assert.match(sent.at(-1)!.content, /TODAY\n\w+day (morning|afternoon|evening|late night, after midnight)\./);

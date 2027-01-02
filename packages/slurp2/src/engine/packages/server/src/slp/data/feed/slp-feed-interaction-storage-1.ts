@@ -19,8 +19,10 @@ import type {
   PublicCreateInteractionCommand,
   PublicRemoveInteractionCommand,
   SlpCreatorReplyClaimResult,
+  SlurpAccount,
 } from "../../modules/records/slp-storage-model.js";
-import { mapAccount, mapManagedPost, mapInteraction } from "../host/slp-storage-mappers.js";
+import { slurpPersonaFaces } from "../../modules/creators/slp-persona-identity.js";
+import { mapAccount, mapManagedPost, mapInteraction, snapshotForAccount } from "../host/slp-storage-mappers.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 export function createFeedInteractionStorage1(context: SlurpStorageContext) {
@@ -205,12 +207,19 @@ export function createFeedInteractionStorage1(context: SlurpStorageContext) {
         .where(inArray(slpInteractions.postId, noodlerPostIds))
         .orderBy(slpInteractions.createdAt);
       const visibleIds = new Set((await this.listAccounts()).map((account) => account.id));
-      const hiddenIds = new Set(
-        (await this.listAccounts({ includeHidden: true }))
-          .filter((account) => !visibleIds.has(account.id))
-          .map((account) => account.id),
-      );
-      return rows.filter((row) => !hiddenIds.has(row.actorAccountId)).map(mapInteraction);
+      const accounts: SlurpAccount[] = await this.listAccounts({ includeHidden: true });
+      const hiddenIds = new Set(accounts.filter((account) => !visibleIds.has(account.id)).map((account) => account.id));
+      // Read, never stored: once the persona's page goes under cover, nothing here still names it.
+      const faces = slurpPersonaFaces(accounts);
+      return rows
+        .filter((row) => !hiddenIds.has(row.actorAccountId))
+        .map((row) => {
+          const interaction = mapInteraction(row);
+          const face = faces.get(row.actorAccountId);
+          return face
+            ? { ...interaction, actorSnapshot: { ...snapshotForAccount(face), id: row.actorAccountId } }
+            : interaction;
+        });
     },
     async claimNoodlerCreatorReply(
       creatorAccountId: string,

@@ -62,6 +62,7 @@ import {
 import { type RouteDeps, runNotFound, liNotFound, badRequest, noConnection, notFound, busy } from "../http.js";
 import { isLiId, runDocTarget, worldId } from "../ids.js";
 import {
+  childrenNamed,
   STICKER_SIZE,
   photoMoment,
   photoPlaceTags,
@@ -334,12 +335,14 @@ async function buildPhoto(
     herPick: her,
     placeTags: place.tags,
     references: resolved.map((entry) => entry.who),
+    friends: run.friends,
     world: run.world,
     style,
   };
   // #2719: the place, then the moment the picks make, as a keepsake's brief is written from.
   const lines = [photoPlaceTags(place.tags), photoMoment(input)].filter(Boolean);
-  const written = await writeTapPrompt(deps, runId, run.world, lines, [li, protagonist], style, debugMode);
+  const children = childrenNamed(run.friends, ...lines);
+  const written = await writeTapPrompt(deps, runId, run.world, lines, [li, protagonist], style, debugMode, children);
   const prompt = photoPrompt({ ...input, written }, edited);
   const first = unit.name.trim().split(/\s+/)[0] || "Couple";
   return {

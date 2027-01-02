@@ -6,7 +6,7 @@
 // within the day's activity cap). A love interest may be any gender: the client names them or uses their pronouns.
 // #2677: a base look's card offers Repaint where Your cast offers it (standardRepaint),
 // and sends it to Your cast's art route (standardLookTarget).
-import type { Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
+import type { AlbumCg, Favorite, LiId, Noticed, Outfit, Paint, SoundtrackTrack, TimelineEntry } from "./api-types";
 import type { CostumeId } from "./costumes";
 import type { Face, MusicMood } from "./faces";
 import type { KittenView } from "./kitty";
@@ -39,8 +39,11 @@ export interface ChapterWardrobe {
 
 /** #2509: beside the everyday look, at most this many of someone's owned looks of each rarity, chosen at random. */
 export const SCENE_LOOKS: Record<Rarity, number> = { 3: 3, 4: 2, 5: 1 };
-/** #2509, #2646: the most looks a chapter offers one person: everyday, SCENE_LOOKS, Underwear, and an alternate form. */
-export const SCENE_OFFERED_MAX = 3 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
+/**
+ * #2509, #2646: the most looks a chapter offers one person: everyday, the one worn at home, SCENE_LOOKS, Underwear, and an
+ * alternate form.
+ */
+export const SCENE_OFFERED_MAX = 4 + SCENE_LOOKS[3] + SCENE_LOOKS[4] + SCENE_LOOKS[5];
 
 /** P19: what a love interest says on noticing her new look, at most this many words. */
 export const NOTICED_WORDS_MAX = 20;
@@ -236,6 +239,8 @@ export interface AlbumImage {
   title?: string;
   /** A sticker's prompt name (mari_laugh), which its saved file is named after. */
   name?: string;
+  /** #3169: a story CG's film, the animated scene made from it. */
+  film?: AlbumCg["film"];
 }
 
 /**

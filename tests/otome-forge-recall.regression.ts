@@ -132,13 +132,14 @@ import {
 import {
   FRIEND_STORY_NODES,
   planFriendChapter,
+  startHangout,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/friend-stories.ts";
 import {
   planRepairChapter,
   planRouteChapter,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/routes-plan.ts";
 import { routesOf } from "./fixtures/otome-forge-art.ts";
-import { createFakeEmbedder } from "./fixtures/otome-forge-fakes.ts";
+import { createFakeEmbedder, fakeArcReply } from "./fixtures/otome-forge-fakes.ts";
 import {
   KAI,
   KAVEH,
@@ -242,17 +243,20 @@ async function harbour(
     thoughts = "lighthouse",
     modes,
     replies = router(),
+    arcReply,
   }: {
     embedder?: ReturnType<typeof createFakeEmbedder>;
     older?: boolean;
     thoughts?: string;
     modes?: string[];
     replies?: ReturnType<typeof router>;
+    arcReply?: (prompt: string) => string;
   } = {},
 ) {
   const t = await storyWorld({
     runKey,
     replies,
+    ...(arcReply ? { arcReply } : {}),
     model: {
       ...(older
         ? { embeddings: embedder.host }
@@ -1331,6 +1335,121 @@ async function firstScene(t: PlansWorld, key: string) {
 
 const isPlan = (messages: CapabilityLanguageModelMessage[]) => /planner|You plan one DATE/u.test(system(messages));
 
+/** A closed conversation as a memory source, private to `li`; `filler` ones are about no topic and fill the pool. */
+const talkOf = (li: string, id: string, content: string, order: number): ForgeMemorySource => ({
+  id,
+  kind: "chat",
+  title: `${id} (private)`,
+  content,
+  order,
+  audience: [li],
+});
+const filler = Array.from({ length: 12 }, (_, n) =>
+  talkOf(KAI, `kai-${n}`, `TALK-${n} ${words(300, (w) => `lamp${(n + w) % 83}`)}`, 10000 + n),
+);
+
+test("#3132: a chapter's plan brings back the older small memories it is about, not those about what its lead wants", async () => {
+  /** The harbour story, its next arc about a bell, with Kai's older conversations about several things. */
+  const world = async (runKey: string, replies = router()) => {
+    const t = await harbour(runKey, {
+      thoughts: "Take me to the festival.",
+      replies,
+      arcReply: (prompt) => {
+        const arc = JSON.parse(fakeArcReply(prompt)) as { chapters: string[] };
+        return json({ ...arc, chapters: arc.chapters.map(() => "Someone rings the bell at dawn.") });
+      },
+    });
+    const bond = BOND_RANKS.map(({ level }) => ({ level, truth: "He never rang the bell that night." }));
+    await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+      ...unit,
+      bible: bible({ want: "to keep the lighthouse burning", bond }),
+    }));
+    const readSources = async () => [
+      talkOf(KAI, "kai-want", "KAI-WANT: he showed her the lighthouse stairs.", 9000),
+      ...[1, 2, 3, 4, 5, 6].map((n) =>
+        talkOf(KAI, `kai-bell-${n}`, `KAI-BELL-${n}: he is afraid of the bell in a storm.`, 9000 + n),
+      ),
+      talkOf(KAI, "kai-festival", "KAI-FESTIVAL: he hid from the festival.", 9007),
+      talkOf(MIR, "mir-bell", "MIR-BELL: she broke the bell.", 9008),
+      ...filler,
+    ];
+    const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background: t.background, readSources });
+    const memory = createOtomeMemory({
+      runtime: t.runtime,
+      store: t.store,
+      background: t.background,
+      readSources,
+      recall,
+    });
+    Object.assign(t.deps, { recall, memory });
+    await recall.ensure(t.runId);
+    await settled(recall, t.runId);
+    const end = () => {
+      memory.dispose();
+      recall.dispose();
+      t.recall.dispose();
+    };
+    return { ...t, end };
+  };
+
+  // A main chapter: by its purpose in the arc and her thoughts. Seven of his fit and five may come, never Mireille's.
+  const main = await world("r-planabout-aaaaaa");
+  try {
+    const planned = await main.call("POST", "/runs/:run/chapters/next", { lead: KAI });
+    assert.equal(planned.status, 200, JSON.stringify(planned.body));
+    const plan = JSON.stringify(main.calls.find((call) => isPlanner(call.messages))!.messages);
+    assert.equal(new Set(plan.match(/KAI-BELL-\d/gu)).size, 4, "what the chapter is about, in the room left of five");
+    assert.ok(plan.includes("KAI-FESTIVAL"), "what her thoughts are about");
+    assert.ok(!plan.includes("KAI-WANT"), "not what he always wants");
+    assert.ok(!plan.includes("MIR-BELL"), "never another love interest's");
+    assert.ok(plan.includes("TALK-11"), "the newest still fill the rest");
+  } finally {
+    main.end();
+  }
+
+  // A bond story: by its rank's focus and the reveal.
+  const bond = await world("r-bondabout-aaaaaa", plansRouter());
+  try {
+    await bond.store.updateDoc(runDocTarget("state", stateId(bond.runId)), normalizeState, (state) => ({
+      ...state,
+      lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, stage: 6, points: levelFloor(11) } },
+    }));
+    await ensureBondStory(bond.deps, bond.runId, KAI, { debugMode: true });
+    const plan = JSON.stringify(bond.calls.find((call) => isPlan(call.messages))!.messages);
+    assert.ok(plan.includes("KAI-BELL-1"), "what the story is about");
+    assert.ok(!plan.includes("KAI-WANT"), "not what he always wants");
+  } finally {
+    bond.end();
+  }
+});
+
+test("#3132: a plan's older small memories need to stand out less than a scene's or a message's", async () => {
+  const embedder = createFakeEmbedder({ vectorOf: topicVector });
+  const t = await storyWorld({ runKey: "r-planwider-aaaaaa", model: { embeddingsFor: async () => embedder.host } });
+  // One mention of the bell among seven of the storm: between the two margins above the rest.
+  const faint = talkOf(KAI, "kai-faint", `The bell, and ${words(7, () => "storm")}.`, 9000);
+  const readSources = async () => [faint, ...filler];
+  const background = createBackgroundQueue(t.runtime);
+  const recall = createRecallIndex({ runtime: t.runtime, store: t.store, background, readSources });
+  const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background, readSources, recall });
+  try {
+    await recall.ensure(t.runId);
+    await settled(recall, t.runId);
+    const has = async (options: { planning?: boolean; pool?: { cast: string[] } }) => {
+      const job = "structured" as const;
+      const query = { plan: "the bell" };
+      const { recalls } = await memory.recall({ runId: t.runId, job, cast: [KAI], query, ...options });
+      return (recalls ?? []).some((item) => item.id === "kai-faint");
+    };
+    assert.equal(await has({ planning: true }), true);
+    assert.equal(await has({}), false);
+    assert.equal(await has({ pool: { cast: [KAI] } }), false, "a chapter's scenes choose as before");
+  } finally {
+    memory.dispose();
+    recall.dispose();
+  }
+});
+
 test("#2615: every kind of chapter's plan recalls earlier chapters by meaning, only what its scenes may know, and they send exactly those", async () => {
   const kaiStory = { offered: NIGHTS, recalled: ["main-1", "main-2", "main-3", "main-4"] };
   const cases: Array<{
@@ -1746,6 +1865,116 @@ test("#2643: Character Story falling back to main excludes another LI's hisSide,
     friendRecall.text.includes("# Previous chapter in full:") && friendRecall.text.includes("Bridge Plans"),
     "Kaveh's own rank-2 story stays his previous full chapter",
   );
+});
+
+/**
+ * #3124: the plans' harbour with two more friends. Kaveh's rank 2 story, at the pier, is the oldest. After it come
+ * three hangouts with Mei, one with Mei and Kaveh, and a story of Lin's own. The head condensed them all, and
+ * `filler` lengthens each one's summary by so many words, and the newest hangout's ends with `ending`.
+ */
+const MEI = "li-mei-cd34";
+const LIN = "li-lin-ef56";
+async function hangoutHarbour(runKey: string, filler = 0, ending = "") {
+  const t = await plansHarbour(runKey, { index: false });
+  for (const [id, name] of [
+    [MEI, "Mei"],
+    [LIN, "Lin"],
+  ] as const) {
+    await t.store.mutateDoc(runDocTarget("unit", unitId(t.runId, id)), normalizeUnit, (unit) => ({
+      ...unit,
+      id,
+      name,
+      friend: friendBible(),
+      createdAt: "2026-11-24T10:00:00.000Z",
+    }));
+  }
+  await t.state((state) => ({
+    ...state,
+    friends: { ...state.friends, [MEI]: { ...state.friends[KAVEH]! }, [LIN]: { ...state.friends[KAVEH]! } },
+  }));
+  const stories = [
+    ["story-hangout-1", "hangout", [MEI]],
+    ["story-hangout-2", "hangout", [MEI]],
+    ["story-hangout-3", "hangout", [MEI, KAVEH]],
+    ["story-hangout-4", "hangout", [MEI]],
+    [friendRankKey(LIN, 2), "rank", [LIN]],
+  ] as const;
+  for (const [i, [key, kind, friends]] of stories.entries()) {
+    await complete(
+      t,
+      { key, kind: "story", lead: "", title: `Outing ${i + 1}`, friendStory: { kind, friends: [...friends] } },
+      `FULL-${key}`,
+      `2026-10-28T05:0${i}:00.000Z`,
+    );
+  }
+  await setAt(t, KAVEH_TWO);
+  const long = (n: number) => (filler ? ` ${words(filler, (w) => `out${n}x${w}`)}` : "");
+  await saveStoryMemory(t.store, t.runId, {
+    head: HEAD,
+    entries: [
+      { key: keyOf("main-5"), title: "Night 5", text: "ENTRY-FIVE: the dark." },
+      { key: keyOf("main-6"), title: "Night 6", text: "ENTRY-SIX: lit again." },
+    ],
+    covered: ["main-1", "main-2", "main-3", "main-4", `route-${MIR}-2`, `side-${KAI}-1`]
+      .map((id) => keyOf(id))
+      .concat(["date-1", KAVEH_TWO, ...stories.map(([key]) => key)].map((id) => keyOf(id, "character-story"))),
+    summaries: {
+      ...SUMMARIES,
+      [keyOf(KAVEH_TWO, "character-story")]: `${KAVEH_SUMMARY}${long(0)}`,
+      ...Object.fromEntries(
+        stories.map(([key], i) => [
+          keyOf(key, "character-story"),
+          `SUMMARY-${key}: an outing.${long(i + 1)}${key === "story-hangout-4" ? ending : ""}`,
+        ]),
+      ),
+    },
+  });
+  const hangout = async (friends: string[], place = "", topic = "") => {
+    const from = t.calls.length;
+    const { key } = await startHangout(t.deps, t.runId, { friends, place, topic }, { debugMode: true });
+    const chapter = (await t.store.readDoc(chapterId(t.runId, key), normalizeChapter))!;
+    return { chapter, plan: storyPart(t.calls.slice(from).find((call) => isPlan(call.messages))!.messages) };
+  };
+  return { ...t, hangout };
+}
+
+test("#3124: a hangout is planned with the earlier stories and hangouts of every friend who comes, and of nobody else", async () => {
+  // Before: with nothing about the pier in its topic, the plan got none of these, and a friend who was not the first
+  // on the list had no story of theirs offered at all.
+  const t = await hangoutHarbour("r-hangoutall-aaaaaa");
+  const { chapter, plan } = await t.hangout([MEI, KAVEH]);
+  const outings = ["story-hangout-1", "story-hangout-2", "story-hangout-3", "story-hangout-4"];
+  assert.deepEqual(chapter.recalled, [KAVEH_TWO, ...outings]);
+  assert.ok(plan.includes(KAVEH_SUMMARY), plan);
+  for (const key of outings) assert.ok(plan.includes(`SUMMARY-${key}:`), key);
+  assert.match(plan, /Kaveh's own story chapter "Bridge Plans" \(private: only the people in its scenes know/u);
+  assert.ok(!plan.includes(`SUMMARY-${friendRankKey(LIN, 2)}`), "Lin does not come, so Lin's story stays out");
+  assert.equal(storyPart(await firstScene(t, chapter.key)), plan, "its scenes send the same");
+  // One friend alone: the hangout they shared with Mei is theirs too, and hers alone are not.
+  const alone = await t.hangout([KAVEH]);
+  assert.deepEqual(alone.chapter.recalled, [KAVEH_TWO, "story-hangout-3"]);
+});
+
+test("#3124: when room is short, a hangout recalls the visit to its place first, then each friend in turn", async () => {
+  // About 480 tokens each, in the 1,000 that the smallest memory size has for recalled chapters: two fit.
+  const t = await hangoutHarbour("r-hangoutroom-aaaaaa", 160);
+  await t.resize(10_000);
+  assert.deepEqual((await t.hangout([MEI, KAVEH])).chapter.recalled, ["story-hangout-3", "story-hangout-4"]);
+  const { chapter, plan } = await t.hangout([MEI, KAVEH], PIER);
+  assert.deepEqual(chapter.recalled, [KAVEH_TWO, "story-hangout-4"]);
+  assert.ok(plan.includes(KAVEH_SUMMARY), "the plan knows the last visit, not only the scenes");
+});
+
+test("#3124: a friend's hangout too long for the room goes in as its closest passage", async () => {
+  const t = await hangoutHarbour("r-hangoutlong-aaaaaa", 900, " The bell became a brooch.");
+  await t.resize(10_000);
+  await t.recall.ensure(t.runId);
+  await settled(t.recall, t.runId);
+  const { chapter, plan } = await t.hangout([MEI], "", "the bell");
+  assert.deepEqual(chapter.recalled, ["story-hangout-4"]);
+  assert.match(plan, /\[Excerpt\][^\n]*The bell became a brooch\./u);
+  assert.ok(!plan.includes("SUMMARY-story-hangout-4"), "only the passage, not the whole summary");
+  assert.equal(storyPart(await firstScene(t, chapter.key)), plan, "its scenes send the same");
 });
 
 test("#2615: a Moment, with no plan, chooses its earlier chapters in its first scene and saves them", async () => {
@@ -2856,7 +3085,7 @@ test("#3069: a return to the pier recalls both earlier chapters and what Kai act
       job: "narration",
       cast: [KAI, MIR],
       sceneCast,
-      scenePlace: "the OLD-pier",
+      scenePlace: "OLD-pier",
       cached: {},
       continues: "main",
       recalled: [],
@@ -2899,7 +3128,8 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   const memory = createOtomeMemory({ runtime: t.runtime, store: t.store, background: t.background });
   t.deps.memory = memory;
   const question = "Why is your typewriter gathering dust?";
-  const answer = "It works. I choose to write by hand.";
+  // #3146: the quote is whole, however long.
+  const answer = `It works. I choose to write by hand.${" Every letter I sent, I wrote slowly.".repeat(60)} ANSWER-END.`;
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, "main-1", 0)), normalizeBeat, (beat) => ({
     ...beat,
     segments: [
@@ -2915,14 +3145,15 @@ test("#3069: the scene guide retrieves a whole exchange even when the plan misse
   await t.settle();
   const planner = t.calls.find((call) => isPlanner(call.messages))!;
   const scene = t.calls.find((call) => isScene(call.messages))!;
-  assert.ok(!JSON.stringify(planner.messages).includes(answer));
-  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(answer));
+  const partOfIt = "choose to write by hand";
+  assert.ok(!JSON.stringify(planner.messages).includes(partOfIt));
+  assert.ok(!JSON.stringify(scene.messages.slice(0, -1)).includes(partOfIt));
   const task = scene.messages.at(-1)!.content;
   assert.ok(task.includes(question) && task.includes(answer), task);
   assert.match(task, /Already visited together.*The Old Pier/u);
   assert.doesNotMatch(task, /found the ledger on page/u);
   const saved = await t.store.readDoc(chapterId(t.runId, "main-7"), normalizeChapter);
-  assert.ok(!JSON.stringify(saved?.context).includes(answer));
+  assert.ok(!JSON.stringify(saved?.context).includes(partOfIt));
   memory.dispose();
   t.recall.dispose();
 });
@@ -2968,14 +3199,14 @@ test("#3069: a specific topic outranks old scene cues, and different rooms stay 
 });
 
 /** #2676: chapter `key`'s scene was set at `place`, as its written beat saves it, and the story has been there. */
-async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER) {
+async function setAt(t: Pick<World, "store" | "runId">, key: string, place = PIER, savedAs = place) {
   await t.store.updateDoc(runDocTarget("beat", beatId(t.runId, key, 0)), normalizeBeat, (beat) => ({
     ...beat,
     places: [{ name: place, tags: "" }],
   }));
   await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
     ...world,
-    places: { ...world.places, [placeKey(place)]: { name: place, tags: "" } },
+    places: { ...world.places, [placeKey(savedAs)]: { name: savedAs, tags: "" } },
   }));
 }
 
@@ -3076,10 +3307,12 @@ test("#2676: of two chapters as close, the one set at the planned place comes fi
       ...(places ? { places } : {}),
     });
   const timeline = estimateTextTokens((await recallText({ store: t.store }, t.runId, options)).overview);
-  await setAt(t, "main-2");
+  // Both the earlier beat and the new plan name the pier in reverse order from its saved background.
+  const pier = "The Old Pier, Harbour";
+  await setAt(t, "main-2", pier, "Harbour, The Old Pier");
   // Night 2 fits only as an excerpt, at the planned place or not.
   assert.deepEqual((await plan()).recalled, ["main-1", "main-2", "main-3", "main-4"]);
-  const tight = await plan([PIER]);
+  const tight = await plan([pier]);
   assert.deepEqual(tight.recalled, ["main-1", "main-2", "main-3", "main-4"]);
   assert.ok(estimateTextTokens(tight.overview) <= timeline + recallRoom());
   // At 30k the higher-ranked match fits whole. The other contributes just its matching passage.
@@ -3092,7 +3325,7 @@ test("#2676: of two chapters as close, the one set at the planned place comes fi
     t.runId,
     { ...options, chooseBy: ["lighthouse"] },
     first,
-    [PIER],
+    [pier],
   );
   assert.ok(!placed.text.includes(night1) && placed.text.includes(long));
   assert.deepEqual(placed.recalled, ["main-1", "main-2", "main-3", "main-4"]);

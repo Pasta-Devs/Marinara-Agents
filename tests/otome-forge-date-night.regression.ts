@@ -46,6 +46,12 @@ import {
   ACTIVITY_STARLIGHT_DAILY_CAP,
   OUTSIDE_AFFECTION_DAILY_CAP,
 } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/economy.ts";
+import {
+  onePerRoom,
+  placeLocations,
+  roomsNear,
+  samePlace,
+} from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/places.ts";
 import type { GiftId } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/shop.ts";
 import type { Item } from "../packages/otome-forge/src/engine/packages/client/src/features/otome-forge/shared/wish.ts";
 import type {
@@ -67,7 +73,10 @@ import {
   unitId,
   worldId,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
-import { placeKey } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
+import {
+  paintPlaceNow,
+  placeKey,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/art/places.ts";
 import {
   beatMessages,
   datePlanMessages,
@@ -82,7 +91,7 @@ import { registerClawRoutes } from "../packages/otome-forge/src/engine/packages/
 import { registerDateRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/dates.ts";
 import { runForeground } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/generation.ts";
 import { registerRunRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/runs.ts";
-import { until } from "./fixtures/otome-forge-art.ts";
+import { fakeImages as placeImages, until } from "./fixtures/otome-forge-art.ts";
 import { registerStoryRoutes } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/routes/story.ts";
 import {
   defaultLiState,
@@ -91,7 +100,10 @@ import {
 import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeThread } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/phone/chat.ts";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
-import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import {
+  normalizeWorld,
+  PLACES_MAX,
+} from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
 import {
   effectsOf,
   normalizeBeatReply,
@@ -112,6 +124,7 @@ import {
   SHE,
   SOL,
   at,
+  holdModel,
   bible,
   json,
   storyWorld,
@@ -1034,12 +1047,15 @@ test("#2509: a date dresses her in the look picked for it, for the date only; he
   await playDate(t, "date-1", [1, 2, 1]);
   const scene = (node: number) =>
     contentOf(t.calls.filter((call) => !isDatePlanner(call.messages) && nodeOf(call.messages) === node).at(-1)!);
-  // His first scene asks him to choose, from his looks by name only; never one he does not own.
+  // His first scene asks him to choose from his looks, each described; never one he does not own.
   const first = scene(0);
   assert.match(first, /Kai chose what to wear for this date: dress Kai with "wear" in this scene\./);
-  assert.match(first, /- Kai, in "everyday" now; their looks: "everyday", "Harbour Night"\./);
-  assert.match(first, /- Ines, in "Lantern Dress" now; their looks: "everyday", "Lantern Dress"\./);
-  assert.doesNotMatch(first, /HIS-LOOK|Pier Shirt/);
+  assert.match(
+    first,
+    /- Kai, in "everyday" now; [^\n]*\n  - "everyday": [^\n]+\n  - "Harbour Night": HIS-LOOK[^\n]*\n/,
+  );
+  assert.match(first, /- Ines, in "Lantern Dress" now; [^\n]*\n  - "everyday"\n  - "Lantern Dress": [^\n]+\n/);
+  assert.doesNotMatch(first, /wearing HIS-LOOK|Pier Shirt/);
   // From then on he wears it, and so does every picture of them.
   const second = scene(1);
   assert.match(second, /- Kai, in "Harbour Night" now/);
@@ -1297,11 +1313,12 @@ test("#2303: a pulled date goes to its own place, has its scenes, and a 5★ dat
   });
   await x.store.updateDoc(runDocTarget("world", worldId(x.runId)), normalizeWorld, (world) => ({
     ...world,
-    places: { [placeKey("The Regatta Pier")]: { name: "The Regatta Pier", tags: "a pier", art: own } },
+    places: { [placeKey("Regatta Pier, Bay")]: { name: "Regatta Pier, Bay", tags: "a pier", art: own } },
   }));
-  await giveDate(x, "dates-0-f", { kind: "date5", place: { name: "The Regatta Pier", tags: "pier" }, scenes: 5, art });
+  await giveDate(x, "dates-0-f", { kind: "date5", place: { name: "Bay, Regatta Pier", tags: "pier" }, scenes: 5, art });
   await startDate(x, { ...START, item: "dates-0-f" });
-  assert.deepEqual((await places(x))[placeKey("The Regatta Pier")]?.art, own);
+  assert.deepEqual((await places(x))[placeKey("Regatta Pier, Bay")]?.art, own);
+  assert.equal(Object.keys(await places(x)).length, 1);
   // A reply with the wrong number of scenes is sent back.
   const v = await dateWorld("r-mg5date-aa0010");
   await giveDate(v, "dates-0-f", { kind: "date5", scenes: 5 });
@@ -1309,6 +1326,58 @@ test("#2303: a pulled date goes to its own place, has its scenes, and a 5★ dat
   assert.notEqual(short.status, 200);
   assert.match(JSON.stringify(v.calls.at(-1)!.messages), /exactly 5 beats/);
 });
+
+for (const [index, scenario] of ["reordered name", "full world", "stopped paint"].entries()) {
+  test(`a 5★ date keeps a live place repaint but can replace a stopped one (${scenario})`, async () => {
+    const full = scenario === "full world";
+    const live = scenario !== "stopped paint";
+    const name = "Regatta Pier, Bay";
+    const key = placeKey(name);
+    const banner = {
+      state: "ready" as const,
+      at,
+      url: "/api/global-gallery/file/pier.png",
+      ref: "global-gallery:pier",
+    };
+    const t = await dateWorld(`r-mg5date-paint${index}`, {
+      images: true,
+      plan: () => datePlan({ beats: [1, 2, 3, 4, 5].map((n) => ({ guide: `G${n}.` })) }),
+    });
+    const art = live
+      ? { ...banner, url: "/api/global-gallery/file/old.png", ref: "global-gallery:old" }
+      : { state: "pending" as const, at };
+    const others = full
+      ? Object.fromEntries(
+          Array.from({ length: PLACES_MAX - 1 }, (_, i) => [`room-${i}`, { name: `Room ${i}`, tags: "empty" }]),
+        )
+      : {};
+    await t.store.updateDoc(runDocTarget("world", worldId(t.runId)), normalizeWorld, (world) => ({
+      ...world,
+      places: { [key]: { name, tags: "a pier", art }, ...others },
+    }));
+    await giveDate(t, "dates-0-f", {
+      kind: "date5",
+      place: { name: full ? "Market" : "Bay, Regatta Pier", tags: "pier" },
+      scenes: 5,
+      art: banner,
+    });
+    const start = async () => {
+      await startDate(t, { ...START, item: "dates-0-f" });
+    };
+    if (live) {
+      // Start the date inside the paid call, after the painter checked its claim.
+      const { images, paid, deleted } = placeImages({ before: start });
+      await paintPlaceNow({ ...t.deps, images }, t.runId, name, { debugMode: false });
+      assert.equal(paid.length, 1);
+      assert.deepEqual(deleted, ["old"]);
+    } else await start();
+    const places = (await t.store.readDoc(worldId(t.runId), normalizeWorld))!.places;
+    assert.equal(Object.keys(places).length, full ? PLACES_MAX : 1);
+    if (full) assert.deepEqual(places[placeKey("Market")]?.art, banner);
+    assert.equal(places[key]!.art?.state, "ready");
+    assert.equal(places[key]!.art?.ref, live ? "global-gallery:img1" : banner.ref);
+  });
+}
 
 test("the keepsake paints only when asked, once the date is over, and never twice", async () => {
   const t = await dateWorld("r-mg5date-aa0005", { images: true });
@@ -1879,26 +1948,9 @@ const beginPlan = (t: DateWorld, fields: object = {}) =>
   t.call("POST", "/runs/:run/dates/planned", { ...PLANNED, background: true, ...fields });
 const readDates = async (t: DateWorld) => (await t.call("GET", "/runs/:run/dates")).body;
 
-/** Stop only the first model call, so the test can play or cancel something else while the date is being planned. */
-function holdPlanner(t: DateWorld) {
-  const models = t.runtime.languageModels;
-  const resolve = models.resolveForRequest.bind(models);
-  let release = () => {};
-  const hold = new Promise<void>((done) => (release = done));
-  let entered = false;
-  models.resolveForRequest = async (request) => {
-    if (!entered) {
-      entered = true;
-      await hold;
-    }
-    return resolve(request);
-  };
-  return { release, started: () => entered };
-}
-
 test("#3034: a player invitation returns before the model, survives leaving, and becomes playable once", async () => {
   const t = await dateWorld("r-dateplan-cc0001");
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = beginPlan(t);
     await until(hold.started, "date planner");
@@ -1979,7 +2031,7 @@ test("#3034: a provider failure cannot echo the plan in Dates, and deletion forg
 test("#3034: lowering Heat while the background date plans keeps the gift and the week free", async () => {
   const t = await dateWorld("r-dateplan-cc0005", { content: { ...defaultContent(), heat: "explicit" } });
   await giveGifts(t, { aphrodisiac: 1 });
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = await beginPlan(t, { gift: "aphrodisiac" });
     assert.equal(accepted.status, 200);
@@ -2066,7 +2118,7 @@ test("#3034: cancelling a date waiting behind a phone reply frees the invitation
 
 test("#3034: only an explicit cancel of this invitation stops the plan before saving", async () => {
   const t = await dateWorld("r-dateplan-cc0003");
-  const hold = holdPlanner(t);
+  const hold = holdModel(t);
   try {
     const accepted = beginPlan(t);
     await until(hold.started, "date planner");
@@ -2543,4 +2595,298 @@ test("#2939: his invitation cancelled before its date is saved still waits and s
   state = await t.state();
   assert.deepEqual([state.owned.gifts, !!state.chapters["date-1"]], [{}, true]);
   assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
+});
+
+// ── #3107: a won date, or one a love interest invites her on, is planned while the player goes on ──
+
+/** A won date and Kai's invitation, as the date screen asks for each in the background. */
+const WAITING_DATES = [
+  { name: "a won date", path: "/runs/:run/dates/pulled", body: START, open: { item: START.item } },
+  {
+    name: "his invitation",
+    path: "/runs/:run/dates/invited",
+    body: { li: KAI, message: INVITED, herLook: "base" },
+    open: { invite: { li: KAI, message: INVITED } },
+  },
+];
+
+for (const [index, { name, path, body, open }] of WAITING_DATES.entries()) {
+  test(`#3107: ${name} is planned while she writes messages, and Dates says which one, then its chapter`, async () => {
+    const t = await dateWorld(`r-datewait-aa000${index}`);
+    await inviteFromKai(t);
+    await giveGifts(t, { flowers: 1 });
+    const send = () => t.call("POST", path, { ...body, gift: "flowers", background: true, ask: `planned-${index}` });
+    const hold = holdModel(t);
+    try {
+      const accepted = send();
+      await until(hold.started, "date planner");
+      const first = await Promise.race([accepted, new Promise<null>((done) => setTimeout(() => done(null), 500))]);
+      assert.ok(first, "planning must not keep the date screen waiting");
+      assert.deepEqual([first.status, first.body.plan.state, first.body.plan.cast], [200, "planning", [KAI]]);
+      assert.deepEqual(first.body.plan.open, open);
+      assert.deepEqual((await readDates(t)).plan, first.body.plan);
+      const replied = await Promise.race([
+        runForeground(t.runId, async () => "replied"),
+        new Promise((done) => setTimeout(() => done("still waiting"), 500)),
+      ]);
+      assert.equal(replied, "replied");
+      assert.equal((await t.call("POST", path, { ...body, background: true })).status, 409, "one plan at a time");
+    } finally {
+      hold.release();
+    }
+    await until(async () => (await readDates(t)).plan?.state === "ready", "the planned date");
+    const { plan } = await readDates(t);
+    assert.equal(plan.key, "date-1");
+    assert.ok(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter));
+    // Sent again after its answer was lost: the same date, though its gift is given now.
+    assert.deepEqual((await send()).body, { plan });
+    assert.equal(t.calls.length, 1);
+    assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "item" in open ? "pending" : "accepted");
+  });
+
+  test(`#3107: ${name} is not kept once he holds a grievance, or once it is cancelled, and spends no gift`, async () => {
+    const t = await dateWorld(`r-datewait-bb000${index}`);
+    await inviteFromKai(t);
+    await giveGifts(t, { flowers: 1 });
+    const before = (await t.state()).lis[KAI]!;
+    const planDuring = async (meanwhile: (id: string) => Promise<unknown>) => {
+      const hold = holdModel(t);
+      try {
+        const { plan } = (
+          await t.call("POST", path, { ...body, gift: "flowers", background: true, ask: `mine-${index}` })
+        ).body;
+        await until(hold.started, "date planner");
+        await meanwhile(plan.id);
+      } finally {
+        hold.release();
+      }
+      await until(async () => (await readDates(t)).plan?.state !== "planning", "the plan's end");
+      return (await readDates(t)).plan;
+    };
+    const setKai = (changes: Partial<LiState>) =>
+      t.store.mutateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+        ...state,
+        lis: { ...state.lis, [KAI]: { ...state.lis[KAI]!, ...changes } },
+      }));
+    const refused = await planDuring(() =>
+      setKai({
+        grievances: [
+          { id: "g-y", li: KAI, by: "li", text: "She lied.", severity: "rupture", opened: "main-1/1", status: "open" },
+        ],
+        rupture: { grievanceId: "g-y", since: "2026-11-20T08:00:00.000Z", space: 0 },
+      }),
+    );
+    assert.deepEqual([refused.state, refused.status, refused.body.code], ["failed", 409, "locked"]);
+    await setKai({ grievances: before.grievances, rupture: before.rupture });
+    const cancel = (ask: string) => t.call("POST", "/runs/:run/dates/planned/cancel", { ask });
+    // Its Cancel names the request, as the date screen knows no plan before the answer.
+    const cancelled = await planDuring(async () => {
+      await cancel("another");
+      assert.equal((await readDates(t)).plan.ask, `mine-${index}`);
+      await cancel(`mine-${index}`);
+    });
+    assert.equal(cancelled, null);
+    // One that overtakes its request: no date is planned.
+    await cancel("late");
+    assert.equal((await t.call("POST", path, { ...body, background: true, ask: "late" })).status, 409);
+    assert.equal((await readDates(t)).plan, null);
+    assert.equal(await t.store.readDoc(chapterId(t.runId, "date-1"), normalizeChapter), null);
+    assert.deepEqual((await t.state()).owned.gifts, { flowers: 1 });
+    assert.equal((await thread(t))!.messages.at(-1)!.invite!.status, "pending");
+  });
+}
+
+test("#3107: a won date planned while someone on it went on it with another counts only who is still new to it", async () => {
+  const t = await dateWorld("r-datewait-cc0001");
+  const hold = holdModel(t);
+  try {
+    await t.call("POST", "/runs/:run/dates/pulled", { ...START, cast: [KAI, MIR], background: true });
+    await until(hold.started, "date planner");
+    // A tab from before the update asks without `background`, in the run's own queue.
+    assert.equal((await startDate(t, { ...START, cast: [KAI, SOL] })).date.key, "date-1");
+  } finally {
+    hold.release();
+  }
+  await until(async () => (await readDates(t)).plan?.state !== "planning", "the plan's end");
+  assert.equal((await readDates(t)).plan.key, "date-2");
+  const saved = (await t.store.readDoc(chapterId(t.runId, "date-2"), normalizeChapter))!;
+  assert.deepEqual([saved.date!.cast, saved.date!.newcomers], [[KAI, MIR], [MIR]]);
+});
+
+test("#3107: an invitation whose date was saved, but which was not accepted yet, goes on with that date", async () => {
+  const t = await dateWorld("r-datewait-cc0002");
+  await inviteFromKai(t);
+  const body = { li: KAI, message: INVITED, herLook: "base" };
+  assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).body.date.key, "date-1");
+  const setInvite = (invite: { status: "pending" | "declined"; kind: "date" }) =>
+    t.store.updateDoc(runDocTarget("chat", chatId(t.runId, KAI)), normalizeThread, (current) => ({
+      ...current,
+      messages: current.messages.map((message) => (message.id === INVITED ? { ...message, invite } : message)),
+    }));
+  // The server stopped between the two writes.
+  await setInvite({ status: "pending", kind: "date" });
+  const again = await t.call("POST", "/runs/:run/dates/invited", body);
+  assert.deepEqual([again.status, again.body.resumed, again.body.date.key], [200, true, "date-1"]);
+  assert.equal(t.calls.length, 1, "no second date is planned");
+  assert.deepEqual((await thread(t))!.messages.at(-1)!.invite, { status: "accepted", kind: "date", scene: "date-1" });
+  // One still being saved is not registered yet, and its save can fail: it is not gone on with.
+  await setInvite({ status: "pending", kind: "date" });
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {},
+  }));
+  assert.deepEqual((await readDates(t)).open, [], "nor offered in the Album");
+  const fresh = await t.call("POST", "/runs/:run/dates/invited", body);
+  assert.deepEqual([fresh.status, fresh.body.resumed, fresh.body.date.key], [200, false, "date-2"]);
+  // Her Decline stands, whatever was saved.
+  await setInvite({ status: "declined", kind: "date" });
+  assert.equal((await t.call("POST", "/runs/:run/dates/invited", body)).status, 409);
+});
+
+test("#3107: a won date whose save was cut short before it was registered is neither offered nor gone on with", async () => {
+  const t = await dateWorld("r-datewait-cc0004");
+  assert.equal((await startDate(t, START)).date.key, "date-1");
+  assert.equal((await readDates(t)).open.length, 1);
+  await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
+    ...state,
+    chapters: {},
+  }));
+  const { open, pulled } = await readDates(t);
+  assert.deepEqual([open, pulled[0].plays, pulled[0].playedBy], [[], [], []]);
+  const fresh = await startDate(t, START);
+  assert.deepEqual([fresh.resumed, fresh.date.key], [false, "date-2"]);
+});
+
+test("#3107: a date saved while Dates is read is still named as planned, so Dates is read once more", async () => {
+  const t = await dateWorld("r-datewait-cc0003");
+  const plan = { id: "p-1", cast: [KAI], state: "planning" as const };
+  t.deps.datePlans!.set(t.runId, plan);
+  const list = t.store.listRun.bind(t.store);
+  t.store.listRun = async (...args: Parameters<typeof list>) => {
+    t.deps.datePlans!.delete(t.runId);
+    return list(...args);
+  };
+  assert.deepEqual((await readDates(t)).plan, plan);
+});
+
+// #3117: the picker groups a story's places by the names the writer gave them, whatever order or signs it keeps to.
+test("#3123: 'the' and a missing comma make no other room, and a scene hears of the rooms where it opens", () => {
+  const same = [
+    "Opera House, Balcony",
+    "The Opera House, the Balcony",
+    "the balcony, Opera House",
+    "Opera House Balcony",
+  ];
+  for (const a of same) for (const b of same) assert.ok(samePlace(a, b), `${a} = ${b}`);
+  assert.ok(samePlace("Museum, East Wing, Atrium", "The Atrium, East Wing Museum"));
+  assert.ok(samePlace("Museum, East Wing, Atrium", "Atrium Museum East Wing"));
+  assert.ok(samePlace("Pier, Bay, Town, Coast", "The Coast, Town, the Bay, Pier"));
+  for (const [a, b] of [
+    ["Opera House, Balcony", "Opera House"],
+    ["Opera House, Balcony", "Opera House, Balcony Bar"],
+    ["Gallery, South Manor", "Gallery, North Manor"],
+    ["Manor North, Gallery", "North Manor, Gallery"],
+    ["Room A", "Room"],
+    ["Theatre Bar", "Bar"],
+    ["The", "—"],
+  ] as const)
+    assert.ok(!samePlace(a, b), `${a} is not ${b}`);
+
+  const art = { state: "ready" as const, at: "2026-12-29T10:00:00.000Z", url: "/a.png" };
+  const list = [...same, "Harbour", "Opera House, Stage"].map((name) => ({ name }));
+  assert.deepEqual(
+    onePerRoom(list).map(({ name }) => name),
+    [same[0], "Harbour", "Opera House, Stage"],
+  );
+  assert.deepEqual(
+    onePerRoom(list, ({ name }) => name === same[2]).map(({ name }) => name),
+    [same[2], "Harbour", "Opera House, Stage"],
+    "the spelling asked for stands in its room's place",
+  );
+  const joined = ["Opera House Balcony", "Harbour", "Balcony Opera House", "The Opera House, Balcony"];
+  assert.deepEqual(
+    onePerRoom(joined.map((name) => ({ name }))).map(({ name }) => name),
+    [joined[0], "Harbour"],
+    "a later name can show that two earlier ones are the same room",
+  );
+  const places = Object.fromEntries(
+    [
+      { name: "The Opera House, Balcony", tags: "", art },
+      { name: "Opera House, Balcony", tags: "", art },
+      { name: "Opera House, Stage", tags: "" },
+      { name: "Harbour", tags: "" },
+      { name: "The Balcony, Opera House", tags: "" },
+      { name: "Opera House Foyer", tags: "" },
+    ].map((place) => [place.name, place]),
+  );
+  assert.deepEqual(
+    roomsNear(places, "The Opera House, the stage"),
+    ["Opera House Foyer", "Opera House, Balcony"],
+    "the newest first, a repeated room once under its newest name with a picture, and not the one it opens in",
+  );
+  assert.deepEqual(roomsNear(places, "Balcony Opera House"), ["Opera House Foyer", "Opera House, Stage"]);
+  assert.deepEqual(roomsNear(places, "Glass Bridge"), []);
+  const many = Object.fromEntries(
+    Array.from({ length: 90 }, (_, i) => [`${i}`, { name: `Opera House, Box ${i}`, tags: "" }]),
+  );
+  const near = roomsNear(many, "Opera House");
+  assert.equal(near.length, 60, "a story in one building never fills the prompt");
+  assert.equal(near[0], "Opera House, Box 89");
+});
+
+test("#3117: places of one location share a card, and a name that shares nothing keeps its own", () => {
+  const cards = (names: string[]) =>
+    placeLocations(names.map((name, i) => ({ key: `place-${i}`, name }))).map(({ name, places }) =>
+      places.length > 1 ? { [name]: places.map((place) => place.name) } : name,
+    );
+  assert.deepEqual(
+    cards([
+      "The Opera House, Stage",
+      "Harbour",
+      "Balcony, Opera House",
+      "Opera House Foyer",
+      "Old Mill, Kitchen",
+      "The Harbour's Fish Stall",
+      "Café Lune",
+      "Old Mill, the Loft",
+      "Cafe Lune, Terrace",
+      "Glass Bridge",
+      "Opera House, Kitchen",
+    ]),
+    [
+      {
+        "Opera House": ["The Opera House, Stage", "Balcony, Opera House", "Opera House Foyer", "Opera House, Kitchen"],
+      },
+      { Harbour: ["Harbour", "The Harbour's Fish Stall"] },
+      { "Old Mill": ["Old Mill, Kitchen", "Old Mill, the Loft"] },
+      { "Café Lune": ["Café Lune", "Cafe Lune, Terrace"] },
+      "Glass Bridge",
+    ],
+  );
+  // A writer that names the room first: the houses are still the locations, not the kitchens.
+  assert.deepEqual(
+    cards(["Kitchen, Hotel Lys", "Kitchen, Old Mill", "Hall, Hotel Lys", "Hall, Old Mill", "Attic, Old Mill"]),
+    [
+      { "Hotel Lys": ["Kitchen, Hotel Lys", "Hall, Hotel Lys"] },
+      { "Old Mill": ["Kitchen, Old Mill", "Hall, Old Mill", "Attic, Old Mill"] },
+    ],
+  );
+  // Other signs between the parts, and a hyphen that belongs to a word.
+  assert.deepEqual(
+    cards(["Mill (Loft)", "Mill: Yard", "Inn - Cellar", "Inn – Attic", "Night-Market", "Night Garden"]),
+    [{ Mill: ["Mill (Loft)", "Mill: Yard"] }, { Inn: ["Inn - Cellar", "Inn – Attic"] }, "Night-Market", "Night Garden"],
+  );
+  assert.deepEqual(
+    cards(["王立劇場、舞台", "屋上庭園", "王立劇場、楽屋", "Старый театр, сцена", "Гримёрка, Старый театр"]),
+    [
+      { 王立劇場: ["王立劇場、舞台", "王立劇場、楽屋"] },
+      "屋上庭園",
+      { "Старый театр": ["Старый театр, сцена", "Гримёрка, Старый театр"] },
+    ],
+  );
+  assert.deepEqual(cards(["The Glass Conservatory", "The Frozen Canal", "—"]), [
+    "The Glass Conservatory",
+    "The Frozen Canal",
+    "—",
+  ]);
 });

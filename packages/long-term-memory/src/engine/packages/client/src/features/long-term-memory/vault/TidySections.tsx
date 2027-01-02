@@ -30,7 +30,6 @@ export function TidySectionsDialog({
   onApplied: (response: LtmSectionTidyApplyResponse) => Promise<void> | void;
 }) {
   const { t: localizeUi } = useLtmTranslation();
-  const titleId = useId();
   const descriptionId = useId();
   const [phase, setPhase] = useState<Phase>("confirm");
   const [preview, setPreview] = useState<LtmSectionTidyPreviewResponse | null>(null);
@@ -110,16 +109,14 @@ export function TidySectionsDialog({
 
   return (
     <ModalDialog
-      titleId={titleId}
+      title={localizeUi("ui.longTermMemory.tidySections.title")}
       descriptionId={descriptionId}
       initialFocus="[data-ltm-tidy-focus]"
       onCancel={close}
-      panelClassName="max-w-lg max-h-full overflow-y-auto"
+      closeLocked={saving}
+      panelClassName="max-w-lg"
       data-ltm-tidy-sections-dialog
     >
-      <h2 id={titleId} className="text-base font-semibold text-[var(--foreground)]">
-        {localizeUi("ui.longTermMemory.tidySections.title")}
-      </h2>
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.tidySections.text")}
       </p>

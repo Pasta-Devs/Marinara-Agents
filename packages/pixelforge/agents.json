@@ -2,7 +2,7 @@
   {
     "id": "pixelforge",
     "name": "Pixelforge",
-    "description": "A pixel-art RPG world for Game Mode that you walk around in. Pick a setting, like a cozy village or a sci-fi colony, then explore, talk to NPCs, and let the Game Master narrate. Install it, then choose Pixelforge as the Experience when creating a Game Mode chat.",
+    "description": "A pixel-art RPG world for Game mode that you walk around in. Pick a setting, like a cozy village or a sci-fi colony, then explore, talk to NPCs, and let the Game Master narrate. Install it, then choose Pixelforge as the Experience when creating a Game mode chat.",
     "author": "Pasta Devs",
     "phase": "pre_generation",
     "enabledByDefault": false,

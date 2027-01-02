@@ -199,6 +199,13 @@
       "bannerPath": "../../store/banners/memory-nag.webp",
       "bannerSmallPath": "../../store/banners/memory-nag-1200.webp"
     },
+    "modern-life-sim": {
+      "section": "apps",
+      "tagline": "Abandonware: a town, a job and rent with your cast.",
+      "iconPath": "../../store/icons/modern-life-sim.webp",
+      "bannerPath": "../../store/banners/modern-life-sim.webp",
+      "bannerSmallPath": "../../store/banners/modern-life-sim-1200.webp"
+    },
     "noodle": {
       "section": "apps",
       "tagline": "A pretend social network for your characters.",
@@ -329,7 +336,7 @@
     },
     "uno": {
       "section": "games",
-      "tagline": "Play UNO with your characters.",
+      "tagline": "Match colors and numbers, and empty your hand first.",
       "iconPath": "../../store/icons/uno.webp",
       "bannerPath": "../../store/banners/uno.webp",
       "bannerSmallPath": "../../store/banners/uno-1200.webp"

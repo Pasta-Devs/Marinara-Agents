@@ -262,6 +262,11 @@ export default tseslint.config(
         qmBuildPendingEntry: "readonly",
         // 05-state.js, also used by 10-dock.js's closers.
         qmInEngineLayer: "readonly",
+        // 05-state.js and 12-image-gen.js, also used by 14-missing-images.js.
+        qmShowToast: "readonly",
+        QM_IMAGE_GEN_ERROR_MESSAGES: "readonly",
+        // 00-api.js, also used by 17-kits.js.
+        qmRequest: "readonly",
         // sources/helper-kit/host-controls.js, which the builder puts first.
         mountHostControl: "readonly",
         openHostModal: "readonly",

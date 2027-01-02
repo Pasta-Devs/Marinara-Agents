@@ -222,6 +222,8 @@ async function main() {
       updatedAt: "2026-07-17T00:00:00.000Z",
     },
   ];
+  // The Engine hands packages a chat's metadata as the text it stores.
+  const asEngineChat = (chat: (typeof chats)[number]) => ({ ...chat, metadata: JSON.stringify(chat.metadata) });
   let metadataUpdates = 0;
   let agentConfigReads = 0;
   let legacyAgentConfig: { connectionId: string | null; settings: Record<string, unknown> } | null = {
@@ -246,10 +248,11 @@ async function main() {
       },
       persistence: {
         async getChat(chatId: string) {
-          return chats.find((chat) => chat.id === chatId) ?? null;
+          const chat = chats.find(({ id }) => id === chatId);
+          return chat ? asEngineChat(chat) : null;
         },
         async listChats() {
-          return chats;
+          return chats.map(asEngineChat);
         },
         async updateChatMetadata(input: { chatId: string; metadata: Record<string, unknown> }) {
           metadataUpdates += 1;
@@ -2424,7 +2427,46 @@ async function main() {
       );
       assert.equal(recallExplanation?.details?.selected?.[0]?.noteId, "world_visible");
       assert.equal(JSON.stringify(recallExplanation).includes(input.messages[0].content), false);
-      assert.equal(JSON.stringify(recallExplanation).includes("beneath the observatory"), false);
+      // Memory text and the message a reply answered are kept only by the user's own switch. A request in Engine's
+      // debug mode still records the rest. A lookup that fails or hangs never costs the reply.
+      {
+        const persistence = api.runtime.persistence as { listMessages?: (chatId: string) => Promise<unknown[]> };
+        const { metadata } = chats[0];
+        const explained = async (listMessages: typeof persistence.listMessages, recording = true) => {
+          persistence.listMessages = listMessages;
+          chats[0].metadata = { ...metadata, longTermMemoryDebug: recording };
+          const reply = await runtime.recall({ ...input, debugMode: !recording });
+          assert.match(reply.text, /beneath the observatory/);
+          const event = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
+          assert.equal(event.operationId, (await readLongTermMemoryAttempt("chat-a", storage.root))?.attemptId);
+          return event.details as Record<string, unknown>;
+        };
+        try {
+          const stored = [{ id: "message-7", role: "user", content: input.messages[0].content, extra: {} }];
+          const { sentText, ...named } = await explained(async () => stored);
+          assert.equal((sentText as string[]).join(""), first.text);
+          assert.equal(JSON.stringify(named).includes("beneath the observatory"), false, "and nowhere else");
+          assert.equal(named.queryMessageId, "message-7");
+          for (const listMessages of [
+            undefined,
+            async () => Promise.reject(new Error("messages unavailable")),
+            () => new Promise<unknown[]>(() => {}),
+          ])
+            assert.equal("queryMessageId" in (await explained(listMessages)), false);
+          let reads = 0;
+          const debugOnly = await explained(async () => {
+            reads += 1;
+            return stored;
+          }, false);
+          assert.equal(debugOnly.selected?.[0]?.noteId, "world_visible", "debug mode records the explanation");
+          assert.equal("sentText" in debugOnly, false);
+          assert.equal("queryMessageId" in debugOnly, false);
+          assert.equal(reads, 0, "messages are only looked up while the switch is on");
+        } finally {
+          chats[0].metadata = metadata;
+          delete persistence.listMessages;
+        }
+      }
 
       // #1211: the explanation must record effective parameters, the recall-time
       // index snapshot, and a semantic outcome that distinguishes disabled,
@@ -2525,6 +2567,7 @@ async function main() {
       try {
         chats[0].metadata = {
           ...originalRecallMetadata,
+          longTermMemoryDebug: true,
           longTermMemoryBudgetTokens: 128,
           longTermMemoryRecallPreamble: "p".repeat(300),
           longTermMemorySemanticWeight: 0,
@@ -2565,7 +2608,10 @@ async function main() {
         assert.equal(tightExplanation.details.rejected[0].rejectionReason, "budget");
         assert.equal(tightExplanation.details.rejected[0].thresholdPassed, true);
         assert.match(tightExplanation.uiSummary, /^1 memories selected; 1 candidates rejected\.$/);
-        assert.equal(JSON.stringify(tightExplanation).includes("p".repeat(300)), false);
+        // The preamble is part of the text that was sent, and is recorded nowhere else.
+        const { sentText: tightText, ...tightRest } = tightExplanation.details;
+        assert.equal(tightText.join(""), tightRecall.text);
+        assert.equal(JSON.stringify(tightRest).includes("p".repeat(300)), false);
 
         chats[0].metadata.longTermMemoryRecallPreamble = "p".repeat(500);
         assert.equal(await runtime.recall(tightInput), null, "a preamble can leave no room for any chunk");
@@ -2573,7 +2619,13 @@ async function main() {
         assert.equal(budgetAttempt?.outcome, "skipped");
         assert.equal(budgetAttempt?.reason, "prompt_budget");
         const emptyExplanation = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
-        assert.deepEqual(emptyExplanation.counts, { selected: 0, rejected: 2, usedTokens: 0 });
+        assert.deepEqual(emptyExplanation.counts, {
+          selected: 0,
+          rejected: 2,
+          selectedMemories: 0,
+          rejectedMemories: 2,
+          usedTokens: 0,
+        });
         assert.deepEqual(emptyExplanation.details.selected, []);
 
         // Issue #1265: title framing can exceed the retrieval estimate even when
@@ -2607,6 +2659,26 @@ async function main() {
           "the serializer drop must be reported as a prompt-budget rejection",
         );
         await storage.deleteNotesPermanently(serializerDropIds);
+        const twoPartId = "char_two_parts";
+        const part = { text: "A short two part budget fixture.", updatedAt: timestamp };
+        await storage.createNote(
+          note(twoPartId, "chat-a", "", {
+            type: "character",
+            title: "T".repeat(240),
+            keywords: [],
+            sections: { facts: part, history: part },
+          }),
+        );
+        await rebuildLongTermMemoryIndexes({ root: storage.root });
+        await runtime.recall({ ...tightInput, messages: [{ role: "user", content: twoPartId }] });
+        const twoPartExplanation = (await readLtmDebugLog({ phase: "retrieval" }, storage.root)).at(-1)!;
+        assert.equal(twoPartExplanation.counts.selected, 1);
+        assert.deepEqual(
+          twoPartExplanation.details.rejected.map((candidate: any) => [candidate.noteId, candidate.memoryUsed]),
+          [[twoPartId, true]],
+          "a left-out part of a used memory says the memory was used",
+        );
+        await storage.deleteNotesPermanently([twoPartId]);
         await rebuildLongTermMemoryIndexes({ root: storage.root });
 
         // #1252 review repair: when the reserved overhead leaves less room than any candidate
@@ -3944,6 +4016,24 @@ async function main() {
         await legacyStorage.createNote(note("world_kept", "chat-a", "The old folder's lantern burns green."));
         await legacyStorage.cleanup();
         releaseSeedHost();
+        // A keyword extraction stored as typed, in an event older than the history is kept for.
+        const extractedPath = join("vault", "world", "world_extracted.json");
+        const extracted = note("world_extracted", "chat-a", "The ledger names a tide.", {
+          keywords: [],
+          manualKeywords: ["tide"],
+          links: [{ target: "source_tide", relation: "extracted_from" }],
+        });
+        await writeFile(join(legacyRoot, extractedPath), JSON.stringify(extracted));
+        await appendFile(
+          join(legacyRoot, "events", "log.jsonl"),
+          `${JSON.stringify({
+            id: "2f1b7a52-4c57-4a1e-9d2e-0c9a5f6b7c11",
+            ts: "2020-01-01T00:00:00.000Z",
+            type: "world.created",
+            target: extracted.id,
+            payload: { note: extracted },
+          })}\n`,
+        );
         await writeFile(join(legacyRoot, "config", "agent-settings.json"), JSON.stringify({ model: "kept-model" }));
         const legacyFiles = await filesIn(legacyRoot);
         assert.ok(legacyFiles.has(join("vault", "world", "world_kept.json")), "the old folder must hold the memory");
@@ -3967,9 +4057,16 @@ async function main() {
         const adoptedFiles = await filesIn(adoptedRoot);
         // Activation then moves sharing into config/settings.json, as it did in the old folder.
         for (const [path, bytes] of legacyFiles)
-          if (path !== join("config", "settings.json"))
+          // The corrected memory is written again, and the indexes with it.
+          if (path !== join("config", "settings.json") && path !== extractedPath && !path.startsWith("indexes"))
             assert.equal(adoptedFiles.get(path), bytes, `the package's folder must hold the old folder's ${path}`);
         assert.ok(adoptedFiles.has(join("config", "settings.json")));
+        const corrected = JSON.parse(await readFile(join(adoptedRoot, extractedPath), "utf8"));
+        assert.deepEqual(
+          [corrected.keywords, corrected.manualKeywords],
+          [["tide"], []],
+          "the first start must read an expired event before cleanup drops it",
+        );
         assert.deepEqual(await filesIn(legacyRoot), legacyFiles, "the copy must leave the old folder as it was");
         assert.equal(
           (await new LongTermMemoryStorage("long-term-memory").getNote("world_kept"))?.title,

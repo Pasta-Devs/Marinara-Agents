@@ -189,7 +189,7 @@ assert.equal(JSON.stringify(exported).includes('"creatorIds"'), false);
 assert.deepEqual(parseSlpStoryPack(exported).errors, [], "an export is valid import input");
 const localPreview = previewSlpStoryPack({ ...exported, events: [localEvent] }, { arcs: [], events: [] });
 assert.ok(
-  localPreview.entries[0]!.warnings.some((warning) => warning.includes("Creator")),
+  localPreview.entries[0]!.warnings.some((warning) => warning.includes("creator")),
   "a pack that still names local Creators warns before it is applied",
 );
 assert.deepEqual(

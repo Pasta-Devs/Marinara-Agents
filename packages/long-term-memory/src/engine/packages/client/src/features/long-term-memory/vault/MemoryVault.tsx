@@ -1,20 +1,20 @@
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { createPortal, flushSync } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Archive,
+  ArchiveRestore,
   CalendarClock,
   ChevronRight,
-  Ellipsis,
   FileText,
+  History,
   GitCommitHorizontal,
   Link2,
   List,
-  ListFilter,
   Network,
+  PanelRight,
+  Pencil,
   Plus,
-  Search,
   Trash2,
   X,
   Sparkles,
@@ -32,17 +32,12 @@ import type {
   LtmRenameNoteSectionPreviewResponse,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import {
-  getLtmKeywordIntent,
-  ltmKeywordKey,
-  removeLtmKeyword,
-  setLtmManualKeywords,
-} from "../../../../../shared/src/features/agents/long-term-memory/keywords.js";
-import {
   chatOnlyLtmScope,
   getLtmScopeChatIds,
   getLtmScopeGroupIds,
   getLtmScopePersonaIds,
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
+import { sortSubjects } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 import {
   branchMemoriesPath,
   type LtmBranchMemories,
@@ -61,13 +56,19 @@ import {
   Button,
   Chip,
   EmptyState,
+  FiltersButton,
   IconButton,
   InfoPopover,
+  JoinedSwitch,
+  ModalDialog,
   ModeCheckboxes,
+  RetryButton,
   UnsavedChangesDialog,
   confirm,
   inputClass,
   lockedActionProps,
+  pressedButtonStyle,
+  revealFocusUnderStickyBar,
   RemovableChip,
   ShowMore,
   StatusSurface,
@@ -85,8 +86,21 @@ import {
   scopeTargetLabel as formatScopeTargetLabel,
 } from "../display-labels";
 import { selectLtmPluralForm, useLtmTranslation, type LtmTranslationFunction } from "../localization";
-import { LtmWorkspace, ltmBoundedListCss, ltmRowRevealCss, type LtmWorkspacePane } from "../LtmWorkspace";
-import { LinkedMemories } from "./LinkedMemories";
+import { ActionMenu, ActionMenuGroup, ActionMenuItem } from "../ActionMenu";
+import {
+  LtmWorkspace,
+  ltmBoundedListCss,
+  ltmBoxCss,
+  ltmRowRevealCss,
+  ltmWideBreakpointRem,
+  useWidthRem,
+  type LtmWorkspacePane,
+} from "../LtmWorkspace";
+import { activeKeywordValues } from "./active-keywords";
+import { KeywordBox, keywordBoxCss } from "./KeywordBox";
+import { LinkedMemoryList, linkedListCss } from "./LinkedMemories";
+import { LinkMemoryDialog } from "./LinkMemoryDialog";
+import { linkedMemoryEntries } from "./memory-links";
 import { MemoryGraph } from "./MemoryGraph";
 import { MemoryTimeline } from "./MemoryTimeline";
 import {
@@ -103,15 +117,19 @@ import {
 } from "../scope-targets";
 import type { AvailabilityChatTarget } from "../AvailabilityTabRail";
 import { SearchPicker, type PickerItem } from "../picker";
+import { Checkbox } from "../../../components/ui/Checkbox";
+import { SearchInput } from "../../../components/ui/SearchInput";
 import { Select } from "../../../components/ui/Select";
 import { SourceScopeCombobox } from "../SourceScopeCombobox";
 import type { ScopeTarget } from "../sources/source-shared";
 import type { ScopeTargetLocalCharacter } from "../scope-targets";
 import { normalizeDetailName } from "./detail-name";
+import { rebaseEdits } from "./rebase-edits";
 import {
   availabilityEntries,
   hasExplicitScope,
   modes,
+  sameModes,
   sameScope,
   sessionSecondaryTargets,
   sessionTargets,
@@ -124,9 +142,10 @@ import { BulkAvailabilityWorkbench } from "./BulkAvailabilityWorkbench";
 import { useVaultBackup } from "./useVaultBackup";
 import { useVaultFix } from "./useVaultFix";
 import { TidyDialog, type LtmAiCheckFilter, type LtmAiCheckKind } from "../onboarding/TidyWithAi";
+import { InfoBox } from "./InfoBox";
 import { TidySectionsDialog } from "./TidySections";
 import { FindStoryDatesDialog } from "../onboarding/FindStoryDates";
-import { StoryDateLine } from "./StoryDateLine";
+import { StoryDateLine, StoryDateSummary } from "./StoryDateLine";
 import { formatAge } from "../settings/debug-activity";
 import { VaultRow, type VaultRowActions } from "./VaultRow";
 
@@ -182,30 +201,6 @@ function detailScrollBehavior(): ScrollBehavior {
 }
 const statuses: readonly LtmStatus[] = ["active", "resolved", "archived"];
 
-const relations: LtmLink["relation"][] = [
-  "occurred_in",
-  "triggered_by",
-  "resolved_in",
-  "evidenced_by",
-  "affects_relationship",
-  "affects_character",
-  "caused_by",
-  "involves",
-  "blocks",
-  "planted_in",
-  "paid_off_in",
-  "extracted_from",
-];
-const recommendedRelations: Record<LtmNoteType, LtmLink["relation"][]> = {
-  source: [],
-  timeline_event: ["involves", "occurred_in", "triggered_by", "caused_by", "evidenced_by"],
-  character: ["involves", "affects_character", "affects_relationship"],
-  relationship: ["involves", "affects_character", "affects_relationship", "caused_by"],
-  scene: ["involves", "occurred_in", "triggered_by"],
-  thread: ["involves", "blocks", "resolved_in", "planted_in", "paid_off_in"],
-  world: ["involves", "caused_by", "evidenced_by"],
-  tone: ["involves", "evidenced_by"],
-};
 const prefixes: Record<LtmNoteType, string> = {
   source: "source",
   timeline_event: "timeline",
@@ -283,11 +278,30 @@ type NavigatorState = {
 };
 const navigatorStates = new Map<string, NavigatorState>();
 // Each type group in the navigator renders at most this many rows until "Show more". Search,
-// the filters, the group counts and "Select visible" still cover every memory in the place.
+// the filters and the group counts still cover every memory in the place, and "Select visible" every one not archived.
 const vaultGroupRowLimit = 100;
-// List, Graph and Timeline share a row with New memory and the search field, so they match their 44px height.
-const viewSwitchStyle = { minHeight: "2.75rem" } as const;
-const noShownRowCounts: Partial<Record<LtmNoteType, number>> = {};
+/** The list's headings: the memory types, then the archived memories of every type in one closed group at the end. */
+type NavigatorGroupKey = LtmNoteType | "archived";
+const noShownRowCounts: Partial<Record<NavigatorGroupKey, number>> = {};
+/** The copy a change was made from. The time is there because two copies can share a version after a restore. */
+type ExpectedCopy = { expectedVersion: number; expectedUpdatedAt: string };
+const expectedCopy = ({ version, updatedAt }: LtmNote): ExpectedCopy => ({
+  expectedVersion: version,
+  expectedUpdatedAt: updatedAt,
+});
+/** Memory info's boxes. History is the one that is rarely needed, so it starts closed beside the text too. */
+type InfoBoxKey = "importance" | "keywords" | "origin" | "history";
+const importanceOrder = ["critical", "major", "moderate", "minor"] as const;
+const sectionEditedManually = (section: LtmNote["sections"][string]) =>
+  Boolean(section.contributions?.some((contribution) => contribution.owner === "manual"));
+
+/** The batch route takes a limited number of memories at a time, so a bigger change goes out in groups. */
+function inRequestGroups(ids: string[]) {
+  const groups: string[][] = [];
+  for (let offset = 0; offset < ids.length; offset += MAX_NOTE_IDS_PER_REQUEST)
+    groups.push(ids.slice(offset, offset + MAX_NOTE_IDS_PER_REQUEST));
+  return groups;
+}
 
 function fingerprint(note: LtmNote | null) {
   return note ? JSON.stringify(note) : "";
@@ -302,6 +316,8 @@ function notesRequestPath(scope: LtmScope | null | undefined) {
     ...(scope ? { includeGlobal: "false" } : {}),
   })}`;
 }
+
+const loadEveryNote = () => requestAllNotes<LtmNote>(notesRequestPath(undefined));
 
 const originLabelKeys = {
   package_record: "ui.longTermMemory.memoryvault.originSlurp",
@@ -339,15 +355,6 @@ function searchable(
     .filter(Boolean)
     .join(" ")
     .toLocaleLowerCase();
-}
-function activeKeywordValues(note: LtmNote) {
-  const intent = getLtmKeywordIntent(note);
-  const suppressed = new Set(intent.suppressed.map(ltmKeywordKey));
-  return [...intent.generated, ...intent.manual].filter(
-    (keyword, index, values) =>
-      !suppressed.has(ltmKeywordKey(keyword)) &&
-      values.findIndex((value) => ltmKeywordKey(value) === ltmKeywordKey(keyword)) === index,
-  );
 }
 /** Preview text on one line: list markers ("- ", "* ", "• ", "+ ") at the start of the text or of a line are dropped. */
 function plainPreviewText(text: string) {
@@ -606,7 +613,6 @@ export default function MemoryVault({
     });
   const client = useQueryClient();
   const statusInputId = useId();
-  const linkRelationId = useId();
   const vaultRef = useRef<HTMLElement>(null);
   const focusAfterRender = (selector: string) =>
     requestAnimationFrame(() => vaultRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }));
@@ -629,20 +635,19 @@ export default function MemoryVault({
   const [selectMode, setSelectMode] = useState(false);
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const [mobilePane, setMobilePane] = useState<LtmWorkspacePane>("navigator");
-  const [inspectorMount, setInspectorMount] = useState<HTMLDivElement | null>(null);
   const navigatorScrollRef = useRef<HTMLElement>(null);
+  const selectionBarRef = useRef<HTMLElement>(null);
+  // Memory info stays as the writer left it from one memory to the next.
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // Only the boxes the writer opened or closed; the rest follow the width (open beside the text, closed above it).
+  const [infoBoxChoice, setInfoBoxChoice] = useState<Partial<Record<InfoBoxKey, boolean>>>({});
   const [view, setView] = useState<"list" | "graph" | "timeline">("list");
   const [draft, setDraft] = useState<LtmNote | null>(null);
-  const [availabilityOpen, setAvailabilityOpen] = useState<"single" | "bulk" | null>(null);
-  // Refine holds the rarer filters. A second place or a mode filter opens it, and closing it stays the user's choice.
-  const refineActive = Boolean(secondaryTarget) || filterModes.length < modes.length;
-  const [refineOpen, setRefineOpen] = useState(refineActive);
-  // Back up and Restore sit behind the header's "⋯"; the menu stays open until the writer closes it.
-  const [vaultMoreOpen, setVaultMoreOpen] = useState(false);
-  useEffect(() => {
-    if (refineActive) setRefineOpen(true);
-  }, [refineActive]);
+  const [availabilityOpen, setAvailabilityOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  // The form changes the ticked memories, so it goes with the last tick.
+  if (bulkEditOpen && !checked.size) setBulkEditOpen(false);
+  const [refineOpen, setRefineOpen] = useState(false);
   const draftRef = useRef(draft);
   draftRef.current = draft;
   function setMobilePaneAndFocus(pane: LtmWorkspacePane) {
@@ -656,6 +661,9 @@ export default function MemoryVault({
     });
   }
   const [saved, setSaved] = useState("");
+  // The stored copy the open memory's edits started from, also for a request that ends after this render.
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
   const [isNew, setIsNew] = useState(false);
   const [busy, setBusy] = useState("");
@@ -699,15 +707,11 @@ export default function MemoryVault({
   const [bulkAvailabilityTargets, setBulkAvailabilityTargets] = useState<string[]>([]);
   const [bulkAvailabilityAction, setBulkAvailabilityAction] = useState<"add" | "remove">("add");
   const [unsavedNavigation, setUnsavedNavigation] = useState<string | null>(null);
-  const renameDialogRef = useRef<HTMLDialogElement>(null);
   const unsavedResolveRef = useRef<((decision: "save" | "discard" | "stay") => void) | null>(null);
-  const [openActionNoteId, setOpenActionNoteId] = useState<string | null>(null);
-  const [linkTarget, setLinkTarget] = useState("");
-  const [linkRelation, setLinkRelation] = useState<LtmLink["relation"]>("involves");
-  const [keywordInput, setKeywordInput] = useState("");
-  // A keyword error belongs to the text that caused it, so it hides once that text changes.
-  const [keywordError, setKeywordError] = useState<{ input: string; message: string } | null>(null);
-  const visibleKeywordError = keywordError?.input === keywordInput ? keywordError.message : "";
+  /** The memory whose link picker is open; opening another memory closes it. */
+  const [linkingId, setLinkingId] = useState<string | null>(null);
+  // The picker belongs to the memory it was opened on; opening or closing any memory ends it.
+  useEffect(() => setLinkingId(null), [draft?.id]);
   const [sectionKey, setSectionKey] = useState("");
   const [sectionError, setSectionError] = useState("");
   const sectionInputRef = useRef<HTMLInputElement>(null);
@@ -724,12 +728,6 @@ export default function MemoryVault({
   const validationRef = useRef<HTMLDivElement>(null);
   const navigatorContextRef = useRef<string | null>(null);
   const editorSession = useRef(0);
-  // The editor session whose open memory could not be reloaded after Tidy sections: its draft still holds the old sections.
-  const staleSectionsSession = useRef<number | null>(null);
-  // The block's exact text, so a later language change cannot hide it from the release; and how many Tidy sections runs
-  // succeeded, so a save that began before the latest one cannot release the block with its pre-Tidy copy.
-  const reloadFailedMessage = useRef("");
-  const tidyRuns = useRef(0);
   const noteLoadSession = useRef(0);
   // A permanent-delete confirmation must not act on targets the user has since
   // deselected or re-scoped while its target lookup was still resolving. The
@@ -786,12 +784,16 @@ export default function MemoryVault({
     if (!validation.length) return;
     requestAnimationFrame(() => validationRef.current?.focus({ preventScroll: true }));
   }, [validation.length]);
+  const openInfoBox = (key: InfoBoxKey) => {
+    setDetailsOpen(true);
+    setInfoBoxChoice((current) => ({ ...current, [key]: true }));
+  };
   const focusValidation = (focus: ValidationIssue["focus"]) => {
     if (focus === "availability") {
       openAvailability();
       return;
     }
-    if (focus === "links") setDetailsOpen(true);
+    if (focus === "links") openInfoBox("keywords");
     requestAnimationFrame(() => {
       const selector =
         focus === "title"
@@ -799,7 +801,7 @@ export default function MemoryVault({
           : focus === "subjects"
             ? "[data-ltm-field='subjects']"
             : focus === "links"
-              ? "[data-ltm-linked-memories] input"
+              ? "[data-ltm-link-add]"
               : "[data-ltm-field='section'][aria-invalid='true'], [data-ltm-details]";
       vaultRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
     });
@@ -858,7 +860,7 @@ export default function MemoryVault({
     setTarget(sessionTargets.get(contextKey) ?? null);
     setSecondaryTarget(sessionSecondaryTargets.get(contextKey) ?? null);
     setDraft(null);
-    setAvailabilityOpen(null);
+    setAvailabilityOpen(false);
     setSaved("");
     setSaveState("idle");
     setIsNew(false);
@@ -866,10 +868,7 @@ export default function MemoryVault({
     setError("");
     setNotice("");
     dismissArchiveToast();
-    setOpenActionNoteId(null);
     setDetailsOpen(false);
-    setLinkTarget("");
-    setLinkRelation("involves");
     setSectionKey("");
     setAddingSection(false);
     setChecked(new Set());
@@ -893,15 +892,6 @@ export default function MemoryVault({
   const scopeTargetResolved = Boolean(
     target && targetContextKey.current === contextKey && scopeTargets.isSuccess && targetScopeResolved,
   );
-  const localCharacters = useQuery({
-    queryKey: queryKeys.localCharacters(props.chatId),
-    staleTime: 30_000,
-    enabled: scopeTargetResolved && Boolean(draft && (draft.type === "character" || draft.type === "relationship")),
-    queryFn: () =>
-      request<ScopeTargetLocalCharacter[]>(
-        `/local-characters?includeAllChats=true${props.chatId ? `&chatId=${encodeURIComponent(props.chatId)}` : ""}`,
-      ),
-  });
   const notesScope = target?.id === `chat:${props.chatId}` ? currentScope : target?.scope;
   const secondaryNotesScope = secondaryTarget?.scope;
   const notes = useQuery({
@@ -957,6 +947,34 @@ export default function MemoryVault({
     // The events route returns at most 20 per memory, which is the History list's ceiling.
     queryFn: () => request<{ events: NoteEvent[] }>(`/events?noteId=${encodeURIComponent(draft!.id)}&limit=20`),
   });
+  // Lists, links and the Graph name the people a memory is about, so their names load with the first memory that has one.
+  const namesLocalCharacters = useMemo(
+    () =>
+      (notes.data?.linkContext ?? []).some((note) =>
+        note.subjects?.some((subject) => subject.ref?.kind === "local_character"),
+      ),
+    [notes.data],
+  );
+  const localCharactersPath = `/local-characters?includeAllChats=true${props.chatId ? `&chatId=${encodeURIComponent(props.chatId)}` : ""}`;
+  const savedLocalCharacters = useQuery({
+    queryKey: [...queryKeys.localCharacters(props.chatId), "saved"],
+    staleTime: 30_000,
+    enabled: scopeTargetResolved && namesLocalCharacters,
+    queryFn: () => request<ScopeTargetLocalCharacter[]>(`${localCharactersPath}&savedOnly=true`),
+  });
+  // Everyone the source notes name as well, which is slow to collect: only the people picker needs them.
+  const localCharacters = useQuery({
+    queryKey: queryKeys.localCharacters(props.chatId),
+    staleTime: 30_000,
+    enabled: scopeTargetResolved && (draft?.type === "character" || draft?.type === "relationship"),
+    queryFn: () => request<ScopeTargetLocalCharacter[]>(localCharactersPath),
+  });
+  // Both lists, in the full one's order. The saved one wins: the full one goes out of date once that memory is closed.
+  const localCharacterNames = useMemo(() => {
+    if (!localCharacters.data && !savedLocalCharacters.data) return undefined;
+    const known = [...(localCharacters.data ?? []), ...(savedLocalCharacters.data ?? [])];
+    return [...new Map(known.map((character) => [character.id, character])).values()];
+  }, [localCharacters.data, savedLocalCharacters.data]);
   const allNotes = notes.data?.displayed ?? [];
   const linkContextNotes = notes.data?.linkContext ?? [];
   const notesById = useMemo(
@@ -975,11 +993,22 @@ export default function MemoryVault({
     enabled: notes.isSuccess && outsideLinkIds.length > 0,
     queryFn: () => requestNotesByIds<LtmNote>(outsideLinkIds, undefined, true),
   });
+  // "Other places too" links memories across places, so a saved memory asks for the ones elsewhere that point here. Only
+  // those: a save waits for this list to reload.
+  const incomingNotes = useQuery({
+    queryKey: [...queryKeys.notes, "links-to", draft?.id],
+    enabled: Boolean(draft && !isNew && notesScope),
+    queryFn: () => requestAllNotes<LtmNote>(`/notes?linksTo=${encodeURIComponent(draft!.id)}`),
+  });
+  const outsideIncoming = useMemo(
+    () => (incomingNotes.data ?? []).filter((note) => !notesById.has(note.id)),
+    [incomingNotes.data, notesById],
+  );
   const linkTitlesById = useMemo(() => {
     const titles = new Map(notesById);
-    for (const note of outsideLinkNotes.data ?? []) titles.set(note.id, note);
+    for (const note of [...(outsideLinkNotes.data ?? []), ...outsideIncoming]) titles.set(note.id, note);
     return titles;
-  }, [notesById, outsideLinkNotes.data]);
+  }, [notesById, outsideIncoming, outsideLinkNotes.data]);
   /** Link targets the host answered without: the memory was deleted. */
   const deletedLinkIds = useMemo(
     () =>
@@ -988,30 +1017,14 @@ export default function MemoryVault({
         : undefined,
     [outsideLinkIds, outsideLinkNotes.data],
   );
-  // The link picker lists every memory the host knows except this one and the ones already linked.
-  const linkPickerItems = useMemo<PickerItem[]>(
-    () =>
-      draft
-        ? linkContextNotes
-            .filter((note) => note.id !== draft.id && !draft.links.some((link) => link.target === note.id))
-            .map((note) => ({
-              id: note.id,
-              kind: "memory" as const,
-              label: memoryLabel(note),
-              comment: noteTypeLabel(note.type),
-            }))
-        : [],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- linkContextNotes derives from notes.data
-    [draft?.id, draft?.links, notes.data?.linkContext, memoryLabel, locale],
-  );
   // Id -> label lookups, so the search index below costs one `get` per subject, not a scan of the whole library.
   const subjectLabelsByKind = useMemo(
     () => ({
       character: indexById(scopeTargets.data?.characters ?? []),
       persona: indexById(scopeTargets.data?.personas ?? []),
-      local_character: indexById(localCharacters.data ?? []),
+      local_character: indexById(localCharacterNames ?? []),
     }),
-    [localCharacters.data, scopeTargets.data?.characters, scopeTargets.data?.personas],
+    [localCharacterNames, scopeTargets.data?.characters, scopeTargets.data?.personas],
   );
   const subjectSearchLabel = useCallback(
     (subject: LtmSubject) => {
@@ -1109,10 +1122,22 @@ export default function MemoryVault({
   if (shownRows.key !== shownRowsKey && shownRows.counts !== noShownRowCounts)
     setShownRows({ key: shownRowsKey, counts: noShownRowCounts });
   const shownRowCounts = shownRows.key === shownRowsKey ? shownRows.counts : noShownRowCounts;
+  // Under one status every row has it; with all of them, archived memories leave their type for one group at the end.
+  const archivedApart = statusFilter === "all" && !sourceFilter;
   const navigatorGroups = useMemo(
     () =>
-      groupedNoteTypes.flatMap(({ type, labelKey }) => {
-        const group = visible.filter((note) => note.type === type);
+      [
+        ...groupedNoteTypes.map(({ type, labelKey }) => ({
+          type: type as NavigatorGroupKey,
+          labelKey,
+          group: visible.filter((note) => note.type === type && !(archivedApart && note.status === "archived")),
+        })),
+        {
+          type: "archived" as const,
+          labelKey: "ui.longTermMemory.memoryvault.archivedGroup",
+          group: archivedApart ? visible.filter((note) => note.status === "archived") : [],
+        },
+      ].flatMap(({ type, labelKey, group }) => {
         if (!group.length) return [];
         const shown = group.slice(0, shownRowCounts[type] ?? vaultGroupRowLimit).map((note) => ({
           note,
@@ -1121,17 +1146,18 @@ export default function MemoryVault({
         }));
         return [{ type, labelKey, count: group.length, shown, nextNoteId: group[shown.length]?.id }];
       }),
-    [deferredSearch, localizeUi, notesById, shownRowCounts, subjectSearchLabel, visible],
+    [archivedApart, deferredSearch, localizeUi, notesById, shownRowCounts, subjectSearchLabel, visible],
   );
-  // The first group opens by itself, once per place: remembering its type keeps it open if a group sorted above
-  // it appears later (a saved Character memory), and leaves the user's own toggles alone.
+  // The first type group opens by itself, once per place: remembering its type keeps it open if a group sorted above
+  // it appears later (a saved Character memory), and leaves the user's own toggles alone. Archived stays closed.
   const autoOpenGroup = useRef({ placeKey: "", type: "" });
-  if (navigatorGroups.length && autoOpenGroup.current.placeKey !== (target?.id ?? "")) {
-    autoOpenGroup.current = { placeKey: target?.id ?? "", type: navigatorGroups[0]!.type };
+  const firstTypeGroup = navigatorGroups.find(({ type }) => type !== "archived");
+  if (firstTypeGroup && autoOpenGroup.current.placeKey !== (target?.id ?? "")) {
+    autoOpenGroup.current = { placeKey: target?.id ?? "", type: firstTypeGroup.type };
   }
   // Show more moves focus to the first row it adds, so keyboard users continue where the list grew.
   const focusRowAfterShowMore = useRef<string | null>(null);
-  const showMoreRows = (type: LtmNoteType, shownCount: number, nextNoteId: string | undefined) => {
+  const showMoreRows = (type: NavigatorGroupKey, shownCount: number, nextNoteId: string | undefined) => {
     focusRowAfterShowMore.current = nextNoteId ?? null;
     setShownRows({ key: shownRowsKey, counts: { ...shownRowCounts, [type]: shownCount + vaultGroupRowLimit } });
   };
@@ -1173,9 +1199,12 @@ export default function MemoryVault({
     ];
     return labels.length ? labels.join(", ") : localizeUi("ui.longTermMemory.memoryvault.allMemories");
   };
+  // "Select visible" leaves the Archived group alone, open or closed: it starts closed, and a bulk change must not
+  // reach memories nobody can see. Archived memories can still be ticked by hand.
+  const selectable = visible.filter((note) => note.type !== "source" && !(archivedApart && note.status === "archived"));
   const toggleVisibleSelection = (selected: boolean) =>
     setChecked((current) => {
-      const visibleIds = visible.filter((note) => note.type !== "source").map((note) => note.id);
+      const visibleIds = selectable.map((note) => note.id);
       return selected
         ? new Set([...current, ...visibleIds])
         : new Set([...current].filter((id) => !visibleIds.includes(id)));
@@ -1194,9 +1223,15 @@ export default function MemoryVault({
   });
   const sourceDerived = sourceDerivedQuery.data?.memories ?? [];
   const incomingLinks = draft
-    ? linkContextNotes.filter((note) => note.links.some((link) => link.target === draft.id))
+    ? [...linkContextNotes.filter((note) => note.links.some((link) => link.target === draft.id)), ...outsideIncoming]
     : [];
   const outgoingLinks = draft?.links.filter((link) => link.relation !== "extracted_from") ?? [];
+  // Where the memory came from, not a relation: Memory info names these under "Where it came from".
+  const extractedFrom = draft?.links.filter((link) => link.relation === "extracted_from") ?? [];
+  const linkedLabel = (link: LtmLink) =>
+    deletedLinkIds?.has(link.target) && !linkTitlesById.has(link.target)
+      ? localizeUi("ui.longTermMemory.memoryvault.deletedMemory")
+      : memoryLabel(linkTitlesById.get(link.target));
   const targets = useMemo<Target[]>(
     () =>
       uniqueById([
@@ -1483,8 +1518,8 @@ export default function MemoryVault({
         })
       : "",
   ].filter(Boolean);
-  // The closed Filters line names every filter that is not at its default, but only a place or mode filter opens it.
-  const refineSummary = [
+  // Every filter that is not at its default. The Filters button counts them, open or closed, and names them on hover.
+  const activeRefinements = [
     statusFilter !== "all" ? statusLabel(statusFilter) : "",
     sort !== "updated"
       ? localizeUi("ui.longTermMemory.memoryvault.refineActiveSort", {
@@ -1497,9 +1532,13 @@ export default function MemoryVault({
     filterModes.length < modes.length
       ? `${localizeUi("ui.longTermMemory.memoryvault.availableModes")}: ${filterModes.map(modeLabel).join(", ")}`
       : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter(Boolean);
+  const clearRefinements = () => {
+    setStatusFilter("all");
+    setSort("updated");
+    setFilterModes([...modes]);
+    if (secondaryTarget) selectSecondaryTarget(null);
+  };
   const scopeEntryLabel = secondaryTarget
     ? localizeUi("ui.longTermMemory.memoryvault.combinedScope", {
         first: targetDisplayLabel(target) || localizeUi("ui.longTermMemory.memoryvault.allMemories"),
@@ -1533,7 +1572,7 @@ export default function MemoryVault({
         label: persona.label,
         comment: persona.comment,
       })),
-      ...(localCharacters.data ?? [])
+      ...(localCharacterNames ?? [])
         .filter((character) => !localSubjectFamily || character.familyId === localSubjectFamily)
         .map((character) => ({
           kind: "local_character" as const,
@@ -1546,7 +1585,7 @@ export default function MemoryVault({
     scopeTargets.data?.characters,
     scopeTargets.data?.chats,
     scopeTargets.data?.groups,
-    localCharacters.data,
+    localCharacterNames,
     scopeTargets.data?.personas,
     draft?.subjects,
   ]);
@@ -1627,10 +1666,11 @@ export default function MemoryVault({
       return scopeTargetLabel(subject.ref.kind, subject.ref.id, pickerTargets, {
         character: localizeUi("ui.longTermMemory.memoryvault.deletedCharacter"),
         persona: localizeUi("ui.longTermMemory.memoryvault.missingPersona"),
+        // Missing only once the names have loaded, the full list included while it is asked for.
         local_character:
-          localCharacters.isError && !localCharacters.data
+          (localCharacters.isError && !localCharacters.data) || (savedLocalCharacters.isError && !localCharacterNames)
             ? localizeUi("ui.longTermMemory.memoryvault.unresolvedSubject")
-            : localCharacters.isLoading && !localCharacters.data
+            : localCharacters.isLoading || !localCharacterNames
               ? localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacter")
               : localizeUi("ui.longTermMemory.memoryvault.missingLocalCharacter"),
       });
@@ -1761,26 +1801,16 @@ export default function MemoryVault({
   useEffect(() => {
     if (!recoveryHandoff) return;
     const next = recoveredNote(recoveryHandoff, localizeUi);
+    // Another memory for the editor, so a save still running for the previous one does not land on it.
+    editorSession.current += 1;
     setDraft(next);
     setSaved("");
     setIsNew(true);
     setRecoverySuggestionId(recoveryHandoff.rejectedSuggestionId ?? null);
-    setKeywordInput("");
     setError("");
     setNotice(localizeUi("ui.longTermMemory.memoryvault.reviewRecoveredSuggestion"));
-    setDetailsOpen(false);
     setMobilePaneAndFocus("workbench");
   }, [recoveryHandoff?.key]);
-  useEffect(() => {
-    if (!renamingSectionKey) return;
-    const dialog = renameDialogRef.current;
-    if (!dialog) return;
-    if (!dialog.open) {
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
-    }
-    dialog.querySelector<HTMLInputElement>("input")?.focus();
-  }, [renamingSectionKey]);
   useEffect(() => {
     const pending = renameTriggerRef.current;
     if (renamingSectionKey || busy || !pending) return;
@@ -1794,6 +1824,13 @@ export default function MemoryVault({
         : buttons[Math.min(pending.index, buttons.length - 1)];
     target?.focus();
   }, [renamingSectionKey, busy]);
+  // A rename that is running keeps its dialog open.
+  const closeRename = () => {
+    if (busy) return;
+    setRenamingSectionKey(null);
+    setRenamedSectionKey("");
+    setRenamePreview(null);
+  };
   function finishUnsavedDecision(decision: "save" | "discard" | "stay") {
     const resolve = unsavedResolveRef.current;
     unsavedResolveRef.current = null;
@@ -1822,15 +1859,12 @@ export default function MemoryVault({
     noteLoadSession.current += 1;
     setTarget(next);
     setDraft(null);
-    setAvailabilityOpen(null);
+    setAvailabilityOpen(false);
     setChecked(new Set());
     dismissArchiveToast();
     setSaved("");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
     setMobilePane("navigator");
@@ -1854,19 +1888,15 @@ export default function MemoryVault({
     const next = structuredClone(note);
     editorSession.current += 1;
     setDraft(next);
-    setAvailabilityOpen(null);
+    setAvailabilityOpen(false);
     setSaved(fingerprint(next));
     setSaveState("idle");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
     setError("");
     setNotice("");
-    setDetailsOpen(false);
     setMobilePaneAndFocus("workbench");
     requestAnimationFrame(() =>
       detailRef.current?.scrollIntoView({
@@ -1895,16 +1925,12 @@ export default function MemoryVault({
     editorSession.current += 1;
     setDraft(next);
     setValidation([]);
-    setAvailabilityOpen(null);
+    setAvailabilityOpen(false);
     setSaved("");
     setIsNew(true);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
-    setKeywordInput("");
     setSectionKey("");
     setAddingSection(false);
-    setDetailsOpen(false);
     setMobilePaneAndFocus("workbench");
     requestAnimationFrame(() =>
       detailRef.current?.scrollIntoView({
@@ -1926,12 +1952,10 @@ export default function MemoryVault({
     editorSession.current += 1;
     setDraft(null);
     setValidation([]);
-    setAvailabilityOpen(null);
+    setAvailabilityOpen(false);
     setSaved("");
     setIsNew(false);
     setRecoverySuggestionId(null);
-    setLinkTarget("");
-    setLinkRelation("involves");
     setSectionKey("");
     setAddingSection(false);
     setMobilePaneAndFocus("navigator");
@@ -1951,53 +1975,72 @@ export default function MemoryVault({
       queryKeys.scopeTargetsRoot,
     ]);
   }
-  // A bulk change edits notes on the server whatever the editor has opened since. Reload the lists, and the open
-  // memory if the change edited it, so the editor neither shows nor saves back the availability from before the
-  // change. Unsaved edits keep everything but the availability, as in saveAvailability. The reloaded copy is dropped
-  // when the editor changed memory meanwhile or already holds a newer save. Returns false only when the open memory was
-  // changed and could not be reloaded.
-  async function refreshAfterBatch(changedNoteIds: string[]): Promise<boolean> {
-    await invalidate();
-    const session = editorSession.current;
-    const openNoteId = draftRef.current?.id;
-    if (!openNoteId || !changedNoteIds.includes(openNoteId)) return true;
-    const next = await request<LtmNote>(`/notes/${encodeURIComponent(openNoteId)}`).catch(() => null);
-    if (!next) return false;
-    if (
-      session !== editorSession.current ||
-      draftRef.current?.id !== next.id ||
-      draftRef.current.version > next.version
-    )
-      return true;
-    const editorWasDirty = dirtyRef.current;
-    // Unsaved edits keep the old sections, so the stale-sections guard stays until the editor takes the reloaded copy.
-    if (!editorWasDirty) releaseStaleSections();
-    setDraft((current) =>
-      current?.id === next.id
-        ? editorWasDirty
-          ? { ...current, scope: next.scope, modes: next.modes, updatedAt: next.updatedAt, version: next.version }
-          : next
-        : current,
+  // Puts a newer stored copy under the editor. Edits made since `base` stay; everything else follows the new copy.
+  // `adapt` carries a change the server made to the edits first (a renamed detail).
+  function takeCopy(next: LtmNote, base: LtmNote, adapt = (note: LtmNote) => note) {
+    setDraft((current) => (current?.id === base.id ? rebaseEdits(adapt(current), base, next).note : current));
+    savedRef.current = fingerprint(next);
+    setSaved(savedRef.current);
+  }
+  // The same for a copy read or written outside Save. Another memory opened meanwhile, or a newer save, is left alone.
+  // It says so when unsaved edits and the new copy both rewrote the same text, when the new copy's status replaced the
+  // one picked here, or when Save was refused for it. After a refusal any copy is taken: a backup restored in another
+  // window can bring back a lower version.
+  function takeStoredCopy(next: LtmNote, refused?: "save" | "availability") {
+    const current = draftRef.current;
+    if (current?.id !== next.id || !savedRef.current) return;
+    const base = JSON.parse(savedRef.current) as LtmNote;
+    if (!refused && base.version > next.version) return;
+    const { overwritten, statusReplaced } = rebaseEdits(current, base, next);
+    takeCopy(next, base);
+    const parts = [
+      ...overwritten.fields.map((field) =>
+        localizeUi(
+          field === "title"
+            ? "ui.longTermMemory.mutationeditor.memoryTitle"
+            : next.type === "relationship"
+              ? "ui.longTermMemory.memoryvault.peopleInThisRelationship"
+              : "ui.longTermMemory.memoryvault.personThisMemoryDescribes",
+        ),
+      ),
+      ...overwritten.sections.map(noteTypeLabel),
+    ];
+    if (!parts.length && !statusReplaced && refused !== "save") return;
+    setError(
+      [
+        parts.length
+          ? localizeUi("ui.longTermMemory.memoryvault.changedWhileEditingOverlap", { parts: parts.join(", ") })
+          : localizeUi("ui.longTermMemory.memoryvault.changedWhileEditing"),
+        ...(statusReplaced
+          ? [
+              localizeUi("ui.longTermMemory.memoryvault.changedWhileEditingStatus", {
+                status: statusLabel(next.status),
+              }),
+            ]
+          : []),
+      ].join(" "),
     );
-    setSaved(fingerprint(next));
+  }
+  // Returns false only when the open memory could not be read.
+  async function reloadOpenMemory(refused?: "save"): Promise<boolean> {
+    const noteId = draftRef.current?.id;
+    if (!noteId || !savedRef.current) return true;
+    const session = editorSession.current;
+    const next = await request<LtmNote>(`/notes/${encodeURIComponent(noteId)}`).catch(() => null);
+    if (!next) return false;
+    if (session === editorSession.current) takeStoredCopy(next, refused);
     return true;
   }
-  // A clean editor that takes a full, current copy no longer holds the sections from before Tidy sections. A save that
-  // began before the latest Tidy run passes the run count it began under: its copy is older than the tidy.
-  function releaseStaleSections(startedUnderRuns = tidyRuns.current) {
-    if (staleSectionsSession.current !== editorSession.current || startedUnderRuns !== tidyRuns.current) return;
-    staleSectionsSession.current = null;
-    // Only that message goes: a failed batch-delete lookup may have shown its own error meanwhile.
-    const reloadFailed = reloadFailedMessage.current;
-    setError((current) => (current === reloadFailed ? "" : current));
-  }
-  function showReloadFailed() {
-    reloadFailedMessage.current = localizeUi("ui.longTermMemory.tidySections.reloadFailed");
-    setError(reloadFailedMessage.current);
+  // A bulk change edits notes on the server whatever the editor has opened since. Reload the lists, and the open memory
+  // if the change edited it. If that reload fails, the next Save is refused as out of date and reloads it then.
+  async function refreshAfterBatch(changedNoteIds: string[]) {
+    await invalidate();
+    if (draftRef.current && changedNoteIds.includes(draftRef.current.id)) await reloadOpenMemory();
   }
   // The toast outlives the render that made it, so read the lock from refs, not from the closure.
   const undoLocked = () => busyRef.current || batchPendingRef.current;
-  async function undoArchive(archived: ArchivedNotes) {
+  /** Puts archived memories back: the toast's Undo with the status each had, or a row's Restore, which makes it active. */
+  async function undoArchive(archived: ArchivedNotes, restoring = false) {
     if (undoLocked()) return;
     batchPendingRef.current = true;
     feedbackTriggerRef.current = document.activeElement;
@@ -2013,7 +2056,9 @@ export default function MemoryVault({
         ids.push(note.id);
         notesByStatus.set(note.status, ids);
       }
-      const restoreGroups = [...notesByStatus].map(([status, noteIds]) => ({ status, noteIds }));
+      const restoreGroups = [...notesByStatus].flatMap(([status, noteIds]) =>
+        inRequestGroups(noteIds).map((group) => ({ status, noteIds: group })),
+      );
       const results = await Promise.allSettled(
         restoreGroups.map(({ status, noteIds }) =>
           request<LtmBulkNoteResult>("/notes/batch", "POST", { noteIds, status }),
@@ -2068,16 +2113,25 @@ export default function MemoryVault({
     } catch {
       if (scope === archiveToastScope.current) {
         // The rollback put the notes back in the archive, so the failure offers Undo again.
-        archiveToastRef.current = toast.error(localizeUi("ui.longTermMemory.memoryvault.archiveUndoFailed"), {
-          action: {
-            label: localizeUi("ui.longTermMemory.memoryvault.undo"),
-            onClick: (event) => {
-              if (undoLocked()) event.preventDefault();
-              else void undoArchive(archived);
+        archiveToastRef.current = toast.error(
+          localizeUi(
+            restoring
+              ? "ui.longTermMemory.memoryvault.restoreFailed"
+              : "ui.longTermMemory.memoryvault.archiveUndoFailed",
+          ),
+          {
+            action: {
+              label: localizeUi(
+                restoring ? "ui.longTermMemory.memoryvault.restore" : "ui.longTermMemory.memoryvault.undo",
+              ),
+              onClick: (event) => {
+                if (undoLocked()) event.preventDefault();
+                else void undoArchive(archived, restoring);
+              },
             },
+            duration: 10_000,
           },
-          duration: 10_000,
-        });
+        );
         if (session === editorSession.current) focusFeedback();
       }
     } finally {
@@ -2087,68 +2141,51 @@ export default function MemoryVault({
   }
   function openAvailability() {
     if (!draft) return;
-    setAvailabilityOpen("single");
+    setAvailabilityOpen(true);
     setMobilePaneAndFocus("workbench");
   }
   async function saveAvailability(scope: LtmScope, modes: LtmMode[]) {
     if (!draft) return;
     if (isNew) {
       setDraft((current) => (current ? { ...current, scope, modes } : current));
-      setAvailabilityOpen(null);
+      setAvailabilityOpen(false);
       toast.success(localizeUi("ui.longTermMemory.memoryvault.availabilityStaged"));
       return;
     }
     const session = editorSession.current;
-    const startedUnderRuns = tidyRuns.current;
-    const response = await request<NoteResponse, Pick<LtmNote, "scope" | "modes">>(
-      `/notes/${encodeURIComponent(draft.id)}`,
-      "PATCH",
-      { scope, modes },
-    );
-    const next = structuredClone(response.note);
-    const editorWasDirty = fingerprint(draft) !== saved;
-    if (!editorWasDirty && session === editorSession.current) releaseStaleSections(startedUnderRuns);
-    setDraft((current) =>
-      current
-        ? editorWasDirty
-          ? { ...current, scope: next.scope, modes: next.modes, updatedAt: next.updatedAt, version: next.version }
-          : next
-        : current,
-    );
-    setSaved(fingerprint(next));
-    setAvailabilityOpen(null);
+    const path = `/notes/${encodeURIComponent(draft.id)}`;
+    const send = (from: LtmNote) =>
+      request<NoteResponse, Pick<LtmNote, "scope" | "modes"> & ExpectedCopy>(path, "PATCH", {
+        scope,
+        modes,
+        ...expectedCopy(from),
+      });
+    let response: NoteResponse;
+    try {
+      response = await send(draft);
+    } catch (cause) {
+      if ((cause as { code?: unknown }).code !== "ltm_note_version_conflict") throw cause;
+      const newest = await request<LtmNote>(path);
+      takeStoredCopy(newest, "availability");
+      // The whole choice is sent, so on top of places someone else changed it would undo theirs. The workbench starts
+      // again from the newest places (its key). A change to anything else does not touch the choice.
+      if (!sameScope(newest.scope, draft.scope) || !sameModes(newest.modes, draft.modes)) {
+        toast.error(localizeUi("ui.longTermMemory.memoryvault.availabilityChangedElsewhere"), { duration: 12_000 });
+        return;
+      }
+      response = await send(newest);
+    }
+    takeStoredCopy(structuredClone(response.note));
+    // Another memory opened meanwhile may have its own availability open.
+    if (session === editorSession.current) setAvailabilityOpen(false);
     // The save succeeded, so a failed reload must not turn it into an error.
     await invalidate().catch(() => undefined);
     toast.success(localizeUi("ui.longTermMemory.memoryvault.availabilitySaved"));
   }
-  // A story date is saved on its own, outside the editor's Save. Unsaved edits keep everything but the story date, as in
-  // saveAvailability; another memory opened meanwhile is left alone.
-  async function applyStoryDate(changed: LtmNote, startedUnderRuns: number) {
-    const next = structuredClone(changed);
-    if (draftRef.current?.id === next.id) {
-      const editorWasDirty = fingerprint(draftRef.current) !== saved;
-      if (!editorWasDirty) releaseStaleSections(startedUnderRuns);
-      setDraft((current) =>
-        current && current.id === next.id
-          ? editorWasDirty
-            ? {
-                ...current,
-                storyTime: next.storyTime,
-                storyTimeScan: next.storyTimeScan,
-                updatedAt: next.updatedAt,
-                version: next.version,
-              }
-            : next
-          : current,
-      );
-      setSaved(fingerprint(next));
-    }
+  // A story date is saved on its own, outside the editor's Save.
+  async function applyStoryDate(changed: LtmNote) {
+    takeStoredCopy(structuredClone(changed));
     await invalidate();
-  }
-  // The save reports back through the function this returns, which carries the Tidy run count it began under.
-  function startStoryDateSave() {
-    const startedUnderRuns = tidyRuns.current;
-    return (changed: LtmNote) => applyStoryDate(changed, startedUnderRuns);
   }
   function save(): Promise<boolean> {
     if (savePromiseRef.current) return savePromiseRef.current;
@@ -2160,11 +2197,6 @@ export default function MemoryVault({
   }
   async function runSave(): Promise<boolean> {
     if (!draft) return false;
-    // A save would send the sections from before Tidy sections back, without a revision, and undo the tidy.
-    if (staleSectionsSession.current === editorSession.current) {
-      showReloadFailed();
-      return false;
-    }
     const errors: Array<{ message: string; focus: "title" | "details" | "subjects" | "links" | "availability" }> = [];
     if (!draft.title?.trim())
       errors.push({ message: localizeUi("ui.longTermMemory.memoryvault.memoryTitleRequired"), focus: "title" });
@@ -2221,7 +2253,7 @@ export default function MemoryVault({
             "POST",
             (({ createdAt, updatedAt, version, ...note }) => note)(draft),
           )
-        : await request<EditorMutationResponse, Partial<LtmNote>>(
+        : await request<EditorMutationResponse, Partial<LtmNote> & ExpectedCopy>(
             `/notes/${encodeURIComponent(draft.id)}`,
             "PATCH",
             (({
@@ -2239,10 +2271,12 @@ export default function MemoryVault({
               sections,
               ...note
             }) =>
+              // The copy the edits are based on: the server refuses the save if the memory changed since.
               draft.type === "source"
-                ? note
+                ? { ...note, ...expectedCopy(draft) }
                 : {
                     ...note,
+                    ...expectedCopy(draft),
                     sections,
                     removedSectionKeys: Object.keys(savedNote?.sections ?? {}).filter(
                       (key) => !Object.hasOwn(draft.sections, key),
@@ -2258,9 +2292,8 @@ export default function MemoryVault({
         return false;
       }
       if (response.rebuild?.status === "deferred") {
-        setSaved(fingerprint(next));
+        takeCopy(next, draft);
         setIsNew(false);
-        setDraft((current) => (fingerprint(current) === submittedFingerprint ? next : current));
         setSaveState("idle");
         warnRecallStale(localizeUi, response.rebuild.error);
         await invalidateLtmQueries(client, [
@@ -2282,30 +2315,9 @@ export default function MemoryVault({
             : "ui.longTermMemory.memoryvault.memorySavedNewerEditsUnsaved",
         ),
       );
-      setDraft((current) => {
-        if (session !== editorSession.current) return current;
-        if (fingerprint(current) === submittedFingerprint) {
-          setSaved(fingerprint(next));
-          setIsNew(false);
-          setSaveState("saved");
-          return next;
-        }
-        setSaved(fingerprint(next));
-        setIsNew(false);
-        setSaveState("saved");
-        return current
-          ? {
-              ...current,
-              id: next.id,
-              type: next.type,
-              createdAt: next.createdAt,
-              updatedAt: next.updatedAt,
-              version: next.version,
-              ...(next.provenance ? { provenance: next.provenance } : {}),
-              ...(next.extractionFingerprint ? { extractionFingerprint: next.extractionFingerprint } : {}),
-            }
-          : current;
-      });
+      takeCopy(next, draft);
+      setIsNew(false);
+      setSaveState("saved");
       const rejectedId = recoverySuggestionId;
       if (rejectedId && recoveryComplete) {
         try {
@@ -2332,7 +2344,15 @@ export default function MemoryVault({
       succeeded = savedCurrentDraft;
     } catch (cause) {
       setSaveState("idle");
-      if (session === editorSession.current)
+      if ((cause as { code?: unknown }).code === "ltm_note_version_conflict" && session === editorSession.current) {
+        // Changed elsewhere since it was opened (a tool, a bulk change, another window): keep the edits, put them on
+        // the newer copy and let the writer look before the next Save, which goes through.
+        feedbackTriggerRef.current = document.activeElement;
+        const reloaded = await reloadOpenMemory("save");
+        if (session !== editorSession.current) return false;
+        if (!reloaded) setError(localizeUi("ui.longTermMemory.memoryvault.changedWhileEditingNotLoaded"));
+        focusFeedback();
+      } else if (session === editorSession.current)
         toast.error(errorMessage(cause, localizeUi("ui.longTermMemory.memoryvault.couldNotSaveMemory")));
     } finally {
       setBusy((current) => (current === "save" ? "" : current));
@@ -2343,13 +2363,18 @@ export default function MemoryVault({
     const session = editorSession.current;
     setBusy("delete");
     try {
-      const result = await request<{ deletedIds: string[] }>("/notes/permanent-delete", "POST", { ids });
+      const result = await request<{ deletedIds: string[]; activityLogCleaned?: boolean }>(
+        "/notes/permanent-delete",
+        "POST",
+        { ids },
+      );
+      if (result.activityLogCleaned === false)
+        toast.warning(localizeUi("ui.longTermMemory.memoryvault.activityLogKeptText"), { duration: 12_000 });
       setChecked((current) => {
         const next = new Set(current);
         result.deletedIds.forEach((id) => next.delete(id));
         return next;
       });
-      setOpenActionNoteId(null);
       // Close the open memory if it was deleted, even one opened while the deletion ran.
       const closedOpenMemory = Boolean(draftRef.current && result.deletedIds.includes(draftRef.current.id));
       if (closedOpenMemory) {
@@ -2423,9 +2448,13 @@ export default function MemoryVault({
       return;
     }
     const session = editorSession.current;
-    const startedUnderRuns = tidyRuns.current;
     const noteId = draft.id;
-    const submittedFingerprint = fingerprint(draft);
+    const renamed = (note: LtmNote): LtmNote => ({
+      ...note,
+      sections: Object.fromEntries(
+        Object.entries(note.sections).map(([key, section]) => [key === fromSectionKey ? toSectionKey : key, section]),
+      ),
+    });
     setBusy("rename-section");
     setError("");
     setRenameError("");
@@ -2436,29 +2465,14 @@ export default function MemoryVault({
         { fromSectionKey, toSectionKey },
       );
       if (session !== editorSession.current) return;
-      if (draftRef.current?.id === noteId && fingerprint(draftRef.current) === submittedFingerprint)
-        releaseStaleSections(startedUnderRuns);
+      takeCopy(result.note, renamed(JSON.parse(savedRef.current) as LtmNote), renamed);
       if (result.rebuild?.status === "deferred") {
-        setSaved(fingerprint(result.note));
-        setDraft((current) => (fingerprint(current) === submittedFingerprint ? result.note : current));
         setRenamingSectionKey(null);
         setRenamedSectionKey("");
         warnRecallStale(localizeUi, result.rebuild.error);
         await invalidate();
         return;
       }
-      setDraft((current) => {
-        if (!current || current.id !== noteId || !Object.hasOwn(current.sections, fromSectionKey)) return result.note;
-        if (fingerprint(current) === submittedFingerprint) return result.note;
-        const sections = Object.fromEntries(
-          Object.entries(current.sections).map(([key, section]) => [
-            key === fromSectionKey ? toSectionKey : key,
-            section,
-          ]),
-        );
-        return { ...current, sections };
-      });
-      setSaved(fingerprint(result.note));
       setRenamingSectionKey(null);
       setRenamedSectionKey("");
       setRenamePreview(null);
@@ -2471,25 +2485,17 @@ export default function MemoryVault({
       if (session === editorSession.current) setBusy("");
     }
   }
-  async function runBatchForIds(
-    ids: string[],
-    action: "edit" | "archive" | "delete",
-    options?: { preserveSelection?: boolean },
-  ) {
+  async function runBatchForIds(ids: string[], action: "edit" | "archive" | "delete") {
     if (!ids.length || batchPendingRef.current) return;
     batchPendingRef.current = true;
     feedbackTriggerRef.current = document.activeElement;
     try {
-      await applyBatchForIds(ids, action, options);
+      await applyBatchForIds(ids, action);
     } finally {
       batchPendingRef.current = false;
     }
   }
-  async function applyBatchForIds(
-    ids: string[],
-    action: "edit" | "archive" | "delete",
-    options?: { preserveSelection?: boolean },
-  ) {
+  async function applyBatchForIds(ids: string[], action: "edit" | "archive" | "delete") {
     const session = editorSession.current;
     if (action === "delete") {
       const deleteRevision = deleteTargetRevision.current;
@@ -2565,13 +2571,18 @@ export default function MemoryVault({
         setBusy((current) => (current === "delete" ? "" : current));
       }
     }
+    // Undo puts back each memory's earlier status. One that is already archived has nothing to undo, so it is not sent.
+    const previousStatuses = new Map(allNotes.map((note) => [note.id, note.status]));
+    const sentIds = action === "archive" ? ids.filter((id) => previousStatuses.get(id) !== "archived") : ids;
+    const alreadyArchived = ids.length - sentIds.length;
+    if (!sentIds.length) {
+      toast.info(localizeUi("ui.longTermMemory.memoryvault.archiveNothingToDo"));
+      focusFeedback();
+      return;
+    }
     dismissArchiveToast();
-    const previousArchiveStatuses = new Map(
-      ids.flatMap((id) => {
-        const status = allNotes.find((note) => note.id === id)?.status;
-        return status ? [[id, status] as const] : [];
-      }),
-    );
+    // The result and its Undo are the vault's, not the open memory's: opening another memory meanwhile keeps them.
+    const scope = archiveToastScope.current;
     setBusy(action);
     try {
       const adding = bulkAvailabilityAction === "add";
@@ -2596,10 +2607,7 @@ export default function MemoryVault({
             }
           : {}),
       };
-      // The route takes 100 memories at a time, so a bigger edit goes out in groups, one after another.
-      const groupSize = action === "edit" ? MAX_NOTE_IDS_PER_REQUEST : ids.length;
-      const groups: string[][] = [];
-      for (let offset = 0; offset < ids.length; offset += groupSize) groups.push(ids.slice(offset, offset + groupSize));
+      const groups = inRequestGroups(sentIds);
       const result: LtmBulkNoteResult = {
         status: "complete",
         requestedNoteIds: [],
@@ -2628,36 +2636,31 @@ export default function MemoryVault({
         result.failedNoteIds.push(...groupResult.failedNoteIds);
         if (groupResult.status !== "complete") result.status = groups.length === 1 ? groupResult.status : "partial";
       }
-      if (session !== editorSession.current) {
+      if (scope !== archiveToastScope.current) {
         await refreshAfterBatch(result.affectedNoteIds);
         return;
       }
       const unresolved = new Set([...result.skippedNoteIds, ...result.failedNoteIds]);
-      if (options?.preserveSelection) {
-        setChecked((current) => {
-          const next = new Set(current);
-          ids.forEach((id) => next.delete(id));
-          unresolved.forEach((id) => next.add(id));
-          return next;
-        });
-      } else {
-        setChecked(unresolved);
-      }
+      // Memories ticked while this ran stay ticked.
+      setChecked((current) => {
+        const next = new Set(current);
+        ids.forEach((id) => next.delete(id));
+        unresolved.forEach((id) => next.add(id));
+        return next;
+      });
       const updatedForm = selectLtmPluralForm(locale, result.updatedNoteIds.length);
-      const updatedNoteIds = new Set(result.updatedNoteIds);
       const archiveCompleted =
-        action === "archive" &&
-        result.status === "complete" &&
-        updatedNoteIds.size === ids.length &&
-        updatedNoteIds.size === result.updatedNoteIds.length &&
-        ids.every((id) => updatedNoteIds.has(id));
-      const archiveUndoNotes = archiveCompleted
-        ? result.updatedNoteIds.flatMap((id) => {
-            const status = previousArchiveStatuses.get(id);
-            return status ? [{ id, status }] : [];
-          })
-        : [];
-      const message = localizeUi(
+        action === "archive" && result.status === "complete" && result.updatedNoteIds.length === sentIds.length;
+      const archiveUndoNotes =
+        action === "archive"
+          ? result.updatedNoteIds.flatMap((id) => {
+              const status = previousStatuses.get(id);
+              return status ? [{ id, status }] : [];
+            })
+          : [];
+      // Undo is only offered when it can put back everything this archive changed.
+      const canUndo = archiveUndoNotes.length > 0 && archiveUndoNotes.length === result.updatedNoteIds.length;
+      const resultMessage = localizeUi(
         archiveCompleted
           ? updatedForm === "one"
             ? "ui.longTermMemory.memoryvault.archiveSuccessOne"
@@ -2676,32 +2679,37 @@ export default function MemoryVault({
           count: result.updatedNoteIds.length,
         },
       );
-      setOpenActionNoteId(null);
-      setError("");
+      const message = alreadyArchived
+        ? `${resultMessage} ${localizeUi(
+            selectLtmPluralForm(locale, alreadyArchived) === "one"
+              ? "ui.longTermMemory.memoryvault.archiveSkippedArchivedOne"
+              : "ui.longTermMemory.memoryvault.archiveSkippedArchivedOther",
+            { count: alreadyArchived },
+          )}`
+        : resultMessage;
+      if (session === editorSession.current) setError("");
       // The toast comes after the reload, so the Undo it offers is never pressed while this batch still holds the lock.
       // A failed reload does not undo the batch, so it must not replace the result with an error.
       await refreshAfterBatch(result.affectedNoteIds).catch(() => undefined);
-      if (session !== editorSession.current) return;
-      if (unresolved.size) toast.warning(message, { duration: 12_000 });
-      else if (archiveCompleted && archiveUndoNotes.length === ids.length)
-        archiveToastRef.current = toast.success(message, {
-          action: {
-            label: localizeUi("ui.longTermMemory.memoryvault.undo"),
-            onClick: (event) => {
-              // Sonner dismisses the toast after onClick unless the event is prevented; a locked Undo keeps it.
-              if (undoLocked()) event.preventDefault();
-              else void undoArchive(archiveUndoNotes);
-            },
-          },
-          duration: 10_000,
-        });
+      if (scope !== archiveToastScope.current) return;
+      const undo = {
+        label: localizeUi("ui.longTermMemory.memoryvault.undo"),
+        onClick: (event: { preventDefault: () => void }) => {
+          // Sonner dismisses the toast after onClick unless the event is prevented; a locked Undo keeps it.
+          if (undoLocked()) event.preventDefault();
+          else void undoArchive(archiveUndoNotes);
+        },
+      };
+      if (unresolved.size) {
+        const shown = toast.warning(message, { duration: 12_000, ...(canUndo ? { action: undo } : {}) });
+        if (canUndo) archiveToastRef.current = shown;
+      } else if (canUndo) archiveToastRef.current = toast.success(message, { action: undo, duration: 10_000 });
       else toast.success(message);
-      focusFeedback();
+      if (session === editorSession.current) focusFeedback();
     } catch (cause) {
-      if (session === editorSession.current) {
+      if (scope === archiveToastScope.current)
         toast.error(errorMessage(cause, localizeUi("ui.longTermMemory.memoryvault.couldNotUpdateMemories")));
-        focusFeedback();
-      }
+      if (session === editorSession.current) focusFeedback();
     } finally {
       setBusy((current) => (current === action ? "" : current));
     }
@@ -2714,6 +2722,7 @@ export default function MemoryVault({
     props,
     busy: Boolean(busy),
     setBusy,
+    unsavedTitle: draft && dirty ? memoryLabel(draft) : null,
     // A restore replaces every memory, so the open one and any selection no longer point at stored notes.
     onReplaced: () => {
       clearDraft();
@@ -2721,23 +2730,12 @@ export default function MemoryVault({
       setSelectMode(false);
     },
   });
-  const runNoteAction = async (
-    event: { preventDefault: () => void; stopPropagation: () => void },
-    note: LtmNote,
-    action: "archive" | "delete",
-  ) => {
-    event.preventDefault();
-    event.stopPropagation();
+  const runNoteAction = async (note: LtmNote, action: "archive" | "restore" | "delete") => {
     if (busy) return;
-    setOpenActionNoteId(null);
-    await runBatchForIds([note.id], action, { preserveSelection: true });
+    if (action === "restore") await undoArchive([{ id: note.id, status: "active" }], true);
+    else await runBatchForIds([note.id], action);
   };
 
-  const toggleNoteActions = (event: { preventDefault: () => void; stopPropagation: () => void }, noteId: string) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setOpenActionNoteId((current) => (current === noteId ? null : noteId));
-  };
   const rowActions = useRef<VaultRowActions | null>(null);
   rowActions.current = {
     openNote: (note) => void openNote(note),
@@ -2748,8 +2746,11 @@ export default function MemoryVault({
         else next.add(noteId);
         return next;
       }),
-    runNoteAction: (event, note, action) => void runNoteAction(event, note, action),
-    toggleNoteActions,
+    runNoteAction: (event, note, action) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void runNoteAction(note, action);
+    },
     filterByBranch: (chatId) => {
       setBranchFilter({ contextKey, chatId });
       // The tapped chip leaves with the rest; keep focus in the list's header, on the bar's Show all.
@@ -2759,34 +2760,6 @@ export default function MemoryVault({
   const update = <K extends keyof LtmNote>(key: K, value: LtmNote[K]) => {
     setSaveState("idle");
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-  };
-  const addKeywords = () => {
-    if (!draft) return;
-    const values = keywordInput
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
-    if (!values.length) return;
-    if (values.some((value) => value.length > 80)) {
-      setKeywordError({
-        input: keywordInput,
-        message: localizeUi("ui.longTermMemory.memoryvault.manualKeywordTooLong"),
-      });
-      return;
-    }
-    const manualKeywords = [...getLtmKeywordIntent(draft).manual, ...values];
-    const next = setLtmManualKeywords(draft, manualKeywords);
-    if (next.manualKeywords.length > 30) {
-      setKeywordError({ input: keywordInput, message: localizeUi("ui.longTermMemory.memoryvault.manualKeywordLimit") });
-      return;
-    }
-    setKeywordError(null);
-    setSaveState("idle");
-    setDraft((current) => {
-      if (!current) return current;
-      return { ...current, ...setLtmManualKeywords(current, manualKeywords) };
-    });
-    setKeywordInput("");
   };
   const updateConflict = (index: number, text: string) => {
     if (!draft?.conflicts) return;
@@ -2899,8 +2872,7 @@ export default function MemoryVault({
     const ref = { kind: target.kind, id: target.id };
     const key = `${ref.kind}:${ref.id}`;
     if (subjectSelectionIds.has(key)) return;
-    const subjects = [...(draft.subjects ?? []), { key, ref }].sort((left, right) => left.key.localeCompare(right.key));
-    update("subjects", subjects);
+    update("subjects", sortSubjects([...(draft.subjects ?? []), { key, ref }]));
   };
   const addSection = () => {
     const key = normalizeDetailName(sectionKey);
@@ -2939,17 +2911,6 @@ export default function MemoryVault({
           : draft.sections,
     });
   };
-  const addLink = () => {
-    if (
-      !draft ||
-      !linkTarget.trim() ||
-      linkTarget.trim() === draft.id ||
-      draft.links.some((link) => link.target === linkTarget.trim() && link.relation === linkRelation)
-    )
-      return;
-    update("links", [...draft.links, { target: linkTarget.trim(), relation: linkRelation }]);
-    setLinkTarget("");
-  };
   const openLinkedNote = async (noteId: string) => {
     try {
       const note = notesById.get(noteId) ?? (await request<LtmNote>(`/notes/${encodeURIComponent(noteId)}`));
@@ -2975,19 +2936,16 @@ export default function MemoryVault({
       }
       if (!opened) {
         opened = true;
-        setDetailsOpen(true);
+        openInfoBox("keywords");
         requestAnimationFrame(reveal);
         return;
       }
-      const section = vaultRef.current?.querySelector<HTMLDetailsElement>("[data-ltm-linked-memories]");
-      if (!section) {
+      const field = vaultRef.current?.querySelector<HTMLElement>("[data-ltm-link-add]");
+      if (!field?.getClientRects().length) {
         if (frames++ < 30) requestAnimationFrame(reveal);
         return;
       }
-      for (let node: HTMLElement | null = section; node; node = node.parentElement?.closest("details") ?? null) {
-        (node as HTMLDetailsElement).open = true;
-      }
-      section.querySelector<HTMLElement>("input")?.focus({ preventScroll: true });
+      field.focus();
     };
     requestAnimationFrame(reveal);
   };
@@ -3002,6 +2960,36 @@ export default function MemoryVault({
     onOpenMemory: (noteId) => void openInEditor(noteId),
     onAiCheck: setAiCheck,
   });
+  const infoWide = useWidthRem(vaultRef) >= ltmWideBreakpointRem;
+  // Beside the text there is room for what is looked up most; above it, every box starts closed.
+  const infoBox = (id: InfoBoxKey) => ({
+    id,
+    open: infoBoxChoice[id] ?? (infoWide && id !== "history"),
+    onOpenChange: (open: boolean) => setInfoBoxChoice((current) => ({ ...current, [id]: open })),
+  });
+  const draftSections = Object.entries(draft?.sections ?? {});
+  const editedManually = draftSections.some(([, section]) => sectionEditedManually(section));
+  const ratedSections = draftSections.filter(([, section]) => section.importance);
+  const importanceSummary = importanceOrder
+    .filter((value) => ratedSections.some(([, section]) => section.importance === value))
+    .map((value) => localizedLabel(value, localizeUi, labelKeys.importance))[0];
+  // Tidy sections' absorbed-piece markers are bookkeeping, not evidence to read.
+  const tracedSections = draftSections
+    .map(([key, section]) => {
+      const evidence = (section.evidence ?? []).filter((value) => !value.startsWith("absorbed:"));
+      return [key, section, evidence] as const;
+    })
+    .filter(
+      ([, section, evidence]) => evidence.length || section.confidence !== undefined || sectionEditedManually(section),
+    );
+  const needsPlace = Boolean(draft && isNew && !hasExplicitScope(draft.scope));
+  const countText = (key: "keywordCount" | "linkCount" | "placeCount" | "chatTypeCount", count: number) =>
+    localizeUi(
+      `ui.longTermMemory.memoryvault.${key}${selectLtmPluralForm(locale, count) === "one" ? "One" : "Other"}`,
+      {
+        count,
+      },
+    );
   const listIsEmpty =
     scopeTargetResolved &&
     !scopeTargets.isError &&
@@ -3014,13 +3002,32 @@ export default function MemoryVault({
   // While that is still unknown, the button waits too, so it does not appear and then vanish.
   const setupInvitePending =
     Boolean(onOpenSetup) && (notes.isLoading || (!scopeTargetResolved && scopeTargets.isLoading));
+  // Why there is nothing to show yet, in every view: an empty Graph or Timeline would read as an empty vault.
+  const loadStatus = scopeTargets.isError ? (
+    <StatusSurface tone="danger">
+      <span className="mr-auto">{localizeUi("ui.longTermMemory.memoryvault.memoryScopeCouldNotLoad")}</span>
+      <RetryButton busy={scopeTargets.isFetching} onClick={() => void scopeTargets.refetch()}>
+        {localizeUi("ui.longTermMemory.memoryvault.retryMemoryScope")}
+      </RetryButton>
+    </StatusSurface>
+  ) : !scopeTargetResolved && scopeTargets.isLoading ? (
+    <StatusSurface busy>{localizeUi("ui.longTermMemory.memoryvault.loadingMemoryScope")}</StatusSurface>
+  ) : scopeTargetResolved && notes.isLoading ? (
+    <StatusSurface busy>{localizeUi("ui.longTermMemory.memoryvault.loadingMemories")}</StatusSurface>
+  ) : scopeTargetResolved && notes.isError ? (
+    <StatusSurface tone="danger">
+      <span className="mr-auto">{localizeUi("ui.longTermMemory.memoryvault.memoriesCouldNotLoad")}</span>
+      <RetryButton busy={notes.isFetching} onClick={() => void notes.refetch()} />
+    </StatusSurface>
+  ) : null;
+  const drawable = Boolean(notes.data) || !loadStatus;
   return (
     <section
       ref={vaultRef}
       data-ltm-surface="vault"
       data-ltm-vault-view={view}
       className="space-y-4"
-      aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryVault")}
+      aria-label={localizeUi("ui.longTermMemory.longtermmemorynavigation.memories")}
     >
       <style>{`
         [data-ltm-surface="vault"][data-ltm-vault-view="graph"] [data-ltm-workspace-container],
@@ -3031,16 +3038,97 @@ export default function MemoryVault({
         [data-ltm-surface="vault"] details[open] > summary [data-ltm-chevron] {
           transform: rotate(90deg);
         }
-        @container ltm-note-workbench (min-width: 28rem) {
-          [data-ltm-surface="vault"] [data-ltm-note-title-status] {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        ${ltmBoxCss}
+        ${ltmRowRevealCss}
+        ${keywordBoxCss}
+        ${linkedListCss}
+        /* The open memory is one column. With room, Memory info stands beside the name and the text, over the full height. */
+        [data-ltm-note-open] {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1rem;
+          align-content: start;
+        }
+        [data-ltm-note-title-status] {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        [data-ltm-note-title] {
+          grid-column: 1 / -1;
+        }
+        [data-ltm-section-box] textarea.mari-editor-field {
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
+        }
+        [data-ltm-section-box] textarea.mari-editor-field:focus {
+          outline: 2px solid var(--ring);
+          outline-offset: -2px;
+        }
+        [data-ltm-section-box] button {
+          border-color: transparent;
+          background: transparent;
+        }
+        @container ltm-note-workbench (min-width: 40rem) {
+          [data-ltm-note-title-status] {
+            grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+          }
+          [data-ltm-note-title] {
+            grid-column: auto;
           }
         }
+        /* The list and the open memory share one frame, with a line between them. */
+        @container ltm-workspace (min-width: 48rem) {
+          [data-ltm-surface="vault"] [data-ltm-workspace] {
+            gap: 0;
+          }
+          [data-ltm-workspace-pane="navigator"] > [data-ltm-navigator-panel],
+          [data-ltm-surface="vault"] [data-ltm-workspace-pane="workbench"] > .mari-editor-panel {
+            height: 100%;
+          }
+          [data-ltm-workspace-pane="navigator"] > [data-ltm-navigator-panel] {
+            border-right: 0;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+          }
+          [data-ltm-surface="vault"] [data-ltm-workspace-pane="workbench"] > .mari-editor-panel {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+          }
+        }
+        @container ltm-workspace (min-width: ${ltmWideBreakpointRem}rem) {
+          [data-ltm-note-open][data-details="true"] {
+            grid-template-columns: minmax(0, 1fr) 18rem;
+            grid-template-rows: auto 1fr;
+          }
+          [data-ltm-note-open] > [data-ltm-note-inspector] {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+          }
+          [data-ltm-info-boxes] {
+            position: sticky;
+            top: 1rem;
+            max-height: calc(100vh - 12rem);
+            max-height: max(10rem, calc(100dvh - 12rem));
+            overflow-y: auto;
+          }
+        }
+        [data-ltm-navigator-panel] [data-ltm-bulk-actions] {
+          position: sticky;
+          bottom: 0;
+          /* Theme card colours are see-through; the opaque page colour under them keeps the list from showing through. */
+          background: linear-gradient(var(--card), var(--card)), var(--background);
+        }
+        [data-ltm-bulk-edit-form] {
+          /* Short enough that the place picker and a few ticked memories stay in view above it. */
+          max-height: min(40vh, 24rem);
+          max-height: min(40dvh, 24rem);
+          overflow-y: auto;
+        }
         ${ltmBoundedListCss("ltm-workspace", '[data-ltm-surface="vault"] [data-ltm-memory-list]')}
-        ${ltmRowRevealCss}
       `}</style>
       {error || notice ? (
-        <div data-ltm-vault-feedback className="contents">
+        <div data-ltm-vault-feedback className="space-y-3">
           {error ? (
             <StatusSurface tone="danger" tabIndex={-1}>
               {error}
@@ -3055,139 +3143,257 @@ export default function MemoryVault({
       ) : null}
       <div data-ltm-vault-header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold">{localizeUi("ui.longTermMemory.memoryvault.memoryVault")}</h2>
+          <h2 className="text-base font-semibold">
+            {localizeUi("ui.longTermMemory.longtermmemorynavigation.memories")}
+          </h2>
           <p data-ltm-tab-subtitle className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.longTermMemory.longtermmemorynavigation.memoriesHint")}
           </p>
         </div>
-        <span className="text-xs text-[var(--muted-foreground)]">
-          {visible.length} {localizeUi("ui.longTermMemory.memoryvault.shown")}
-        </span>
+        {drawable ? (
+          <span role="status" data-ltm-vault-count className="text-xs text-[var(--muted-foreground)]">
+            {visible.length} {localizeUi("ui.longTermMemory.memoryvault.shown")}
+          </span>
+        ) : null}
         <span className="flex-auto" aria-hidden="true" />
-        <div
-          role="group"
-          aria-label={localizeUi("ui.longTermMemory.memorygraph.view")}
-          className="flex items-center gap-1.5"
+        <JoinedSwitch
+          label={localizeUi("ui.longTermMemory.memorygraph.view")}
+          value={view}
+          onChange={setView}
           data-ltm-vault-view-switch
-        >
-          <Button
-            chip
-            aria-pressed={view === "list"}
-            onClick={() => setView("list")}
-            style={viewSwitchStyle}
-            data-ltm-vault-view-list
-          >
-            <List aria-hidden="true" size="0.875rem" />
-            {localizeUi("ui.longTermMemory.memorygraph.list")}
-          </Button>
-          <Button
-            chip
-            aria-pressed={view === "graph"}
-            onClick={() => setView("graph")}
-            style={viewSwitchStyle}
-            data-ltm-vault-view-graph
-          >
-            <Network aria-hidden="true" size="0.875rem" />
-            {localizeUi("ui.longTermMemory.memorygraph.graph")}
-          </Button>
-          <Button
-            chip
-            aria-pressed={view === "timeline"}
-            onClick={() => setView("timeline")}
-            style={viewSwitchStyle}
-            data-ltm-vault-view-timeline
-          >
-            <GitCommitHorizontal aria-hidden="true" size="0.875rem" />
-            {localizeUi("ui.longTermMemory.memorygraph.timeline")}
-          </Button>
-        </div>
-        {setupInviteShown || setupInvitePending ? null : (
-          <Button
-            onClick={() => {
-              // The editor is hidden in Graph view, so a new memory opens in the list view.
-              setView("list");
-              void startNew();
-            }}
-            data-ltm-new-memory
-          >
-            <Plus aria-hidden="true" size="1rem" className="shrink-0" />
-            {localizeUi("ui.longTermMemory.memoryvault.newMemory")}
-          </Button>
-        )}
-        <IconButton
-          icon={Ellipsis}
-          label={localizeUi("ui.longTermMemory.memoryvault.moreVaultActions")}
-          aria-expanded={vaultMoreOpen}
-          aria-controls={vaultMoreOpen ? "ltm-vault-more-menu" : undefined}
-          onClick={() => setVaultMoreOpen((open) => !open)}
-          data-ltm-vault-more
+          options={[
+            {
+              id: "list",
+              label: localizeUi("ui.longTermMemory.memorygraph.list"),
+              icon: List,
+              buttonProps: { "data-ltm-vault-view-list": true },
+            },
+            {
+              id: "graph",
+              label: localizeUi("ui.longTermMemory.memorygraph.graph"),
+              icon: Network,
+              buttonProps: { "data-ltm-vault-view-graph": true },
+            },
+            {
+              id: "timeline",
+              label: localizeUi("ui.longTermMemory.memorygraph.timeline"),
+              icon: GitCommitHorizontal,
+              buttonProps: { "data-ltm-vault-view-timeline": true },
+            },
+          ]}
         />
-        <label className="relative flex min-w-0" style={{ flex: "1 1 14rem", maxWidth: "22rem" }}>
-          <Search
-            aria-hidden="true"
-            size="0.875rem"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]"
-          />
-          <input
-            ref={searchInputRef}
-            className={`${inputClass} pl-9 pr-10`}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemories")}
-            aria-label={localizeUi("ui.longTermMemory.memoryvault.searchMemories")}
-          />
-          {search ? (
-            <button
-              type="button"
-              aria-label={localizeUi("ui.longTermMemory.memoryvault.clearMemorySearch")}
-              title={localizeUi("ui.longTermMemory.memoryvault.clearMemorySearch")}
+        {/* One group, so the menu button never wraps onto a line of its own. */}
+        <div className="flex items-center gap-2">
+          {setupInviteShown || setupInvitePending ? null : (
+            <Button
               onClick={() => {
-                setSearch("");
-                searchInputRef.current?.focus();
+                // The editor is hidden in Graph view, so a new memory opens in the list view.
+                setView("list");
+                void startNew();
               }}
-              className="absolute right-1 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--accent)]"
+              data-ltm-new-memory
             >
-              <X aria-hidden="true" size="0.875rem" />
-            </button>
+              <Plus aria-hidden="true" size="1rem" className="shrink-0" />
+              {localizeUi("ui.longTermMemory.memoryvault.newMemory")}
+            </Button>
+          )}
+          <ActionMenu
+            label={localizeUi("ui.longTermMemory.memoryvault.moreVaultActions")}
+            menuId="ltm-vault-more-menu"
+            toggleProps={{ "data-ltm-vault-more": true }}
+            menuProps={{ "data-ltm-vault-more-menu": true }}
+          >
+            <ActionMenuGroup label={localizeUi("ui.longTermMemory.memoryvault.menuTidyUp")}>
+              <ActionMenuItem
+                icon={Sparkles}
+                label={localizeUi("ui.longTermMemory.whatsnew.tidyTitle")}
+                description={localizeUi("ui.longTermMemory.whatsnew.tidyText")}
+                onSelect={() => setAiCheck("tidy")}
+                data-ltm-vault-tidy
+              />
+              <ActionMenuItem
+                icon={Users}
+                label={localizeUi("ui.longTermMemory.whatsnew.peopleTitle")}
+                description={localizeUi("ui.longTermMemory.whatsnew.peopleText")}
+                onSelect={() => setAiCheck("people")}
+                data-ltm-vault-people
+              />
+              <ActionMenuItem
+                icon={Link2}
+                label={localizeUi("ui.longTermMemory.whatsnew.linkTitle")}
+                description={localizeUi("ui.longTermMemory.whatsnew.linkText")}
+                onSelect={() => setAiCheck("links")}
+                data-ltm-vault-links
+              />
+              <ActionMenuItem
+                icon={CalendarClock}
+                label={localizeUi("ui.longTermMemory.storyDates.title")}
+                description={localizeUi("ui.longTermMemory.memoryvault.storyDatesHint")}
+                onSelect={() => setStoryDatesOpen(true)}
+                data-ltm-vault-story-dates
+              />
+            </ActionMenuGroup>
+            <ActionMenuGroup label={localizeUi("ui.longTermMemory.memoryvault.menuKeepSafe")}>
+              {backup.items}
+            </ActionMenuGroup>
+          </ActionMenu>
+        </div>
+      </div>
+      <div data-ltm-browser-controls className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0" style={{ flex: "1 1 16rem" }}>
+            <SearchInput
+              inputRef={searchInputRef}
+              className="ltm-search"
+              value={search}
+              onChange={setSearch}
+              placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemories")}
+              label={localizeUi("ui.longTermMemory.memoryvault.searchMemories")}
+            />
+          </div>
+          {/* The Graph and the Timeline draw every memory of the place, so the list's filters stay with the list. */}
+          {view === "list" ? (
+            <FiltersButton
+              data-ltm-refine
+              open={refineOpen}
+              active={activeRefinements}
+              aria-controls={refineOpen ? "ltm-vault-filters" : undefined}
+              onClick={() => setRefineOpen(!refineOpen)}
+            />
           ) : null}
-        </label>
+          {view === "list" && (sourceNoteCount > 0 || sourceFilter) ? (
+            <Button
+              className="shrink-0"
+              style={pressedButtonStyle(sourceFilter)}
+              onClick={() => setSourceFilter((value) => !value)}
+              aria-pressed={sourceFilter}
+              data-ltm-source-filter
+            >
+              <FileText aria-hidden="true" size="1rem" className="shrink-0" />
+              {localizeUi("ui.longTermMemory.memoryvault.sources", { value1: sourceNoteCount })}
+            </Button>
+          ) : null}
+        </div>
+        {view === "list" && refineOpen ? (
+          <div
+            id="ltm-vault-filters"
+            data-ltm-refine-panel
+            className="mari-editor-panel mari-editor-panel--soft grid items-start gap-3 p-3"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 14rem), 1fr))" }}
+          >
+            <label className="min-w-0 space-y-1 text-xs font-medium">
+              <span className="block text-[var(--marinara-editor-muted)]">
+                {localizeUi("ui.longTermMemory.memoryvault.showMemories")}
+              </span>
+              <Select
+                label={localizeUi("ui.longTermMemory.memoryvault.showMemories")}
+                className={`${inputClass} min-w-0 max-w-full`}
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                  { value: "all", label: localizeUi("ui.longTermMemory.memoryvault.all") },
+                  ...statuses.map((status) => ({ value: status, label: statusLabel(status) })),
+                ]}
+              />
+            </label>
+            <label className="min-w-0 space-y-1 text-xs font-medium">
+              <span className="block text-[var(--marinara-editor-muted)]">
+                {localizeUi("ui.longTermMemory.memoryvault.sortBy")}
+              </span>
+              <Select
+                label={localizeUi("ui.longTermMemory.memoryvault.sortBy")}
+                className={`${inputClass} min-w-0 max-w-full`}
+                value={sort}
+                onChange={(next) => setSort(next as "updated" | "title" | "created")}
+                options={[
+                  { value: "updated", label: localizeUi("ui.longTermMemory.memoryvault.recentlyUpdated") },
+                  ...sortScopeTargets
+                    .filter((option) => option.id !== "updated")
+                    .map((option) => ({ value: option.id, label: option.label })),
+                ]}
+              />
+            </label>
+            <div data-ltm-memory-scope-secondary className="min-w-0 max-w-full space-y-1 text-xs font-medium">
+              <span className="block text-[var(--marinara-editor-muted)]">
+                {localizeUi("ui.longTermMemory.memoryvault.combineWithPlace")}
+              </span>
+              <SourceScopeCombobox
+                targets={secondaryPlaceOptions}
+                value={secondaryTarget?.id ?? "all"}
+                ariaLabel={localizeUi("ui.longTermMemory.memoryvault.combineWithPlace")}
+                testId="vault-secondary"
+                memoryGroups={placeMemoryGroups}
+                onChange={(id) =>
+                  selectSecondaryTarget(secondaryPlaceOptions.find((option) => option.id === id)?.target ?? null)
+                }
+              />
+            </div>
+            <ModeCheckboxes
+              modes={modes}
+              selected={filterModes}
+              onChange={setFilterModes}
+              labelFor={modeLabel}
+              legend={localizeUi("ui.longTermMemory.memoryvault.availableModes")}
+              className="space-y-1"
+              legendClassName="text-xs font-medium text-[var(--marinara-editor-muted)]"
+              textClassName="text-xs"
+              fieldsetProps={{ "data-ltm-mode-filter": true }}
+            />
+            {activeRefinements.length ? (
+              <Button
+                className="justify-self-start"
+                style={{ gridColumn: "1 / -1" }}
+                onClick={() => {
+                  clearRefinements();
+                  // The button leaves with the last filter, so the keyboard goes to the one that opened the panel.
+                  vaultRef.current?.querySelector<HTMLElement>("button[data-ltm-refine]")?.focus();
+                }}
+                data-ltm-refine-clear
+              >
+                {localizeUi("ui.longTermMemory.memoryvault.clearFilters")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       {/* One wrapper, so the empty live-region lines of Restore and Fix do not add a gap of their own. */}
       <div className="space-y-2">
-        {vaultMoreOpen ? (
-          <div id="ltm-vault-more-menu" data-ltm-vault-more-menu className="flex flex-wrap gap-2">
-            {backup.buttons}
-            <Button data-ltm-vault-tidy onClick={() => setAiCheck("tidy")}>
-              <Sparkles aria-hidden="true" size="0.875rem" />
-              {localizeUi("ui.longTermMemory.whatsnew.tidyTitle")}
-            </Button>
-            <Button data-ltm-vault-links onClick={() => setAiCheck("links")}>
-              <Link2 aria-hidden="true" size="0.875rem" />
-              {localizeUi("ui.longTermMemory.whatsnew.linkTitle")}
-            </Button>
-            <Button data-ltm-vault-people onClick={() => setAiCheck("people")}>
-              <Users aria-hidden="true" size="0.875rem" />
-              {localizeUi("ui.longTermMemory.whatsnew.peopleTitle")}
-            </Button>
-            <Button data-ltm-vault-story-dates onClick={() => setStoryDatesOpen(true)}>
-              <CalendarClock aria-hidden="true" size="0.875rem" />
-              {localizeUi("ui.longTermMemory.storyDates.title")}
-            </Button>
-          </div>
-        ) : null}
         {aiCheck ? (
           <TidyDialog
             kind={aiCheck}
-            onClose={() => setAiCheck(null)}
+            onClose={() => {
+              setAiCheck(null);
+              void reloadOpenMemory();
+            }}
             filter={aiCheck === "tidy" ? tidyFilter : undefined}
             placeLabel={tidyPlaceLabel}
           />
         ) : null}
-        {storyDatesOpen ? <FindStoryDatesDialog onClose={() => setStoryDatesOpen(false)} /> : null}
+        {draft && linkingId === draft.id ? (
+          <LinkMemoryDialog
+            note={draft}
+            placeNotes={linkContextNotes}
+            loadEverywhere={notesScope ? loadEveryNote : undefined}
+            memoryLabel={memoryLabel}
+            noteTypeLabel={noteTypeLabel}
+            relationLabel={relationLabel}
+            onLink={(links) => update("links", [...links, ...draft.links])}
+            onClose={() => setLinkingId(null)}
+          />
+        ) : null}
+        {storyDatesOpen ? (
+          <FindStoryDatesDialog
+            onClose={() => {
+              setStoryDatesOpen(false);
+              void reloadOpenMemory();
+            }}
+          />
+        ) : null}
         {backup.panel}
         {fix}
       </div>
-      {view === "graph" ? (
+      {view === "list" ? null : loadStatus}
+      {view === "graph" && drawable ? (
         <MemoryGraph
           chatId={props.chatId}
           notes={exampleNotes ?? graphNotes}
@@ -3202,7 +3408,7 @@ export default function MemoryVault({
           onOpenLinks={(noteId) => void (exampleNotes || openInEditorLinks(noteId))}
         />
       ) : null}
-      {view === "timeline" ? (
+      {view === "timeline" && drawable ? (
         <MemoryTimeline
           chatId={props.chatId}
           notes={timelineNotes}
@@ -3214,7 +3420,7 @@ export default function MemoryVault({
           memoryLabel={memoryLabel}
           busy={Boolean(busy)}
           onFindStoryDates={() => setStoryDatesOpen(true)}
-          onStartStoryDateSave={startStoryDateSave}
+          onStoryDateSaved={applyStoryDate}
           onOpenInEditor={(id) => void openInEditor(id)}
           onOpenLinks={(id) => void openInEditorLinks(id)}
         />
@@ -3226,66 +3432,36 @@ export default function MemoryVault({
         navigator={{
           label: localizeUi("ui.longTermMemory.longtermmemorynavigation.memories"),
           content: (
-            <>
-              <section
-                data-ltm-browser-controls
-                className="mari-editor-panel mari-editor-panel--soft grid grid-cols-2 gap-2 p-3"
-              >
-                <div data-ltm-memory-scope className="col-span-2 grid min-w-0 max-w-full gap-1">
-                  <span className="text-[0.625rem] font-medium text-[var(--marinara-editor-muted)]">
-                    {localizeUi("ui.longTermMemory.memoryvault.currentlyViewingMemoriesIn")}
-                  </span>
-                  {primaryPlaceOptions.length > 1 || scopeTargets.isLoading ? (
-                    <SourceScopeCombobox
-                      targets={primaryPlaceOptions}
-                      value={target?.id ?? "all"}
-                      ariaLabel={localizeUi("ui.longTermMemory.memoryvault.currentlyViewingMemoriesIn")}
-                      testId="vault"
-                      memoryGroups={placeMemoryGroups}
-                      onChange={(id) => {
-                        const next = primaryPlaceOptions.find((option) => option.id === id)?.target;
-                        if (next) void selectTarget(next);
-                      }}
-                    />
-                  ) : (
-                    // One place to look in is not a choice, so it reads as text.
-                    <span data-ltm-memory-scope-static className="min-w-0 truncate text-sm">
-                      {primaryPlaceOptions[0]!.label}
-                    </span>
-                  )}
-                </div>
-                {/* One line: the Filters toggle takes the free width, then the Select and Sources chips. */}
-                <div className="col-span-2 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-ltm-refine
-                    data-ltm-tab-focus
-                    aria-expanded={refineOpen}
-                    aria-controls={refineOpen ? "ltm-vault-filters" : undefined}
-                    onClick={() => setRefineOpen(!refineOpen)}
-                    className="flex min-h-11 min-w-0 items-center gap-2 text-left text-xs font-semibold"
-                    // A real basis, so on a narrow screen the chips wrap below and the summary keeps its width.
-                    style={{ flex: "1 1 12rem" }}
-                  >
-                    <ChevronRight
-                      aria-hidden="true"
-                      size="0.875rem"
-                      className={`shrink-0 transition-transform ${refineOpen ? "rotate-90" : ""}`}
-                    />
-                    <ListFilter aria-hidden="true" size="0.875rem" className="shrink-0" />
-                    <span>{localizeUi("ui.longTermMemory.memoryvault.refine")}</span>
-                    {!refineOpen && refineSummary ? (
-                      <span
-                        data-ltm-refine-active
-                        title={refineSummary}
-                        className="min-w-0 truncate font-normal text-[var(--muted-foreground)]"
-                      >
-                        {refineSummary}
+            <div
+              data-ltm-navigator-panel
+              className="mari-editor-panel min-w-0"
+              onFocus={(event) => revealFocusUnderStickyBar(event, selectionBarRef.current)}
+            >
+              <div data-ltm-navigator-tools className="shrink-0 space-y-2 border-b border-[var(--border)] p-2">
+                <div className="flex items-center gap-2">
+                  <div data-ltm-memory-scope className="min-w-0 flex-1">
+                    {primaryPlaceOptions.length > 1 || scopeTargets.isLoading ? (
+                      <SourceScopeCombobox
+                        targets={primaryPlaceOptions}
+                        value={target?.id ?? "all"}
+                        ariaLabel={localizeUi("ui.longTermMemory.memoryvault.currentlyViewingMemoriesIn")}
+                        testId="vault"
+                        memoryGroups={placeMemoryGroups}
+                        onChange={(id) => {
+                          const next = primaryPlaceOptions.find((option) => option.id === id)?.target;
+                          if (next) void selectTarget(next);
+                        }}
+                      />
+                    ) : (
+                      // One place to look in is not a choice, so it reads as text.
+                      <span data-ltm-memory-scope-static className="min-w-0 truncate text-sm">
+                        {primaryPlaceOptions[0]!.label}
                       </span>
-                    ) : null}
-                  </button>
+                    )}
+                  </div>
                   <Button
-                    chip
+                    className="shrink-0"
+                    style={pressedButtonStyle(selectMode)}
                     onClick={() => {
                       setSelectMode((value) => !value);
                       setChecked(new Set());
@@ -3296,205 +3472,41 @@ export default function MemoryVault({
                       ? localizeUi("ui.longTermMemory.memoryvault.done")
                       : localizeUi("ui.longTermMemory.memoryvault.select")}
                   </Button>
-                  {sourceNoteCount > 0 || sourceFilter ? (
-                    <Button
-                      chip
-                      onClick={() => setSourceFilter((value) => !value)}
-                      aria-pressed={sourceFilter}
-                      data-ltm-source-filter
-                    >
-                      <FileText aria-hidden="true" size="1rem" className="shrink-0" />
-                      {localizeUi("ui.longTermMemory.memoryvault.sources", { value1: sourceNoteCount })}
-                    </Button>
-                  ) : null}
-                  {selectMode ? (
-                    <label className="flex min-h-11 items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4"
-                        checked={
-                          visible.filter((note) => note.type !== "source").length > 0 &&
-                          visible.filter((note) => note.type !== "source").every((note) => checked.has(note.id))
-                        }
+                </div>
+                {selectMode || checked.size ? (
+                  <div className="flex flex-wrap items-center gap-x-3 px-2 text-xs">
+                    <label className="flex min-h-11 items-center gap-2">
+                      <Checkbox
+                        className="shrink-0"
+                        checked={selectable.length > 0 && selectable.every((note) => checked.has(note.id))}
                         onChange={(event) => toggleVisibleSelection(event.target.checked)}
                       />
                       {localizeUi("ui.longTermMemory.memoryvault.selectVisible")}
                     </label>
-                  ) : null}
-                  {selectMode || checked.size ? (
                     <span
                       data-ltm-selection-count
                       id="ltm-selection-count"
-                      className="text-xs text-[var(--muted-foreground)]"
+                      className="ml-auto text-[var(--muted-foreground)]"
                     >
                       {checked.size} {localizeUi("ui.longTermMemory.memoryvault.selected")}
                       {hiddenChecked
                         ? localizeUi("ui.longTermMemory.memoryvault.value1HiddenByFilters", { value1: hiddenChecked })
                         : ""}
                     </span>
-                  ) : null}
-                </div>
-                {refineOpen ? (
-                  <div id="ltm-vault-filters" data-ltm-refine-panel className="col-span-2 grid gap-2 pb-1">
-                    {/* The two selects share a row only while each has room for its longest option. */}
-                    <div
-                      className="grid min-w-0 gap-2"
-                      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))" }}
-                    >
-                      <label className="min-w-0 space-y-1 text-xs font-medium">
-                        <span className="block text-[var(--marinara-editor-muted)]">
-                          {localizeUi("ui.longTermMemory.memoryvault.showMemories")}
-                        </span>
-                        <Select
-                          label={localizeUi("ui.longTermMemory.memoryvault.showMemories")}
-                          className={`${inputClass} min-w-0 max-w-full`}
-                          value={statusFilter}
-                          onChange={setStatusFilter}
-                          options={[
-                            { value: "all", label: localizeUi("ui.longTermMemory.memoryvault.all") },
-                            ...statuses.map((status) => ({ value: status, label: statusLabel(status) })),
-                          ]}
-                        />
-                      </label>
-                      <label className="min-w-0 space-y-1 text-xs font-medium">
-                        <span className="block text-[var(--marinara-editor-muted)]">
-                          {localizeUi("ui.longTermMemory.memoryvault.sortBy")}
-                        </span>
-                        <Select
-                          label={localizeUi("ui.longTermMemory.memoryvault.sortBy")}
-                          className={`${inputClass} min-w-0 max-w-full`}
-                          value={sort}
-                          onChange={(next) => setSort(next as "updated" | "title" | "created")}
-                          options={[
-                            { value: "updated", label: localizeUi("ui.longTermMemory.memoryvault.recentlyUpdated") },
-                            ...sortScopeTargets
-                              .filter((option) => option.id !== "updated")
-                              .map((option) => ({ value: option.id, label: option.label })),
-                          ]}
-                        />
-                      </label>
-                    </div>
-                    <div data-ltm-memory-scope-secondary className="grid min-w-0 max-w-full gap-1">
-                      <span className="text-[0.625rem] font-medium text-[var(--marinara-editor-muted)]">
-                        {localizeUi("ui.longTermMemory.memoryvault.combineWithPlace")}
-                      </span>
-                      <SourceScopeCombobox
-                        targets={secondaryPlaceOptions}
-                        value={secondaryTarget?.id ?? "all"}
-                        ariaLabel={localizeUi("ui.longTermMemory.memoryvault.combineWithPlace")}
-                        testId="vault-secondary"
-                        memoryGroups={placeMemoryGroups}
-                        onChange={(id) =>
-                          selectSecondaryTarget(
-                            secondaryPlaceOptions.find((option) => option.id === id)?.target ?? null,
-                          )
-                        }
-                      />
-                    </div>
-                    <ModeCheckboxes
-                      modes={modes}
-                      selected={filterModes}
-                      onChange={setFilterModes}
-                      labelFor={modeLabel}
-                      legend={localizeUi("ui.longTermMemory.memoryvault.availableModes")}
-                      className="space-y-1"
-                      legendClassName="text-[0.625rem] font-medium text-[var(--marinara-editor-muted)]"
-                      textClassName="text-xs"
-                      fieldsetProps={{ "data-ltm-mode-filter": true }}
-                    />
                   </div>
                 ) : null}
-              </section>
-              {checked.size ? (
-                <section
-                  data-ltm-bulk-actions
-                  aria-labelledby="ltm-selection-count"
-                  className="mari-editor-panel flex flex-wrap items-center gap-2 p-3"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      {...busyActionProps}
-                      onClick={() => {
-                        if (busy) return;
-                        setBulkAvailabilityAction("add");
-                        setBulkAvailabilityTargets([]);
-                        setBulkAvailabilityModes([]);
-                        setBulkEditStatus("");
-                        setAvailabilityOpen("bulk");
-                        setMobilePaneAndFocus("workbench");
-                      }}
-                      data-ltm-bulk-edit
-                    >
-                      {localizeUi("ui.longTermMemory.memoryvault.editSelected")}
-                    </Button>
-                  </div>
-                  <div
-                    role="group"
-                    aria-label={localizeUi("ui.longTermMemory.memoryvault.bulkRemoveGroup")}
-                    className="ml-auto flex flex-wrap items-center gap-2 border-l border-[var(--border)] pl-2"
-                  >
-                    <Button
-                      {...busyActionProps}
-                      onClick={() => {
-                        if (!busy) void batch("archive");
-                      }}
-                    >
-                      <Archive aria-hidden="true" size="1rem" className="shrink-0" />
-                      {localizeUi("ui.longTermMemory.memoryvault.archive")}
-                    </Button>
-                    <Button
-                      destructive
-                      {...busyActionProps}
-                      onClick={() => {
-                        if (!busy) void batch("delete");
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" size="1rem" className="shrink-0" />
-                      {localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
-                    </Button>
-                  </div>
-                </section>
-              ) : null}
+              </div>
               <section
                 ref={navigatorScrollRef}
                 data-ltm-memory-list
-                className="mari-editor-panel min-w-0"
+                className="min-w-0"
                 aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryList")}
                 onScroll={(event) => {
                   const state = navigatorStates.get(contextKey);
                   if (state) state.scrollTop = event.currentTarget.scrollTop;
                 }}
               >
-                {scopeTargets.isError ? (
-                  <StatusSurface tone="danger">
-                    {localizeUi("ui.longTermMemory.memoryvault.memoryScopeCouldNotLoad")}{" "}
-                    <button
-                      type="button"
-                      className="inline-flex min-h-11 items-center underline"
-                      onClick={() => void scopeTargets.refetch()}
-                    >
-                      {localizeUi("ui.longTermMemory.memoryvault.retryMemoryScope")}
-                    </button>
-                  </StatusSurface>
-                ) : null}
-                {!scopeTargetResolved && scopeTargets.isLoading ? (
-                  <StatusSurface busy>{localizeUi("ui.longTermMemory.memoryvault.loadingMemoryScope")}</StatusSurface>
-                ) : null}
-                {scopeTargetResolved && notes.isLoading ? (
-                  <StatusSurface busy>{localizeUi("ui.longTermMemory.memoryvault.loadingMemories")}</StatusSurface>
-                ) : null}
-                {scopeTargetResolved && notes.isError ? (
-                  <StatusSurface tone="danger">
-                    {localizeUi("ui.longTermMemory.memoryvault.memoriesCouldNotLoad")}{" "}
-                    <button
-                      type="button"
-                      className="inline-flex min-h-11 items-center underline"
-                      onClick={() => void notes.refetch()}
-                    >
-                      {localizeUi("ui.longTermMemory.activityview.retry")}
-                    </button>
-                  </StatusSurface>
-                ) : null}
+                {loadStatus}
                 {activeBranchFilter && notes.data ? (
                   <StatusSurface data-ltm-branch-filter={activeBranchFilter}>
                     <span className="min-w-0 flex-1">
@@ -3523,9 +3535,9 @@ export default function MemoryVault({
                       data-ltm-memory-group={type}
                     >
                       <summary
-                        style={{ minHeight: "2.75rem" }}
                         data-ltm-tab-focus
-                        className="flex min-h-11 cursor-pointer items-center gap-2 border-b border-[var(--border)] bg-[var(--secondary)]/35 px-3 text-xs font-semibold"
+                        data-ltm-band
+                        className="flex cursor-pointer items-center gap-2 border-b border-[var(--border)] px-3 font-semibold"
                       >
                         <ChevronRight
                           aria-hidden="true"
@@ -3533,9 +3545,12 @@ export default function MemoryVault({
                           className="transition-transform group-open:rotate-90"
                         />
                         <span>{localizeUi(labelKey)}</span>
-                        <Chip className="ml-auto text-[0.625rem]" data-ltm-group-count>
+                        <span
+                          className="ml-auto text-xs font-normal text-[var(--muted-foreground)]"
+                          data-ltm-group-count
+                        >
                           {count}
-                        </Chip>
+                        </span>
                       </summary>
                       {shown.map(({ note, preview: notePreview, originKey }) => (
                         <VaultRow
@@ -3565,8 +3580,8 @@ export default function MemoryVault({
                           updatedText={rowUpdated(note)}
                           updatedTitle={rowUpdatedTitle(note)}
                           subjectText={rowSubjects(note)}
+                          showStatus={archivedApart && type !== "archived"}
                           selected={draft?.id === note.id}
-                          actionsOpen={openActionNoteId === note.id}
                           selectMode={selectMode}
                           checked={checked.has(note.id)}
                           busy={Boolean(busy)}
@@ -3645,15 +3660,94 @@ export default function MemoryVault({
                   </div>
                 ) : null}
               </section>
-            </>
+              {checked.size ? (
+                <section
+                  ref={selectionBarRef}
+                  data-ltm-bulk-actions
+                  aria-labelledby="ltm-selection-count"
+                  className="border-t border-[var(--border)]"
+                >
+                  <div className="flex flex-wrap items-center gap-2 p-2">
+                    <Button
+                      {...busyActionProps}
+                      aria-expanded={bulkEditOpen}
+                      aria-controls={bulkEditOpen ? "ltm-bulk-edit" : undefined}
+                      style={pressedButtonStyle(bulkEditOpen)}
+                      onClick={() => {
+                        if (busy) return;
+                        setBulkAvailabilityAction("add");
+                        setBulkAvailabilityTargets([]);
+                        setBulkAvailabilityModes([]);
+                        setBulkEditStatus("");
+                        setBulkEditOpen(!bulkEditOpen);
+                      }}
+                      data-ltm-bulk-edit
+                    >
+                      {localizeUi("ui.longTermMemory.memoryvault.editSelected")}
+                    </Button>
+                    <Button
+                      {...busyActionProps}
+                      onClick={() => {
+                        if (!busy) void batch("archive");
+                      }}
+                    >
+                      <Archive aria-hidden="true" size="1rem" className="shrink-0" />
+                      {localizeUi("ui.longTermMemory.memoryvault.archive")}
+                    </Button>
+                    <Button
+                      destructive
+                      {...busyActionProps}
+                      onClick={() => {
+                        if (!busy) void batch("delete");
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" size="1rem" className="shrink-0" />
+                      {localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
+                    </Button>
+                  </div>
+                  {bulkEditOpen ? (
+                    <div id="ltm-bulk-edit" data-ltm-bulk-edit-form className="border-t border-[var(--border)]">
+                      <BulkAvailabilityWorkbench
+                        notes={allNotes.filter((note) => checked.has(note.id))}
+                        action={bulkAvailabilityAction}
+                        selectedTargets={bulkAvailabilityTargets}
+                        modes={bulkAvailabilityModes}
+                        availabilityTargets={availabilityTargets}
+                        locale={locale}
+                        pending={Boolean(busy)}
+                        localizeUi={localizeUi}
+                        modeLabel={modeLabel}
+                        onActionChange={setBulkAvailabilityAction}
+                        onModesChange={setBulkAvailabilityModes}
+                        onTargetsChange={setBulkAvailabilityTargets}
+                        status={bulkEditStatus}
+                        statuses={statuses}
+                        statusLabel={statusLabel}
+                        onStatusChange={setBulkEditStatus}
+                        onApply={() => {
+                          if (busy || batchPendingRef.current) return;
+                          setBulkEditOpen(false);
+                          void batch("edit");
+                        }}
+                        onCancel={() => {
+                          setBulkEditOpen(false);
+                          vaultRef.current?.querySelector<HTMLElement>("[data-ltm-bulk-edit]")?.focus();
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </section>
+              ) : null}
+            </div>
           ),
         }}
         workbench={{
           label: localizeUi("ui.longTermMemory.memoryvault.memoryEditor"),
-          disabled: !draft && availabilityOpen !== "bulk",
+          disabled: !draft,
           content:
-            availabilityOpen === "single" && draft ? (
+            availabilityOpen && draft ? (
               <MemoryAvailabilityWorkbench
+                key={JSON.stringify([draft.scope, draft.modes])}
                 note={draft}
                 originalNote={saved ? (JSON.parse(saved) as LtmNote) : null}
                 isNew={isNew}
@@ -3662,32 +3756,7 @@ export default function MemoryVault({
                 localizeUi={localizeUi}
                 modeLabel={modeLabel}
                 onSave={saveAvailability}
-                onCancel={() => setAvailabilityOpen(null)}
-              />
-            ) : availabilityOpen === "bulk" ? (
-              <BulkAvailabilityWorkbench
-                notes={allNotes.filter((note) => checked.has(note.id))}
-                action={bulkAvailabilityAction}
-                selectedTargets={bulkAvailabilityTargets}
-                modes={bulkAvailabilityModes}
-                availabilityTargets={availabilityTargets}
-                locale={locale}
-                pending={Boolean(busy)}
-                localizeUi={localizeUi}
-                modeLabel={modeLabel}
-                onActionChange={setBulkAvailabilityAction}
-                onModesChange={setBulkAvailabilityModes}
-                onTargetsChange={setBulkAvailabilityTargets}
-                status={bulkEditStatus}
-                statuses={statuses}
-                statusLabel={statusLabel}
-                onStatusChange={setBulkEditStatus}
-                onApply={() => {
-                  if (busy || batchPendingRef.current) return;
-                  setAvailabilityOpen(null);
-                  void batch("edit");
-                }}
-                onCancel={() => setAvailabilityOpen(null)}
+                onCancel={() => setAvailabilityOpen(false)}
               />
             ) : (
               <section
@@ -3772,44 +3841,30 @@ export default function MemoryVault({
                     </section>
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-semibold">
+                  <div data-ltm-note-open data-details={detailsOpen}>
+                    <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-[var(--border)] pb-3">
+                      <div className="min-w-0 space-y-1" style={{ flex: "1 1 12rem" }}>
+                        <h3 className="break-words text-lg font-semibold leading-snug">
                           {isNew ? localizeUi("ui.longTermMemory.memoryvault.newMemory") : memoryLabel(draft)}
                         </h3>
-                        {isNew ? (
-                          <label className="mt-1 block text-xs font-medium text-[var(--muted-foreground)]">
-                            <span>{localizeUi("ui.longTermMemory.memoryvault.memoryType")}</span>
-                            <Select
-                              label={localizeUi("ui.longTermMemory.memoryvault.memoryType")}
-                              className={`${inputClass} mt-1`}
-                              value={draft.type}
-                              onChange={changeNewMemoryType}
-                              options={noteTypes.map((type) => ({ value: type, label: noteTypeLabel(type) }))}
-                            />
-                          </label>
-                        ) : (
-                          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                            {localizeUi("ui.longTermMemory.memoryvault.memoryTypeValue", {
-                              type: noteTypeLabel(draft.type),
-                            })}
-                          </p>
-                        )}
-                        <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted-foreground)]">
+                          {isNew ? null : (
+                            <span data-ltm-note-facts>
+                              {[
+                                noteTypeLabel(draft.type),
+                                rowUpdated(draft)
+                                  ? localizeUi("ui.longTermMemory.memoryvault.updatedAge", { age: rowUpdated(draft)! })
+                                  : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </span>
+                          )}
                           {draftOriginKey ? <Chip data-ltm-origin-chip>{localizeUi(draftOriginKey)}</Chip> : null}
-                          {!hasExplicitScope(draft.scope) ? (
-                            <Chip>{localizeUi("ui.longTermMemory.memoryvault.availableEverywhere")}</Chip>
-                          ) : null}
                           {draft.conflicts?.some((conflict) => conflict.resolution === "pending") ? (
                             <Chip tone="critical">{localizeUi("ui.longTermMemory.memoryvault.conflicts")}</Chip>
                           ) : null}
-                          {draft.status === "archived" ? (
-                            <Chip>{localizeUi("ui.longTermMemory.memoryvault.archived")}</Chip>
-                          ) : null}
-                          {Object.values(draft.sections).some((section) =>
-                            section.contributions?.some((contribution) => contribution.owner === "manual"),
-                          ) ? (
+                          {editedManually ? (
                             <Chip data-ltm-accent-border>
                               {localizeUi("ui.longTermMemory.memoryvault.editedManually")}
                             </Chip>
@@ -3818,17 +3873,22 @@ export default function MemoryVault({
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
-                          onClick={() => {
-                            const next = !detailsOpen;
-                            setDetailsOpen(next);
-                            setMobilePaneAndFocus(next ? "inspector" : "workbench");
-                          }}
-                          aria-pressed={detailsOpen}
                           data-ltm-details-toggle
-                          className={`inline-flex min-h-11 items-center gap-2 ${detailsOpen ? "bg-[var(--accent)]" : ""}`}
+                          aria-expanded={detailsOpen}
+                          aria-controls={detailsOpen ? "ltm-memory-info" : undefined}
+                          title={localizeUi("ui.longTermMemory.memoryvault.memoryDetailsHint")}
+                          className="shrink-0"
+                          style={pressedButtonStyle(detailsOpen)}
+                          onClick={() => setDetailsOpen(!detailsOpen)}
                         >
+                          <PanelRight aria-hidden="true" size="1rem" className="shrink-0" />
                           {localizeUi("ui.longTermMemory.memoryvault.memoryDetails")}
                         </Button>
+                        {isNew ? (
+                          <Button onClick={() => void closeDraft()} data-ltm-cancel-new>
+                            {localizeUi("ui.longTermMemory.memoryvault.cancel")}
+                          </Button>
+                        ) : null}
                         {/* Save keeps its label and primary tone and stays focusable while off (UI.md: `aria-disabled`,
                             guarded handler); the polite status beside it carries Saving, and shows Saved for the eye while
                             the vault banner's "Memory saved" notice announces it, so one save speaks once. The region is
@@ -3853,622 +3913,222 @@ export default function MemoryVault({
                             {saveState === "saved" ? <span aria-hidden="true">{saveStatus}</span> : saveStatus}
                           </span>
                         </span>
-                        <Button onClick={() => void closeDraft()}>
-                          {localizeUi("ui.longTermMemory.memoryvault.close")}
-                        </Button>
+                        {isNew ? null : (
+                          <ActionMenu
+                            label={localizeUi("ui.longTermMemory.memoryvault.moreMemoryActions")}
+                            toggleProps={{ "data-ltm-note-more": true }}
+                            menuProps={{ "data-ltm-note-more-menu": true }}
+                          >
+                            <ActionMenuItem
+                              icon={draft.status === "archived" ? ArchiveRestore : Archive}
+                              label={localizeUi(
+                                draft.status === "archived"
+                                  ? "ui.longTermMemory.memoryvault.restore"
+                                  : "ui.longTermMemory.memoryvault.archive",
+                              )}
+                              locked={Boolean(busy)}
+                              onSelect={() =>
+                                void runNoteAction(draft, draft.status === "archived" ? "restore" : "archive")
+                              }
+                              data-ltm-note-archive
+                            />
+                            {draft.type === "character" && draft.status !== "archived" ? (
+                              <ActionMenuItem
+                                icon={Sparkles}
+                                label={localizeUi("ui.longTermMemory.tidySections.title")}
+                                locked={Boolean(busy)}
+                                onSelect={() => void beginTidySections()}
+                                data-ltm-tidy-sections
+                              />
+                            ) : null}
+                            <ActionMenuItem
+                              icon={History}
+                              label={localizeUi("ui.longTermMemory.memoryvault.openDebugLog")}
+                              onSelect={() => onOpenActivity?.(draft.id)}
+                              data-ltm-note-activity
+                            />
+                            <ActionMenuItem
+                              icon={X}
+                              label={localizeUi("ui.longTermMemory.memoryvault.close")}
+                              onSelect={() => void closeDraft()}
+                              data-ltm-note-close
+                            />
+                            <ActionMenuItem
+                              icon={Trash2}
+                              label={localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
+                              destructive
+                              locked={Boolean(busy)}
+                              onSelect={() => void runNoteAction(draft, "delete")}
+                              data-ltm-note-delete
+                            />
+                          </ActionMenu>
+                        )}
                       </div>
                     </header>
-                    <section
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-[var(--border)] p-3"
-                      data-ltm-availability-summary
-                    >
-                      <div className="min-w-0">
-                        <h4 className="text-xs font-semibold">
-                          {localizeUi("ui.longTermMemory.memoryvault.memoryAvailability")}
-                        </h4>
-                        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-                          {hasExplicitScope(draft.scope)
-                            ? localizeUi("ui.longTermMemory.memoryvault.availabilitySummary", {
-                                places: availabilityEntries(
-                                  draft.scope,
-                                  pickerTargets,
-                                  unavailablePlaceLabels,
-                                  availabilityTargets.chats,
-                                ).length,
-                                modes: draft.modes.length,
-                              })
-                            : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere")}
-                        </p>
-                        {isNew && !hasExplicitScope(draft.scope) ? (
-                          <p className="text-xs text-[var(--destructive)]">
-                            {localizeUi("ui.longTermMemory.memoryvault.availabilityPlaceRequired")}
-                          </p>
-                        ) : null}
-                      </div>
-                      <Button className="shrink-0" onClick={openAvailability}>
-                        {hasExplicitScope(draft.scope)
-                          ? localizeUi("ui.longTermMemory.memoryvault.editAvailability")
-                          : localizeUi("ui.longTermMemory.memoryvault.chooseWhereUsed")}
-                      </Button>
-                    </section>
-                    {validation.length ? (
-                      <div ref={validationRef} tabIndex={-1} data-ltm-validation-summary>
-                        <StatusSurface tone="danger">
-                          <ul className="space-y-1">
-                            {validation.map((issue) => (
-                              <li key={`${issue.focus}-${issue.message}`}>
-                                <button
-                                  type="button"
-                                  className="inline-flex min-h-11 items-center text-left underline underline-offset-2"
-                                  onClick={() => focusValidation(issue.focus)}
-                                >
-                                  {issue.message}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        </StatusSurface>
-                      </div>
-                    ) : null}
-                    <div data-ltm-note-layout data-details-open={detailsOpen} className="min-w-0">
-                      <div data-ltm-note-editor className="space-y-4">
-                        <div data-ltm-note-title-status className="grid gap-3">
-                          <div className="space-y-1 text-xs font-medium">
-                            <label htmlFor={`${statusInputId}-title`} className="flex min-h-7 items-center">
-                              {localizeUi("ui.longTermMemory.memoryvault.title")}
-                            </label>
-                            <input
-                              id={`${statusInputId}-title`}
-                              className={inputClass}
-                              data-ltm-field="title"
-                              value={draft.title ?? ""}
-                              aria-invalid={!draft.title?.trim()}
-                              aria-describedby={!draft.title?.trim() ? `${statusInputId}-title-error` : undefined}
-                              onChange={(event) => update("title", event.target.value)}
-                            />
-                            {!draft.title?.trim() ? (
-                              <p id={`${statusInputId}-title-error`} className="text-xs text-[var(--destructive)]">
-                                {localizeUi("ui.longTermMemory.memoryvault.memoryTitleRequired")}
-                              </p>
-                            ) : null}
-                          </div>
-                          <div className="space-y-1 text-xs font-medium">
-                            <div className="flex min-h-7 items-center gap-1">
-                              <label htmlFor={statusInputId}>
-                                {localizeUi("ui.longTermMemory.memoryvault.status")}
-                              </label>
-                              <InfoPopover
-                                label={localizeUi("ui.longTermMemory.memoryvault.status")}
-                                content={
-                                  draft.status === "resolved"
-                                    ? localizeUi(
-                                        settings.data?.longTermMemoryIncludeResolved
-                                          ? "ui.longTermMemory.memoryvault.resolvedIncludedInRecall"
-                                          : "ui.longTermMemory.memoryvault.resolvedExcludedFromRecall",
-                                      )
-                                    : localizeUi("ui.longTermMemory.memoryvault.statusHelp")
-                                }
-                                compact
-                              />
-                            </div>
-                            <Select
-                              id={statusInputId}
-                              label={localizeUi("ui.longTermMemory.memoryvault.status")}
-                              className={`${inputClass} relative`}
-                              value={draft.status}
-                              onChange={(status) => update("status", status)}
-                              options={statuses.map((status) => ({ value: status, label: statusLabel(status) }))}
-                            />
-                          </div>
-                        </div>
-                        {draft.type === "character" || draft.type === "relationship" ? (
-                          <section className="space-y-2 text-xs font-medium" data-ltm-field="subjects">
-                            <span>
-                              {draft.type === "character"
-                                ? localizeUi("ui.longTermMemory.memoryvault.personThisMemoryDescribes")
-                                : localizeUi("ui.longTermMemory.memoryvault.peopleInThisRelationship")}
-                            </span>
-                            {localCharacters.isLoading && !localCharacters.data ? (
-                              <StatusSurface compact busy>
-                                {localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacters")}
-                              </StatusSurface>
-                            ) : localCharacters.isError && !localCharacters.data ? (
-                              <StatusSurface compact tone="danger">
-                                <span className="mr-auto">
-                                  {localizeUi("ui.longTermMemory.memoryvault.localCharactersUnavailable")}
-                                </span>
-                                <Button onClick={() => void localCharacters.refetch()}>
-                                  {localizeUi("ui.longTermMemory.memoryvault.retryLocalCharacters")}
-                                </Button>
-                              </StatusSurface>
-                            ) : null}
-                            <div className="flex flex-wrap gap-1.5">
-                              {(draft.subjects ?? []).map((subject, index) => (
-                                <RemovableChip
-                                  key={subject.key}
-                                  label={subjectLabel(subject)}
-                                  onRemove={() =>
-                                    update("subjects", draft.subjects?.filter((_, item) => item !== index) ?? [])
-                                  }
-                                >
-                                  {subjectLabel(subject)}
-                                </RemovableChip>
-                              ))}
-                            </div>
-                            {!subjectLimitReached ? (
-                              <SearchPicker
-                                testId="subject"
-                                items={subjectPickerItems}
-                                placeholder={localizeUi("ui.longTermMemory.memoryvault.chooseSubject")}
-                                emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noSubjectTargets")}
-                                clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
-                                onSelect={(item) => {
-                                  const target = pickerTargets.find(
-                                    (candidate) => `${candidate.kind}:${candidate.id}` === item.id,
-                                  );
-                                  if (target) selectSubjectTarget(target);
-                                }}
-                              />
-                            ) : null}
-                          </section>
-                        ) : null}
-                        <section className="space-y-3" data-ltm-details tabIndex={-1}>
-                          <div className="flex flex-wrap items-end gap-2">
-                            <h4 className="mr-auto text-xs font-medium">
-                              {localizeUi("ui.longTermMemory.memoryvault.memorySections")}
-                            </h4>
-                            {draft.type === "character" && !isNew && draft.status !== "archived" ? (
-                              <Button
-                                data-ltm-tidy-sections
-                                {...busyActionProps}
-                                onClick={() => void beginTidySections()}
-                              >
-                                <Sparkles aria-hidden="true" size="0.875rem" />
-                                {localizeUi("ui.longTermMemory.tidySections.title")}
-                              </Button>
-                            ) : null}
-                            {!addingSection ? (
-                              <Button
-                                ref={addSectionButtonRef}
-                                onClick={() => {
-                                  setSectionError("");
-                                  setAddingSection(true);
-                                }}
-                              >
-                                <Plus aria-hidden="true" size="1rem" className="shrink-0" />
-                                {localizeUi("ui.longTermMemory.memoryvault.createNewMemoryDetail")}
-                              </Button>
-                            ) : null}
-                          </div>
-                          {addingSection ? (
-                            <div className="flex flex-wrap items-end gap-2 rounded-md border border-[var(--border)] p-3">
-                              <label className="min-w-0 flex-1 space-y-1 text-xs font-medium">
-                                <span>{localizeUi("ui.longTermMemory.memoryvault.nameThisDetail")}</span>
-                                <input
-                                  ref={sectionInputRef}
-                                  autoFocus
-                                  className={inputClass}
-                                  value={sectionKey}
-                                  onChange={(event) => {
-                                    setSectionKey(event.target.value);
-                                    setSectionError("");
-                                  }}
-                                  placeholder={localizeUi("ui.longTermMemory.memoryvault.detailNameExample")}
-                                  aria-label={localizeUi("ui.longTermMemory.memoryvault.newSectionName")}
-                                  aria-invalid={sectionError ? true : undefined}
-                                  aria-describedby={
-                                    sectionError ? "ltm-new-section-error ltm-new-section-key" : "ltm-new-section-key"
-                                  }
-                                />
-                                <span id="ltm-new-section-key" className="block text-[var(--muted-foreground)]">
-                                  {localizeUi("ui.longTermMemory.memoryvault.storedKey")}:{" "}
-                                  {normalizeDetailName(sectionKey) ||
-                                    localizeUi("ui.longTermMemory.memoryvault.notSet")}
-                                </span>
-                                {sectionError ? (
-                                  <span id="ltm-new-section-error" className="block text-[var(--destructive)]">
-                                    {sectionError}
-                                  </span>
-                                ) : null}
-                              </label>
-                              <Button onClick={addSection} disabled={!sectionKey.trim()}>
-                                <Plus aria-hidden="true" size="1rem" className="shrink-0" />
-                                {localizeUi("ui.longTermMemory.memoryvault.addSection")}
-                              </Button>
-                              <Button
-                                onClick={() => {
-                                  setAddingSection(false);
-                                  setSectionKey("");
-                                  setSectionError("");
-                                  requestAnimationFrame(() => addSectionButtonRef.current?.focus());
-                                }}
-                              >
-                                {localizeUi("ui.longTermMemory.memoryvault.cancel")}
-                              </Button>
-                            </div>
-                          ) : null}
-                          {Object.entries(draft.sections).map(([key, section]) => (
-                            <article key={key} className="space-y-2 rounded-md border border-[var(--border)] p-3">
-                              <div className="flex items-center justify-between">
-                                <label htmlFor={`ltm-section-${key}`} className="text-xs font-semibold">
-                                  {noteTypeLabel(key)}
-                                </label>
-                                {draft.type !== "source" ? (
-                                  <div className="flex items-center gap-1">
-                                    <IconButton
-                                      icon={Trash2}
-                                      label={localizeUi("ui.longTermMemory.memoryvault.removeValue1Section", {
-                                        value1: key,
-                                      })}
-                                      destructive
-                                      {...busyActionProps}
-                                      onClick={() => void deleteSection(key)}
-                                    />
-                                  </div>
-                                ) : null}
-                              </div>
-                              <fieldset disabled={draft.type === "source"} className="space-y-2">
-                                <textarea
-                                  id={`ltm-section-${key}`}
-                                  data-ltm-field="section"
-                                  className={`${inputClass} min-h-28 py-2`}
-                                  style={{ maxHeight: "16rem", overflowY: "auto" }}
-                                  value={section.text}
-                                  placeholder={localizeUi("ui.longTermMemory.memoryvault.addDurableContextHere")}
-                                  aria-invalid={emptyDetailInvalid(section.text)}
-                                  aria-describedby={
-                                    emptyDetailInvalid(section.text) ? `ltm-section-${key}-error` : undefined
-                                  }
-                                  onInput={(event) => {
-                                    const textarea = event.currentTarget;
-                                    textarea.style.height = "auto";
-                                    textarea.style.height = `${Math.min(textarea.scrollHeight, 256)}px`;
-                                  }}
-                                  onChange={(event) =>
-                                    update("sections", {
-                                      ...draft.sections,
-                                      [key]: {
-                                        ...section,
-                                        text: event.target.value,
-                                        updatedAt: new Date().toISOString(),
-                                      },
-                                    })
-                                  }
-                                />
-                                {emptyDetailInvalid(section.text) ? (
-                                  <p id={`ltm-section-${key}-error`} className="text-xs text-[var(--destructive)]">
-                                    {localizeUi("ui.longTermMemory.memoryvault.detailTextRequired")}
-                                  </p>
-                                ) : null}
-                              </fieldset>
-                              {draft.conflicts?.map((conflict, index) =>
-                                conflict.resolution === "pending" && conflictMatchesSection(conflict.field, key) ? (
-                                  <section
-                                    key={`${conflict.field}-${index}`}
-                                    className="space-y-2 border-t border-[var(--destructive)]/35 pt-2"
-                                    data-ltm-detail-conflict
-                                  >
-                                    <p className="text-xs font-semibold text-[var(--destructive)]">
-                                      {localizeUi("ui.longTermMemory.memoryvault.conflictNeedsResolution")}
-                                    </p>
-                                    <p className="text-xs text-[var(--muted-foreground)]">{conflict.proposed}</p>
-                                    <Button onClick={() => updateConflict(index, section.text)}>
-                                      {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
-                                    </Button>
-                                  </section>
-                                ) : null,
-                              )}
-                            </article>
-                          ))}
-                        </section>
-                      </div>
-                      {inspectorMount
-                        ? createPortal(
-                            <aside
-                              data-ltm-note-inspector
-                              aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryInspector")}
-                              className="mari-editor-panel min-w-0 space-y-4 p-3"
+                    {detailsOpen ? (
+                      <aside
+                        id="ltm-memory-info"
+                        data-ltm-note-inspector
+                        aria-label={localizeUi("ui.longTermMemory.memoryvault.memoryDetails")}
+                        className="min-w-0"
+                      >
+                        <div data-ltm-info-boxes className="space-y-2">
+                          {isNew ? null : (
+                            <InfoBox
+                              {...infoBox("importance")}
+                              title={localizeUi("ui.longTermMemory.memoryvault.importanceAndDate")}
+                              summary={<StoryDateSummary noteId={draft.id} before={importanceSummary} />}
                             >
-                              <details
-                                open
-                                data-ltm-memory-options
-                                className="group rounded-md border border-[var(--border)]"
-                              >
-                                <summary
-                                  data-ltm-tab-focus
-                                  className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-                                >
-                                  <ChevronRight
-                                    aria-hidden="true"
-                                    size="0.875rem"
-                                    className="shrink-0 transition-transform group-open:rotate-90"
-                                  />
-                                  {localizeUi("ui.longTermMemory.memoryvault.keywordsAndLinks")}
-                                </summary>
-                                <section
-                                  data-ltm-keyword-editor
-                                  className="space-y-2 border-t border-[var(--border)] px-3 py-3"
-                                >
-                                  <h4 className="text-xs font-medium">
-                                    {localizeUi("ui.longTermMemory.memoryvault.keywords")}
-                                  </h4>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {activeKeywordValues(draft).map((keyword) => {
-                                      const generated = getLtmKeywordIntent(draft).generated.some(
-                                        (value) => ltmKeywordKey(value) === ltmKeywordKey(keyword),
-                                      );
-                                      return (
-                                        <RemovableChip
-                                          key={keyword}
-                                          label={`${generated ? localizeUi("ui.longTermMemory.memoryvault.generated") : localizeUi("ui.longTermMemory.memoryvault.addedManually")}: ${keyword}`}
-                                          onRemove={() =>
-                                            setDraft((current) =>
-                                              current ? { ...current, ...removeLtmKeyword(current, keyword) } : current,
-                                            )
-                                          }
-                                        >
-                                          <span className="font-medium">
-                                            {generated
-                                              ? localizeUi("ui.longTermMemory.memoryvault.generated")
-                                              : localizeUi("ui.longTermMemory.memoryvault.addedManually")}
-                                          </span>
-                                          : {keyword}
-                                        </RemovableChip>
-                                      );
-                                    })}
-                                  </div>
-                                  <div className="flex flex-wrap gap-2">
-                                    <input
-                                      className={`${inputClass} min-w-0 flex-1 basis-[min(100%,10rem)]`}
-                                      value={keywordInput}
-                                      onChange={(event) => setKeywordInput(event.target.value)}
-                                      onKeyDown={(event) => {
-                                        if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                                        event.preventDefault();
-                                        addKeywords();
-                                      }}
-                                      placeholder={localizeUi("ui.longTermMemory.memoryvault.addKeyword")}
-                                      aria-label={localizeUi("ui.longTermMemory.memoryvault.addKeyword")}
-                                      aria-invalid={visibleKeywordError ? true : undefined}
-                                      aria-describedby={visibleKeywordError ? "ltm-keyword-error" : undefined}
-                                      data-ltm-keyword-input
-                                    />
-                                    <Button disabled={!keywordInput.trim()} onClick={addKeywords} data-ltm-keyword-add>
-                                      <Plus aria-hidden="true" size="0.75rem" />
-                                      {localizeUi("ui.longTermMemory.tokeneditor.add")}
-                                    </Button>
-                                  </div>
-                                  {visibleKeywordError ? (
-                                    <p
-                                      id="ltm-keyword-error"
-                                      role="alert"
-                                      data-ltm-keyword-error
-                                      className="text-xs text-[var(--destructive)]"
-                                    >
-                                      {visibleKeywordError}
-                                    </p>
-                                  ) : null}
-                                </section>
-                                {draft.type === "thread" || draft.type === "world" || draft.type === "tone" ? (
-                                  <section className="space-y-2 border-t border-[var(--border)] px-3 pt-3">
-                                    {draft.type === "thread" ? (
-                                      <label className="flex min-h-11 items-center gap-2 text-sm">
-                                        <input
-                                          type="checkbox"
-                                          className="h-4 w-4"
-                                          checked={draft.tags.includes("quest")}
-                                          onChange={(event) =>
-                                            update(
-                                              "tags",
-                                              event.target.checked
-                                                ? [...draft.tags, "quest"]
-                                                : draft.tags.filter((tag) => tag !== "quest"),
-                                            )
-                                          }
-                                        />
-                                        {localizeUi("ui.longTermMemory.memoryvault.questMemory")}
-                                      </label>
-                                    ) : null}
-                                    {draft.type !== "thread" ? (
-                                      <label className="flex min-h-11 items-center gap-2 text-sm">
-                                        <input
-                                          type="checkbox"
-                                          className="h-4 w-4"
-                                          checked={draft.tags.includes("anchor")}
-                                          onChange={(event) =>
-                                            update(
-                                              "tags",
-                                              event.target.checked
-                                                ? [...draft.tags, "anchor"]
-                                                : draft.tags.filter((tag) => tag !== "anchor"),
-                                            )
-                                          }
-                                        />
-                                        {localizeUi("ui.longTermMemory.memoryvault.recurringMemory")}
-                                      </label>
-                                    ) : null}
-                                  </section>
-                                ) : null}
-                                <details className="space-y-2 border-t border-[var(--border)] px-3 py-3">
-                                  <summary
-                                    data-ltm-tab-focus
-                                    className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-medium [&::-webkit-details-marker]:hidden"
-                                  >
-                                    <ChevronRight
-                                      aria-hidden="true"
-                                      size="0.875rem"
-                                      data-ltm-chevron
-                                      className="shrink-0 transition-transform"
-                                    />
-                                    {localizeUi("ui.longTermMemory.memoryvault.renameDetails")}
-                                  </summary>
-                                  <div className="flex flex-wrap gap-2">
-                                    {Object.keys(draft.sections).map((key) => (
-                                      <Button
-                                        key={key}
-                                        data-ltm-rename-detail={key}
-                                        disabled={isNew}
-                                        {...busyActionProps}
-                                        onClick={() => void beginRename(key)}
-                                      >
-                                        {localizeUi("ui.longTermMemory.memoryvault.renameDetail")}: {noteTypeLabel(key)}
-                                      </Button>
-                                    ))}
-                                  </div>
-                                </details>
-                                <details
-                                  className="space-y-2 border-t border-[var(--border)] px-3 py-3"
-                                  data-ltm-linked-memories
-                                >
-                                  <summary
-                                    data-ltm-tab-focus
-                                    className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-medium [&::-webkit-details-marker]:hidden"
-                                  >
-                                    <ChevronRight
-                                      aria-hidden="true"
-                                      size="0.875rem"
-                                      data-ltm-chevron
-                                      className="shrink-0 transition-transform"
-                                    />
-                                    {localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
-                                    <span className="text-[var(--muted-foreground)]">
-                                      ({outgoingLinks.length}{" "}
-                                      {localizeUi("ui.longTermMemory.memoryvault.linksFromThisMemory")},{" "}
-                                      {incomingLinks.length}{" "}
-                                      {localizeUi("ui.longTermMemory.memoryvault.memoriesLinkingHere")})
-                                    </span>
-                                  </summary>
-                                  <div className="flex min-h-11 items-center">
-                                    <InfoPopover
-                                      label={localizeUi("ui.longTermMemory.memoryvault.linkedMemories")}
-                                      content={localizeUi(
-                                        "ui.longTermMemory.memoryvault.explicitRelationshipsUsedToConnectThisMemoryToRelated",
-                                      )}
-                                      compact
-                                    />
-                                  </div>
-                                  <LinkedMemories
-                                    outgoing={outgoingLinks}
-                                    extractedFrom={draft.links.filter((link) => link.relation === "extracted_from")}
-                                    incoming={incomingLinks}
-                                    notesById={linkTitlesById}
-                                    deletedIds={deletedLinkIds}
-                                    memoryLabel={memoryLabel}
-                                    relationLabel={relationLabel}
-                                    onOpen={(noteId) => void openLinkedNote(noteId)}
-                                    onRemove={(link) =>
-                                      update(
-                                        "links",
-                                        draft.links.filter((candidate) => candidate !== link),
-                                      )
-                                    }
-                                  />
-                                  <div data-ltm-inspector-fields className="grid gap-2">
-                                    {linkTarget ? (
-                                      <RemovableChip
-                                        removeLabel={localizeUi("ui.longTermMemory.memoryvault.clearLinkTarget")}
-                                        onRemove={() => {
-                                          flushSync(() => setLinkTarget(""));
-                                          document
-                                            .querySelector<HTMLInputElement>('[data-ltm-picker-search="link"]')
-                                            ?.focus();
-                                        }}
-                                        data-ltm-link-target={linkTarget}
-                                      >
-                                        {memoryLabel(linkTitlesById.get(linkTarget))}
-                                      </RemovableChip>
-                                    ) : (
-                                      <SearchPicker
-                                        testId="link"
-                                        items={linkPickerItems}
-                                        placeholder={localizeUi("ui.longTermMemory.memoryvault.searchMemoryToLink")}
-                                        emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noMatchingMemories")}
-                                        clearLabel={localizeUi("ui.longTermMemory.memoryvault.clearTargetSearch")}
-                                        onSelect={(item) => {
-                                          flushSync(() => setLinkTarget(item.id));
-                                          document.getElementById(linkRelationId)?.focus();
-                                        }}
-                                      />
-                                    )}
-                                    <Select
-                                      id={linkRelationId}
-                                      label={localizeUi("ui.longTermMemory.memorysettings.relationship")}
-                                      className={inputClass}
-                                      value={linkRelation}
-                                      onChange={setLinkRelation}
-                                      options={recommendedRelations[draft.type].map((relation) => ({
-                                        value: relation,
-                                        label: relationLabel(relation),
-                                      }))}
-                                    />
-                                    <details>
-                                      <summary
-                                        data-ltm-tab-focus
-                                        className="flex min-h-11 w-full cursor-pointer list-none items-center gap-1 text-xs underline underline-offset-2 [&::-webkit-details-marker]:hidden"
-                                      >
-                                        <ChevronRight
-                                          aria-hidden="true"
-                                          size="0.875rem"
-                                          data-ltm-chevron
-                                          className="shrink-0 transition-transform"
-                                        />
-                                        {localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
-                                      </summary>
-                                      <Select
-                                        label={localizeUi("ui.longTermMemory.memoryvault.moreLinkTypes")}
-                                        className={`${inputClass} mt-2`}
-                                        value={linkRelation}
-                                        onChange={setLinkRelation}
-                                        options={relations
-                                          .filter(
-                                            (relation) =>
-                                              relation !== "extracted_from" &&
-                                              !recommendedRelations[draft.type].includes(relation),
-                                          )
-                                          .map((relation) => ({ value: relation, label: relationLabel(relation) }))}
-                                      />
-                                    </details>
-                                    <Button onClick={addLink} disabled={!linkTarget}>
-                                      <Link2 aria-hidden="true" size="1rem" className="shrink-0" />
-                                      {localizeUi("ui.longTermMemory.memoryvault.link")}
-                                    </Button>
-                                  </div>
-                                </details>
-                              </details>
-                              <details className="group rounded-md border border-[var(--border)]" data-ltm-record-info>
-                                <summary
-                                  data-ltm-tab-focus
-                                  className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"
-                                >
-                                  <ChevronRight
-                                    aria-hidden="true"
-                                    size="0.875rem"
-                                    className="shrink-0 transition-transform group-open:rotate-90"
-                                  />
-                                  {localizeUi("ui.longTermMemory.memoryvault.recordInfo")}
-                                </summary>
-                                <dl className="space-y-3 border-t border-[var(--border)] px-3 py-3 text-xs text-[var(--muted-foreground)]">
-                                  {Object.entries(draft.sections).map(([key, section]) => (
-                                    <div key={key}>
-                                      <dt className="font-medium text-[var(--foreground)]">{noteTypeLabel(key)}</dt>
-                                      <dd>
-                                        {section.contributions?.some((contribution) => contribution.owner === "manual")
-                                          ? localizeUi("ui.longTermMemory.memoryvault.editedManually")
-                                          : ""}
+                              <dl className="space-y-3 text-xs text-[var(--muted-foreground)]">
+                                <div data-ltm-note-importance>
+                                  <dt className="font-medium text-[var(--foreground)]">
+                                    {localizeUi("ui.longTermMemory.memoryvault.importance")}
+                                  </dt>
+                                  {ratedSections.length ? (
+                                    ratedSections.map(([key, section]) => (
+                                      <dd key={key} className="mt-0.5">
+                                        {ratedSections.length > 1 ? `${noteTypeLabel(key)}: ` : ""}
+                                        {localizedLabel(section.importance!, localizeUi, labelKeys.importance)}
                                       </dd>
-                                      {/* Tidy sections' absorbed-piece markers are bookkeeping, not evidence to read. */}
-                                      {section.evidence?.some((value) => !value.startsWith("absorbed:")) ? (
-                                        <dd>
-                                          {localizeUi("ui.longTermMemory.memoryvault.evidence")}:{" "}
-                                          {section.evidence
-                                            .filter((value) => !value.startsWith("absorbed:"))
-                                            .join("; ")}
-                                        </dd>
+                                    ))
+                                  ) : (
+                                    <dd className="mt-0.5">{localizeUi("ui.longTermMemory.memoryvault.notSet")}</dd>
+                                  )}
+                                </div>
+                                <div data-ltm-record-story-date>
+                                  <dt className="font-medium text-[var(--foreground)]">
+                                    {localizeUi("ui.longTermMemory.memoryvault.storyDate")}
+                                  </dt>
+                                  <dd className="mt-0.5 break-words">
+                                    <StoryDateLine
+                                      key={draft.id}
+                                      noteId={draft.id}
+                                      vaultBusy={Boolean(busy)}
+                                      onSaved={applyStoryDate}
+                                    />
+                                  </dd>
+                                </div>
+                              </dl>
+                            </InfoBox>
+                          )}
+                          <InfoBox
+                            {...infoBox("keywords")}
+                            title={localizeUi("ui.longTermMemory.memoryvault.keywordsAndLinks")}
+                            summary={[
+                              countText("keywordCount", activeKeywordValues(draft).length),
+                              countText(
+                                "linkCount",
+                                linkedMemoryEntries(draft.id, outgoingLinks, incomingLinks).length,
+                              ),
+                            ].join(" · ")}
+                          >
+                            <KeywordBox
+                              key={draft.id}
+                              note={draft}
+                              onChange={(change) => {
+                                setSaveState("idle");
+                                setDraft((current) => (current ? { ...current, ...change(current) } : current));
+                              }}
+                            />
+                            {draft.type === "thread" || draft.type === "world" || draft.type === "tone" ? (
+                              <section>
+                                {draft.type === "thread" ? (
+                                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                                    <Checkbox
+                                      className="shrink-0"
+                                      checked={draft.tags.includes("quest")}
+                                      onChange={(event) =>
+                                        update(
+                                          "tags",
+                                          event.target.checked
+                                            ? [...draft.tags, "quest"]
+                                            : draft.tags.filter((tag) => tag !== "quest"),
+                                        )
+                                      }
+                                    />
+                                    {localizeUi("ui.longTermMemory.memoryvault.questMemory")}
+                                  </label>
+                                ) : null}
+                                {draft.type !== "thread" ? (
+                                  <label className="flex min-h-11 items-center gap-2 text-sm">
+                                    <Checkbox
+                                      className="shrink-0"
+                                      checked={draft.tags.includes("anchor")}
+                                      onChange={(event) =>
+                                        update(
+                                          "tags",
+                                          event.target.checked
+                                            ? [...draft.tags, "anchor"]
+                                            : draft.tags.filter((tag) => tag !== "anchor"),
+                                        )
+                                      }
+                                    />
+                                    {localizeUi("ui.longTermMemory.memoryvault.recurringMemory")}
+                                  </label>
+                                ) : null}
+                              </section>
+                            ) : null}
+                            <LinkedMemoryList
+                              key={`links-${draft.id}`}
+                              noteId={draft.id}
+                              outgoing={outgoingLinks}
+                              incoming={incomingLinks}
+                              notesById={linkTitlesById}
+                              deletedIds={deletedLinkIds}
+                              memoryLabel={memoryLabel}
+                              noteTypeLabel={noteTypeLabel}
+                              relationLabel={relationLabel}
+                              onOpen={(noteId) => void openLinkedNote(noteId)}
+                              onRemove={(link) =>
+                                update(
+                                  "links",
+                                  draft.links.filter((candidate) => candidate !== link),
+                                )
+                              }
+                              onAdd={() => setLinkingId(draft.id)}
+                            />
+                          </InfoBox>
+                          {isNew && !draft.provenance ? null : (
+                            <InfoBox
+                              {...infoBox("origin")}
+                              title={localizeUi("ui.longTermMemory.memoryvault.whereItCameFrom")}
+                              summary={
+                                draft.provenance
+                                  ? provenanceSourceLabel()
+                                  : extractedFrom.map(linkedLabel).join(", ") || undefined
+                              }
+                            >
+                              {draft.provenance ? (
+                                <div className="flex items-start gap-1 text-xs">
+                                  <p className="min-w-0 break-words">
+                                    {localizeUi("ui.longTermMemory.memoryvault.importedFrom", {
+                                      source: provenanceSourceLabel(),
+                                    })}
+                                  </p>
+                                  <InfoPopover
+                                    label={localizeUi("ui.longTermMemory.memoryvault.provenance")}
+                                    content={localizeUi("ui.longTermMemory.memoryvault.provenanceHelp")}
+                                    compact
+                                  />
+                                </div>
+                              ) : null}
+                              {extractedFrom.map((link) => (
+                                <p key={link.target} data-ltm-extracted-from className="break-words text-xs">
+                                  {localizeUi("ui.longTermMemory.memoryvault.relationExtractedFrom")}:{" "}
+                                  {linkedLabel(link)}
+                                </p>
+                              ))}
+                              {tracedSections.length ? (
+                                <dl className="space-y-3 text-xs text-[var(--muted-foreground)]">
+                                  {tracedSections.map(([key, section, evidence]) => (
+                                    <div key={key} className="space-y-0.5 break-words">
+                                      <dt className="font-medium text-[var(--foreground)]">{noteTypeLabel(key)}</dt>
+                                      {sectionEditedManually(section) ? (
+                                        <dd>{localizeUi("ui.longTermMemory.memoryvault.editedManually")}</dd>
                                       ) : null}
-                                      {section.importance ? (
+                                      {evidence.length ? (
                                         <dd>
-                                          {localizeUi("ui.longTermMemory.memoryvault.extractionImportance")}:{" "}
-                                          {localizedLabel(section.importance, localizeUi, labelKeys.importance)}
+                                          {localizeUi("ui.longTermMemory.memoryvault.evidence")}: {evidence.join("; ")}
                                         </dd>
                                       ) : null}
                                       {section.confidence !== undefined ? (
@@ -4479,121 +4139,406 @@ export default function MemoryVault({
                                       ) : null}
                                     </div>
                                   ))}
-                                  <div>
-                                    <dt className="font-medium text-[var(--foreground)]">
-                                      {localizeUi("ui.longTermMemory.memoryvault.memoryType")}
-                                    </dt>
-                                    <dd className="mt-0.5 break-words">{noteTypeLabel(draft.type)}</dd>
-                                  </div>
-                                  {isNew ? null : (
-                                    <div data-ltm-record-story-date>
-                                      <dt className="font-medium text-[var(--foreground)]">
-                                        {localizeUi("ui.longTermMemory.memoryvault.storyDate")}
-                                      </dt>
-                                      <dd className="mt-0.5 break-words">
-                                        <StoryDateLine
-                                          key={draft.id}
-                                          noteId={draft.id}
-                                          vaultBusy={Boolean(busy)}
-                                          startSave={startStoryDateSave}
-                                        />
-                                      </dd>
-                                    </div>
-                                  )}
-                                  <div>
-                                    <dt className="font-medium text-[var(--foreground)]">
-                                      {localizeUi("ui.longTermMemory.memoryvault.history")}
-                                    </dt>
-                                    <dd className="mt-0.5 break-words">
-                                      {noteEvents.data?.events.length ? (
-                                        <ul className="space-y-1">
-                                          {noteEvents.data.events.map((event) => (
-                                            <li key={event.id}>
-                                              {event.summary ?? humanizeLabel(event.type)}{" "}
-                                              <span className="text-[var(--muted-foreground)]">
-                                                {new Date(event.ts).toLocaleString(locale)}
-                                              </span>
-                                            </li>
-                                          ))}
-                                        </ul>
-                                      ) : (
-                                        localizeUi("ui.longTermMemory.memoryvault.noHistory")
-                                      )}
-                                      <button
-                                        type="button"
-                                        className="mt-2 inline-flex min-h-11 items-center underline underline-offset-2"
-                                        onClick={() => onOpenActivity?.(draft.id)}
-                                      >
-                                        {localizeUi("ui.longTermMemory.memoryvault.openDebugLog")}
-                                      </button>
-                                    </dd>
-                                  </div>
-                                  <div>
+                                </dl>
+                              ) : null}
+                              {!draft.provenance && !extractedFrom.length && !tracedSections.length ? (
+                                <p className="text-xs text-[var(--muted-foreground)]">
+                                  {localizeUi("ui.longTermMemory.memoryvault.noOriginRecorded")}
+                                </p>
+                              ) : null}
+                            </InfoBox>
+                          )}
+                          {isNew ? null : (
+                            <InfoBox
+                              {...infoBox("history")}
+                              title={localizeUi("ui.longTermMemory.memoryvault.history")}
+                              summary={localizeUi("ui.longTermMemory.memoryvault.lastUpdated", {
+                                date: new Date(draft.updatedAt).toLocaleDateString(locale),
+                              })}
+                            >
+                              <div className="space-y-3 text-xs text-[var(--muted-foreground)]">
+                                {noteEvents.data?.events.length ? (
+                                  <ul className="space-y-1" data-ltm-note-events>
+                                    {noteEvents.data.events.map((event) => (
+                                      <li key={event.id}>
+                                        {event.summary ?? humanizeLabel(event.type)}{" "}
+                                        <span className="text-[var(--muted-foreground)]">
+                                          {new Date(event.ts).toLocaleString(locale)}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                ) : (
+                                  <p>{localizeUi("ui.longTermMemory.memoryvault.noHistory")}</p>
+                                )}
+                                <dl className="space-y-1">
+                                  <div className="flex flex-wrap gap-x-2">
                                     <dt className="font-medium text-[var(--foreground)]">
                                       {localizeUi("ui.longTermMemory.memoryvault.created")}
                                     </dt>
-                                    <dd className="mt-0.5 break-words">
-                                      {new Date(draft.createdAt).toLocaleString(locale)}
-                                    </dd>
+                                    <dd>{new Date(draft.createdAt).toLocaleString(locale)}</dd>
                                   </div>
-                                  <div>
+                                  <div className="flex flex-wrap gap-x-2">
                                     <dt className="font-medium text-[var(--foreground)]">
                                       {localizeUi("ui.longTermMemory.memoryvault.updated")}
                                     </dt>
-                                    <dd className="mt-0.5 break-words">
-                                      {new Date(draft.updatedAt).toLocaleString(locale)}
-                                    </dd>
-                                  </div>
-                                  {draft.provenance ? (
-                                    <div>
-                                      <dt className="flex items-center gap-1 font-medium text-[var(--foreground)]">
-                                        {localizeUi("ui.longTermMemory.memoryvault.provenance")}
-                                        <InfoPopover
-                                          label={localizeUi("ui.longTermMemory.memoryvault.provenance")}
-                                          content={localizeUi("ui.longTermMemory.memoryvault.provenanceHelp")}
-                                        />
-                                      </dt>
-                                      <dd className="break-words">
-                                        {localizeUi("ui.longTermMemory.memoryvault.importedFrom", {
-                                          source: provenanceSourceLabel(),
-                                        })}
-                                      </dd>
-                                    </div>
-                                  ) : null}
-                                  <div>
-                                    <dt className="font-medium text-[var(--foreground)]">
-                                      {localizeUi("ui.longTermMemory.memoryvault.diagnostics")}
-                                    </dt>
-                                    <dd className="mt-0.5 break-words">
-                                      <button
-                                        type="button"
-                                        className="inline-flex min-h-11 items-center underline underline-offset-2"
-                                        onClick={() => void copyDiagnostics()}
-                                      >
-                                        {localizeUi("ui.longTermMemory.memoryvault.copyDiagnostics")}
-                                      </button>
-                                    </dd>
+                                    <dd>{new Date(draft.updatedAt).toLocaleString(locale)}</dd>
                                   </div>
                                 </dl>
-                              </details>
-                            </aside>,
-                            inspectorMount,
-                          )
-                        : null}
+                                <div className="flex flex-wrap gap-x-4">
+                                  <button
+                                    type="button"
+                                    className="inline-flex min-h-11 items-center text-[var(--foreground)] underline underline-offset-2"
+                                    onClick={() => onOpenActivity?.(draft.id)}
+                                  >
+                                    {localizeUi("ui.longTermMemory.memoryvault.openDebugLog")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="inline-flex min-h-11 items-center text-[var(--foreground)] underline underline-offset-2"
+                                    onClick={() => void copyDiagnostics()}
+                                  >
+                                    {localizeUi("ui.longTermMemory.memoryvault.copyDiagnostics")}
+                                  </button>
+                                </div>
+                              </div>
+                            </InfoBox>
+                          )}
+                        </div>
+                      </aside>
+                    ) : null}
+                    <div data-ltm-note-editor className="min-w-0 space-y-4">
+                      {validation.length ? (
+                        <div ref={validationRef} tabIndex={-1} data-ltm-validation-summary>
+                          <StatusSurface tone="danger">
+                            <ul className="space-y-1">
+                              {validation.map((issue) => (
+                                <li key={`${issue.focus}-${issue.message}`}>
+                                  <button
+                                    type="button"
+                                    className="inline-flex min-h-11 items-center text-left underline underline-offset-2"
+                                    onClick={() => focusValidation(issue.focus)}
+                                  >
+                                    {issue.message}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          </StatusSurface>
+                        </div>
+                      ) : null}
+                      {isNew ? (
+                        <label className="block text-xs font-medium">
+                          <span>{localizeUi("ui.longTermMemory.memoryvault.memoryType")}</span>
+                          <Select
+                            label={localizeUi("ui.longTermMemory.memoryvault.memoryType")}
+                            className={`${inputClass} mt-1`}
+                            value={draft.type}
+                            onChange={changeNewMemoryType}
+                            // Another type is another id, which the save on its way does not know.
+                            disabled={busy === "save"}
+                            options={noteTypes.map((type) => ({ value: type, label: noteTypeLabel(type) }))}
+                          />
+                        </label>
+                      ) : null}
+                      <div data-ltm-note-title-status className="grid items-start gap-3">
+                        <div className="min-w-0 space-y-1 text-xs font-medium" data-ltm-note-title>
+                          <label htmlFor={`${statusInputId}-title`} className="flex min-h-7 items-center">
+                            {localizeUi("ui.longTermMemory.memoryvault.title")}
+                          </label>
+                          <input
+                            id={`${statusInputId}-title`}
+                            className={inputClass}
+                            data-ltm-field="title"
+                            value={draft.title ?? ""}
+                            aria-invalid={!draft.title?.trim()}
+                            aria-describedby={!draft.title?.trim() ? `${statusInputId}-title-error` : undefined}
+                            onChange={(event) => update("title", event.target.value)}
+                          />
+                          {!draft.title?.trim() ? (
+                            <p id={`${statusInputId}-title-error`} className="text-xs text-[var(--destructive)]">
+                              {localizeUi("ui.longTermMemory.memoryvault.memoryTitleRequired")}
+                            </p>
+                          ) : null}
+                        </div>
+                        <div className="min-w-0 space-y-1 text-xs font-medium">
+                          <div className="flex min-h-7 items-center gap-1">
+                            <label htmlFor={statusInputId}>{localizeUi("ui.longTermMemory.memoryvault.status")}</label>
+                            <InfoPopover
+                              label={localizeUi("ui.longTermMemory.memoryvault.status")}
+                              content={
+                                draft.status === "resolved"
+                                  ? localizeUi(
+                                      settings.data?.longTermMemoryIncludeResolved
+                                        ? "ui.longTermMemory.memoryvault.resolvedIncludedInRecall"
+                                        : "ui.longTermMemory.memoryvault.resolvedExcludedFromRecall",
+                                    )
+                                  : localizeUi("ui.longTermMemory.memoryvault.statusHelp")
+                              }
+                              compact
+                            />
+                          </div>
+                          <Select
+                            id={statusInputId}
+                            label={localizeUi("ui.longTermMemory.memoryvault.status")}
+                            className={`${inputClass} relative`}
+                            value={draft.status}
+                            onChange={(status) => update("status", status)}
+                            options={statuses.map((status) => ({ value: status, label: statusLabel(status) }))}
+                          />
+                        </div>
+                        <div className="min-w-0 space-y-1 text-xs font-medium" data-ltm-availability-summary>
+                          <span id={`${statusInputId}-places-label`} className="flex min-h-7 items-center">
+                            {localizeUi("ui.longTermMemory.memoryvault.availableIn")}
+                          </span>
+                          <button
+                            type="button"
+                            data-ltm-edit-availability
+                            className={`${inputClass} flex items-center justify-between gap-2 text-left font-normal`}
+                            aria-labelledby={`${statusInputId}-places-label ${statusInputId}-places`}
+                            aria-describedby={needsPlace ? `${statusInputId}-places-error` : undefined}
+                            title={localizeUi(
+                              hasExplicitScope(draft.scope)
+                                ? "ui.longTermMemory.memoryvault.editAvailability"
+                                : "ui.longTermMemory.memoryvault.chooseWhereUsed",
+                            )}
+                            onClick={openAvailability}
+                          >
+                            <span id={`${statusInputId}-places`} className="min-w-0">
+                              {hasExplicitScope(draft.scope)
+                                ? [
+                                    countText(
+                                      "placeCount",
+                                      availabilityEntries(
+                                        draft.scope,
+                                        pickerTargets,
+                                        unavailablePlaceLabels,
+                                        availabilityTargets.chats,
+                                      ).length,
+                                    ),
+                                    countText("chatTypeCount", draft.modes.length),
+                                  ].join(", ")
+                                : localizeUi("ui.longTermMemory.memoryvault.availableEverywhere")}
+                            </span>
+                            <ChevronRight aria-hidden="true" size="0.875rem" className="shrink-0" />
+                          </button>
+                          {needsPlace ? (
+                            <p id={`${statusInputId}-places-error`} className="text-xs text-[var(--destructive)]">
+                              {localizeUi("ui.longTermMemory.memoryvault.availabilityPlaceRequired")}
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                      {draft.type === "character" || draft.type === "relationship" ? (
+                        <section className="space-y-2 text-xs font-medium" data-ltm-field="subjects">
+                          <span>
+                            {draft.type === "character"
+                              ? localizeUi("ui.longTermMemory.memoryvault.personThisMemoryDescribes")
+                              : localizeUi("ui.longTermMemory.memoryvault.peopleInThisRelationship")}
+                          </span>
+                          {localCharacters.isLoading && !localCharacters.data ? (
+                            <StatusSurface compact busy>
+                              {localizeUi("ui.longTermMemory.memoryvault.loadingLocalCharacters")}
+                            </StatusSurface>
+                          ) : localCharacters.isError && !localCharacters.data ? (
+                            <StatusSurface compact tone="danger">
+                              <span className="mr-auto">
+                                {localizeUi("ui.longTermMemory.memoryvault.localCharactersUnavailable")}
+                              </span>
+                              <RetryButton
+                                busy={localCharacters.isFetching}
+                                onClick={() => void localCharacters.refetch()}
+                              >
+                                {localizeUi("ui.longTermMemory.memoryvault.retryLocalCharacters")}
+                              </RetryButton>
+                            </StatusSurface>
+                          ) : null}
+                          <div className="flex flex-wrap gap-1.5">
+                            {(draft.subjects ?? []).map((subject, index) => (
+                              <RemovableChip
+                                key={subject.key}
+                                label={subjectLabel(subject)}
+                                onRemove={() =>
+                                  update("subjects", draft.subjects?.filter((_, item) => item !== index) ?? [])
+                                }
+                              >
+                                {subjectLabel(subject)}
+                              </RemovableChip>
+                            ))}
+                          </div>
+                          {!subjectLimitReached ? (
+                            <SearchPicker
+                              testId="subject"
+                              items={subjectPickerItems}
+                              placeholder={localizeUi("ui.longTermMemory.memoryvault.chooseSubject")}
+                              emptyLabel={localizeUi("ui.longTermMemory.memoryvault.noSubjectTargets")}
+                              onSelect={(item) => {
+                                const target = pickerTargets.find(
+                                  (candidate) => `${candidate.kind}:${candidate.id}` === item.id,
+                                );
+                                if (target) selectSubjectTarget(target);
+                              }}
+                            />
+                          ) : null}
+                        </section>
+                      ) : null}
+                      <section
+                        className="space-y-3"
+                        data-ltm-details
+                        tabIndex={-1}
+                        aria-label={localizeUi("ui.longTermMemory.memoryvault.memorySections")}
+                      >
+                        {Object.entries(draft.sections).map(([key, section]) => (
+                          <article
+                            key={key}
+                            data-ltm-section-box
+                            className="overflow-hidden rounded-md border border-[var(--border)]"
+                          >
+                            <div data-ltm-band className="flex items-center gap-1 border-b border-[var(--border)] pl-3">
+                              <label
+                                htmlFor={`ltm-section-${key}`}
+                                className="mr-auto min-w-0 break-words font-semibold"
+                              >
+                                {noteTypeLabel(key)}
+                              </label>
+                              {isNew ? null : (
+                                <IconButton
+                                  icon={Pencil}
+                                  label={`${localizeUi("ui.longTermMemory.memoryvault.renameDetail")}: ${noteTypeLabel(key)}`}
+                                  data-ltm-rename-detail={key}
+                                  {...busyActionProps}
+                                  onClick={() => void beginRename(key)}
+                                />
+                              )}
+                              <IconButton
+                                icon={Trash2}
+                                label={localizeUi("ui.longTermMemory.memoryvault.removeValue1Section", {
+                                  value1: noteTypeLabel(key),
+                                })}
+                                destructive
+                                {...busyActionProps}
+                                onClick={() => void deleteSection(key)}
+                              />
+                            </div>
+                            <textarea
+                              id={`ltm-section-${key}`}
+                              data-ltm-field="section"
+                              className={`${inputClass} block min-h-28 py-2`}
+                              style={{ maxHeight: "16rem", overflowY: "auto" }}
+                              value={section.text}
+                              placeholder={localizeUi("ui.longTermMemory.memoryvault.addDurableContextHere")}
+                              aria-invalid={emptyDetailInvalid(section.text)}
+                              aria-describedby={
+                                emptyDetailInvalid(section.text) ? `ltm-section-${key}-error` : undefined
+                              }
+                              onInput={(event) => {
+                                const textarea = event.currentTarget;
+                                textarea.style.height = "auto";
+                                textarea.style.height = `${Math.min(textarea.scrollHeight, 256)}px`;
+                              }}
+                              onChange={(event) =>
+                                update("sections", {
+                                  ...draft.sections,
+                                  [key]: {
+                                    ...section,
+                                    text: event.target.value,
+                                    updatedAt: new Date().toISOString(),
+                                  },
+                                })
+                              }
+                            />
+                            {emptyDetailInvalid(section.text) ? (
+                              <p
+                                id={`ltm-section-${key}-error`}
+                                className="px-3 pb-2 text-xs text-[var(--destructive)]"
+                              >
+                                {localizeUi("ui.longTermMemory.memoryvault.detailTextRequired")}
+                              </p>
+                            ) : null}
+                            {draft.conflicts?.map((conflict, index) =>
+                              conflict.resolution === "pending" && conflictMatchesSection(conflict.field, key) ? (
+                                <section
+                                  key={`${conflict.field}-${index}`}
+                                  className="space-y-2 border-t border-[var(--destructive)]/35 p-3"
+                                  data-ltm-detail-conflict
+                                >
+                                  <p className="text-xs font-semibold text-[var(--destructive)]">
+                                    {localizeUi("ui.longTermMemory.memoryvault.conflictNeedsResolution")}
+                                  </p>
+                                  <p className="text-xs text-[var(--muted-foreground)]">{conflict.proposed}</p>
+                                  <Button onClick={() => updateConflict(index, section.text)}>
+                                    {localizeUi("ui.longTermMemory.reviewqueue.keepExistingText")}
+                                  </Button>
+                                </section>
+                              ) : null,
+                            )}
+                          </article>
+                        ))}
+                        {addingSection ? (
+                          <div className="flex flex-wrap items-end gap-2 rounded-md border border-[var(--border)] p-3">
+                            <label className="min-w-0 flex-1 space-y-1 text-xs font-medium">
+                              <span>{localizeUi("ui.longTermMemory.memoryvault.nameThisDetail")}</span>
+                              <input
+                                ref={sectionInputRef}
+                                autoFocus
+                                className={inputClass}
+                                value={sectionKey}
+                                onChange={(event) => {
+                                  setSectionKey(event.target.value);
+                                  setSectionError("");
+                                }}
+                                placeholder={localizeUi("ui.longTermMemory.memoryvault.detailNameExample")}
+                                aria-label={localizeUi("ui.longTermMemory.memoryvault.newSectionName")}
+                                aria-invalid={sectionError ? true : undefined}
+                                aria-describedby={
+                                  sectionError ? "ltm-new-section-error ltm-new-section-key" : "ltm-new-section-key"
+                                }
+                              />
+                              <span id="ltm-new-section-key" className="block text-[var(--muted-foreground)]">
+                                {localizeUi("ui.longTermMemory.memoryvault.storedKey")}:{" "}
+                                {normalizeDetailName(sectionKey) || localizeUi("ui.longTermMemory.memoryvault.notSet")}
+                              </span>
+                              {sectionError ? (
+                                <span id="ltm-new-section-error" className="block text-[var(--destructive)]">
+                                  {sectionError}
+                                </span>
+                              ) : null}
+                            </label>
+                            <Button onClick={addSection} disabled={!sectionKey.trim()}>
+                              <Plus aria-hidden="true" size="1rem" className="shrink-0" />
+                              {localizeUi("ui.longTermMemory.memoryvault.addSection")}
+                            </Button>
+                            <Button
+                              onClick={() => {
+                                setAddingSection(false);
+                                setSectionKey("");
+                                setSectionError("");
+                                requestAnimationFrame(() => addSectionButtonRef.current?.focus());
+                              }}
+                            >
+                              {localizeUi("ui.longTermMemory.memoryvault.cancel")}
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            ref={addSectionButtonRef}
+                            data-ltm-add-section
+                            onClick={() => {
+                              setSectionError("");
+                              setAddingSection(true);
+                            }}
+                          >
+                            <Plus aria-hidden="true" size="1rem" className="shrink-0" />
+                            {localizeUi("ui.longTermMemory.memoryvault.createNewMemoryDetail")}
+                          </Button>
+                        )}
+                      </section>
                     </div>
                   </div>
                 )}
               </section>
             ),
         }}
-        inspector={
-          draft && detailsOpen && !availabilityOpen
-            ? {
-                label: localizeUi("ui.longTermMemory.memoryvault.memoryDetails"),
-                content: <div ref={setInspectorMount} data-ltm-inspector-mount />,
-              }
-            : undefined
-        }
       />
       {unsavedNavigation ? (
         <UnsavedChangesDialog
@@ -4609,92 +4554,67 @@ export default function MemoryVault({
           onApplied={async (response) => {
             if (response.rebuild.status === "deferred") warnRecallStale(localizeUi, response.rebuild.error);
             else toast.success(localizeUi("ui.longTermMemory.tidySections.done"));
-            tidyRuns.current += 1;
-            const session = editorSession.current;
-            if (!(await refreshAfterBatch([response.noteId])) && session === editorSession.current) {
-              staleSectionsSession.current = session;
-              showReloadFailed();
-            }
+            await refreshAfterBatch([response.noteId]);
           }}
         />
       ) : null}
       {renamingSectionKey ? (
-        <dialog
-          ref={renameDialogRef}
-          aria-modal="true"
-          aria-labelledby="ltm-rename-detail-title"
-          onCancel={(event) => {
-            event.preventDefault();
-            // Like the locked Cancel button, Escape keeps the dialog open while the rename runs.
-            if (busy) return;
-            setRenamingSectionKey(null);
-            setRenamedSectionKey("");
-            setRenamePreview(null);
-          }}
-          className="fixed inset-0 z-50 grid h-full w-full place-items-center bg-black/50 p-4"
+        <ModalDialog
+          title={localizeUi("ui.longTermMemory.memoryvault.renameDetails")}
+          initialFocus="input"
+          onCancel={closeRename}
+          closeLocked={Boolean(busy)}
+          data-ltm-rename-dialog
         >
-          <section className="mari-editor-panel w-full max-w-md space-y-3 p-3 shadow-xl">
-            <h3 id="ltm-rename-detail-title" className="text-base font-semibold">
-              {localizeUi("ui.longTermMemory.memoryvault.renameDetails")}
-            </h3>
-            <label className="block space-y-1 text-xs font-medium">
-              <span>{localizeUi("ui.longTermMemory.memoryvault.nameThisDetail")}</span>
-              <input
-                className={inputClass}
-                value={renamedSectionKey}
-                aria-label={localizeUi("ui.longTermMemory.memoryvault.newSectionName")}
-                aria-invalid={renameError ? true : undefined}
-                aria-describedby={renameError ? "ltm-rename-detail-error" : undefined}
-                onChange={(event) => {
-                  setRenamedSectionKey(event.target.value);
-                  setRenameError("");
-                }}
-              />
-              <span className="block text-[var(--muted-foreground)]">
-                {localizeUi("ui.longTermMemory.memoryvault.storedKey")}:{" "}
-                {normalizeDetailName(renamedSectionKey) || localizeUi("ui.longTermMemory.memoryvault.notSet")}
-              </span>
-            </label>
-            {renameError ? (
-              <p id="ltm-rename-detail-error" role="alert" className="text-xs text-[var(--destructive)]">
-                {renameError}
-              </p>
-            ) : null}
-            {renamePreview ? (
-              <p role="status" className="text-xs text-[var(--muted-foreground)]">
-                {localizeUi("ui.longTermMemory.memoryvault.renamePreview", {
-                  name: renamedSectionKey,
-                  key: renamePreview.toSectionKey,
-                  count: renamePreview.rewrittenDraftCount,
-                })}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                onClick={() => {
-                  if (busy) return;
-                  setRenamingSectionKey(null);
-                  setRenamedSectionKey("");
-                  setRenamePreview(null);
-                }}
-                {...busyActionProps}
-              >
-                {localizeUi("ui.longTermMemory.memoryvault.cancel")}
-              </Button>
-              <Button onClick={() => void previewRename()} disabled={!renamedSectionKey.trim()} {...busyActionProps}>
-                {localizeUi("ui.longTermMemory.memoryvault.previewRename")}
-              </Button>
-              <Button
-                primary
-                onClick={() => void renameSection()}
-                disabled={!renamedSectionKey.trim()}
-                {...busyActionProps}
-              >
-                {localizeUi("ui.longTermMemory.memoryvault.saveDetailName")}
-              </Button>
-            </div>
-          </section>
-        </dialog>
+          <label className="block space-y-1 text-xs font-medium">
+            <span>{localizeUi("ui.longTermMemory.memoryvault.nameThisDetail")}</span>
+            <input
+              className={inputClass}
+              value={renamedSectionKey}
+              aria-label={localizeUi("ui.longTermMemory.memoryvault.newSectionName")}
+              aria-invalid={renameError ? true : undefined}
+              aria-describedby={renameError ? "ltm-rename-detail-error" : undefined}
+              onChange={(event) => {
+                setRenamedSectionKey(event.target.value);
+                setRenameError("");
+              }}
+            />
+            <span className="block text-[var(--muted-foreground)]">
+              {localizeUi("ui.longTermMemory.memoryvault.storedKey")}:{" "}
+              {normalizeDetailName(renamedSectionKey) || localizeUi("ui.longTermMemory.memoryvault.notSet")}
+            </span>
+          </label>
+          {renameError ? (
+            <p id="ltm-rename-detail-error" role="alert" className="text-xs text-[var(--destructive)]">
+              {renameError}
+            </p>
+          ) : null}
+          {renamePreview ? (
+            <p role="status" className="text-xs text-[var(--muted-foreground)]">
+              {localizeUi("ui.longTermMemory.memoryvault.renamePreview", {
+                name: renamedSectionKey,
+                key: renamePreview.toSectionKey,
+                count: renamePreview.rewrittenDraftCount,
+              })}
+            </p>
+          ) : null}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button onClick={closeRename} {...busyActionProps}>
+              {localizeUi("ui.longTermMemory.memoryvault.cancel")}
+            </Button>
+            <Button onClick={() => void previewRename()} disabled={!renamedSectionKey.trim()} {...busyActionProps}>
+              {localizeUi("ui.longTermMemory.memoryvault.previewRename")}
+            </Button>
+            <Button
+              primary
+              onClick={() => void renameSection()}
+              disabled={!renamedSectionKey.trim()}
+              {...busyActionProps}
+            >
+              {localizeUi("ui.longTermMemory.memoryvault.saveDetailName")}
+            </Button>
+          </div>
+        </ModalDialog>
       ) : null}
     </section>
   );

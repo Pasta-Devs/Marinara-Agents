@@ -1,5 +1,52 @@
 # Slurp release notes
 
+## 0.7.10 — 2027-01-01
+
+- Changed: on a Marinara Engine that supports it, Slurp keeps each table in 32 files instead of one file per row, so large tables open faster (#3204). Existing data is converted once in the background. The old rows stay in an archive in the storage folder. It takes extra disk space and keeps posts and messages that you delete later. That Engine update changes the storage format, so you cannot go back to an older Engine on the same data. On an older Engine nothing changes.
+
+## 0.7.9 — 2027-01-01
+
+- Fixed: posts you make or request, comments, replies, likes, votes and story views now get the date of the Slurp world instead of the real date, and so do new creators. After restoring a checkpoint, a post you made could drop the waiting posts of that creator. After a skip, new posts and comments appeared below older ones. (#3198)
+- Fixed: story rings, story poll results, posts per week and "Now" lines on a creator page use the date of the Slurp world too.
+- Fixed: when the world is far behind the real date, automatic cleanup no longer treats new posts as old.
+
+## 0.7.8 — 2026-12-31
+
+- Fixed: switching the posting schedule on after restoring a checkpoint no longer drops prepared posts that are not due yet. Slurp now compares them with its own world date instead of the real date. After a skip, posts that are already overdue are dropped as intended. (#3196)
+
+## 0.7.7 — 2026-12-31
+
+- Fixed: the server start and a backup restore no longer read all Slurp messages once for every chat while looking for old Support lines. With many messages and chats this blocked the server for seconds. (#3192)
+
+## 0.7.6 — 2026-12-31
+
+- Changed: Slurp stores fewer records, so there are fewer files to read at startup. It now removes finished content plans and old entries of the posting queue on its own, along with pictures that only a dropped post still used. It keeps finished queue entries for 2 days, before it was 30. (#3193)
+- Changed: Slurp no longer rewrites records that did not change.
+
+## 0.7.5 — 2026-12-30
+
+- Fixed: a persona with its own creator page got a second account with a number, such as @ryusho_2, after viewing a story or commenting. The two now share one handle, and an existing number from _2 to _9 goes away, also in mentions. Two different people with the same name still get a number. (#3160)
+- Fixed: under a comment, creators treated the persona behind a creator page as a stranger. They now know its subscription, ties and messages, and see the name of its page.
+- Fixed: activity of an account that was lost and made again belongs to the persona again, so its comments can be edited and deleted.
+- Fixed: a persona that had liked, commented or viewed a story can be picked as a new creator again.
+- Changed: Stir, creator ties and the cast of a post list a persona and its page once. A running couple or drama keeps its people.
+- A page that hides who runs it stays separate from the persona. When its persona comments, the public answer no longer uses their messages.
+
+## 0.7.4 — 2026-12-30
+
+- Fixed: Slurp cut many texts at a fixed length before the model read them. These texts now arrive whole: character cards (also those of invited fans and of the other creator in a collab), chat lines, comments, memories, lorebook entries, the picture descriptions of earlier posts, a player persona's About me, and the ideas, briefs and guidance you type. (#3144)
+- Changed: lorebook context in posts and messages follows each lorebook's own Token budget. Slurp no longer adds a budget of 1,500 tokens on top.
+- Changed: when a request is larger than the connection's Context size, Slurp shortens the longest background texts. Its own rules, the chat and your direction stay complete.
+- Long cards, lorebooks and picture prompts make each request larger, so it can cost more. Slurp reads a long card again once for its Life details, and it renews ads made from a long lorebook once.
+
+## 0.7.3 — 2026-12-29
+
+- Added: "Life details: entries per list", under Backstage → Basic → How busy → What gets posted, sets how many entries each list in a creator's Life details can hold: people, places, work, things, habits, running jokes and what is always true. It goes from 6, as before, to 30, and a full list links to it. To fill longer lists from a card, press "Read card again", which clears your edits there as it always did. Lowering the number deletes nothing that is saved. More "Always true" facts make every AI request longer, because each request carries all of them. (#3131)
+
+## 0.7.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Add story", "Search creators". Nothing else changes.
+
 ## 0.7.1 — 2026-12-18
 
 - Changed: Slurp's background work (automatic refreshes and posts, the audience, messages and follow-ups, the world clock, payment recovery and the automatic purge) no longer uses the Engine's web server. The automatic refresh asks Slurp's own refresh route directly, and everything stops through Slurp's own cleanup when Slurp is turned off or Marinara closes. No behaviour changes. (#3004)

@@ -306,9 +306,35 @@ export function clampView(view: GraphView, layout: RiverLayout, canvas: Timeline
   return { k, x, y };
 }
 
-/** Zoom out fully and rest on the first band. */
+/** The smallest zoom the timeline opens at, so its titles can be read on a short canvas too. */
+export const TIMELINE_OPENING_ZOOM = 0.9;
+
+/** Zoomed out as far as the titles stay readable, resting on the first band with the centre line mid-canvas. */
 export function initialView(layout: RiverLayout, canvas: TimelineCanvas): GraphView {
-  return clampView({ k: zoomRange(layout, canvas).min, x: 0, y: 0 }, layout, canvas);
+  return clampView(
+    { k: Math.max(zoomRange(layout, canvas).min, TIMELINE_OPENING_ZOOM), x: 0, y: canvas.height / 2 },
+    layout,
+    canvas,
+  );
+}
+
+/**
+ * The view when only the canvas's size changed: what was mid-canvas stays there. A shorter canvas can lower the zoom's
+ * ceiling, and a taller one raise its floor.
+ */
+export function resizeView(
+  view: GraphView,
+  layout: RiverLayout,
+  previous: TimelineCanvas,
+  canvas: TimelineCanvas,
+): GraphView {
+  const { k } = clampView(view, layout, canvas);
+  const shift = (from: number, to: number, offset: number) => to / 2 - ((from / 2 - offset) * k) / view.k;
+  return clampView(
+    { k, x: shift(previous.width, canvas.width, view.x), y: shift(previous.height, canvas.height, view.y) },
+    layout,
+    canvas,
+  );
 }
 
 /** The view after zooming by `factor` about a screen point, which stays under the pointer. */

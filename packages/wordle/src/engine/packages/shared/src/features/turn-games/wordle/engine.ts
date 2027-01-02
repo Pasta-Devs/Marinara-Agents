@@ -274,7 +274,7 @@ function othersLine(state: WordleState, seatId: string): string | null {
 function buildBoardSummary(state: WordleState, seatId: string): string {
   const board = state.boards[seatId]!;
   const lines: string[] = [
-    `Wordle, the word of the day for ${state.config.day}. You are ${nameOf(state, seatId)}. ` +
+    `Five Letters, the word of the day for ${state.config.day}. You are ${nameOf(state, seatId)}. ` +
       `You have used ${board.guesses.length} of ${WORDLE_MAX_GUESSES} guesses.`,
   ];
   if (board.guesses.length) {
@@ -289,7 +289,7 @@ function buildBoardSummary(state: WordleState, seatId: string): string {
 
 function buildInstructions(): string {
   return (
-    "Call wordle_guess with ONE real five-letter English word. Only the colors of your guess are shown to the table, " +
+    "Call five_letters_guess with ONE real five-letter English word. Only the colors of your guess are shown to the table, " +
     "never the letters. A word that is not in the word list, or no call at all, plays a fallback guess for you."
   );
 }
@@ -297,7 +297,7 @@ function buildInstructions(): string {
 function buildSpectatorSummary(state: WordleState): string {
   const lines: string[] = [];
   if (state.status === "finished") {
-    lines.push(`Today's Wordle (${state.config.day}) is over. The word was ${state.answer.toUpperCase()}.`);
+    lines.push(`Today's Five Letters (${state.config.day}) is over. The word was ${state.answer.toUpperCase()}.`);
     const winners = state.winnerSeatIds.map((id) => nameOf(state, id));
     if (winners.length) {
       lines.push(winLine(winners, bestGuessCount(state)));
@@ -305,7 +305,7 @@ function buildSpectatorSummary(state: WordleState): string {
       lines.push("Nobody found it.");
     }
   } else {
-    lines.push(`Today's Wordle (${state.config.day}) is under way at the table. Everyone guesses the same word.`);
+    lines.push(`Today's Five Letters (${state.config.day}) is under way at the table. Everyone guesses the same word.`);
   }
   for (const id of state.order) {
     const board = state.boards[id]!;
@@ -363,7 +363,7 @@ function lettersFor(board: WordleBoard | undefined): Record<string, WordleMark> 
 export const wordleEngine: TurnGameEngine<WordleState, WordleMove, WordleConfig, WordlePublicView> = {
   gameType: "wordle",
   schemaVersion: 1,
-  label: "Wordle",
+  label: "Five Letters",
   minPlayers: WORDLE_MIN_PLAYERS,
   maxPlayers: ENGINE_SEAT_LIMIT,
   hiddenInformation: true,
@@ -427,7 +427,7 @@ export const wordleEngine: TurnGameEngine<WordleState, WordleMove, WordleConfig,
     record(state, {
       type: "game_started",
       message:
-        `Today's Wordle (${config.day}) begins for ${listNames(ordered.map((seat) => seat.displayName))}. ` +
+        `Today's Five Letters (${config.day}) begins for ${listNames(ordered.map((seat) => seat.displayName))}. ` +
         `Everyone gets ${WORDLE_MAX_GUESSES} guesses at the same word.`,
     });
     return state;
@@ -486,7 +486,7 @@ export const wordleEngine: TurnGameEngine<WordleState, WordleMove, WordleConfig,
       events.push({
         type: "solved",
         seatId,
-        message: `${says(name, "solves", "solve")} today's Wordle in ${count}!`,
+        message: `${says(name, "solves", "solve")} today's Five Letters in ${count}!`,
         data: { guesses: count },
       });
     } else if (board.status === "failed") {
@@ -590,7 +590,7 @@ export const wordleEngine: TurnGameEngine<WordleState, WordleMove, WordleConfig,
   },
 
   parseToolCall(name, args) {
-    if (name !== "wordle_guess") return null;
+    if (name !== "five_letters_guess") return null;
     // Best-effort: an invalid word still returns a move that applyMove rejects, so the fallback runs.
     return { type: "guess", word: normalizeGuess(args.word) };
   },

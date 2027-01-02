@@ -6,12 +6,12 @@
   },
   "package": {
     "name": "World State",
-    "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+    "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
   },
   "agents": {
     "world-state": {
       "name": "World State",
-      "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode."
+      "description": "Tracks date, time, weather, location, temperature, and custom world details automatically. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode."
     }
   }
 }

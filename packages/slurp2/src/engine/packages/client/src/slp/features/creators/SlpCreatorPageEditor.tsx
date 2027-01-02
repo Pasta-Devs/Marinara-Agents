@@ -18,6 +18,7 @@ import { SlpButton, SlpChip, SlpPrimaryButton } from "../../modules/chrome/SlpBu
 import { SlpSheet } from "../../modules/chrome/SlpSheet";
 import type { SlpPagePicture } from "../../modules/creator/slp-creator-page-data";
 import { useComposeSlurpCreatorPage, useSaveSlurpCreatorPage } from "./slp-creator-page-hooks";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 
 const FIELD =
   "w-full rounded-xl bg-[var(--slurp-surface)] px-3 py-2.5 text-base outline-none ring-1 ring-inset ring-[var(--noodle-divider)] placeholder:text-[var(--slurp-muted)] focus:ring-2 focus:ring-[var(--slurp-focus)] sm:text-sm";
@@ -31,7 +32,7 @@ function emptyBlock(kind: SlpCreatorPageBlockKind, id: string): SlpCreatorPageBl
     case "quote":
       return { id, kind, text: "" };
     case "now":
-      return { id, kind, text: "", at: new Date().toISOString() };
+      return { id, kind, text: "", at: slurpWorldNow().toISOString() };
     case "collage":
       return { id, kind, title: "", layout: "bento", postIds: [] };
     case "list":
@@ -107,7 +108,7 @@ export function SlpCreatorPageEditor({
   };
   const busy = save.isPending || compose.isPending;
   const onSave = () => {
-    const now = new Date().toISOString();
+    const now = slurpWorldNow().toISOString();
     const draft = normalizeSlpCreatorPage({ theme, blocks, composedBy: "player", updatedAt: now });
     if (!draft) {
       toast.error(localizeUi("ui.slurp.page.emptyError", { defaultValue: "Add at least one block with words in it." }));
@@ -387,7 +388,7 @@ function BlockFields({
             onChange={(event) =>
               onChange(
                 block.kind === "now"
-                  ? { text: event.target.value, at: new Date().toISOString() }
+                  ? { text: event.target.value, at: slurpWorldNow().toISOString() }
                   : { text: event.target.value },
               )
             }

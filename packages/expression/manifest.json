@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "expression",
   "name": "Expression Engine",
-  "version": "1.0.6",
-  "description": "Changes character sprites to match how they feel. Add the Agent in Chat Settings → Agents → Tracker Agents for Roleplay mode.",
+  "version": "1.0.8",
+  "description": "Changes character sprites to match how they feel. Add the agent in Chat settings → Agents → Tracker agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -17,8 +17,8 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "2444ad1361f4cfc86092674f1bae5aa3696a2f4b133ec03ee6a4a41720cdc831",
-      "bytes": 2514
+      "sha256": "aa99224ba569794e4de5592c4d0b14f46d4836f6ec70bef6a8842f190ede90bf",
+      "bytes": 2987
     }
   ],
   "permissions": [

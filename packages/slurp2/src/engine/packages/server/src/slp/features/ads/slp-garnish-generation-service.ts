@@ -35,6 +35,7 @@ import { composeSlurpPromptBlocks, type SlurpPromptBlockOverrides } from "../../
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 
 import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 export type GarnishTone = "corporate" | "scammy" | "local" | "luxury" | "unhinged";
 export type GarnishEra = "present" | "nineties" | "cyberpunk" | "retrofuture";
 
@@ -141,7 +142,7 @@ export async function generateGarnishAds(
     }),
   );
 
-  const messages: ChatMessage[] = [
+  const prompt: ChatMessage[] = [
     {
       role: "system",
       content: composeSlurpPromptBlocks(
@@ -212,6 +213,8 @@ export async function generateGarnishAds(
       ].join("\n"),
     },
   ];
+  // The setting (a whole lorebook) sits among the rules, in both messages.
+  const messages = slpMarkData(prompt, [request.worldContext]);
 
   const options = {
     model: connection.model,

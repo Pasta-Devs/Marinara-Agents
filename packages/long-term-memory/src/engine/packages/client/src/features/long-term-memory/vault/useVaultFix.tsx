@@ -8,7 +8,8 @@ import type {
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { errorMessage, invalidateLtmQueries, queryKeys, request, statusQueryOptions } from "../api";
 import { labelKeys, localizedLabel, memoryLabel } from "../display-labels";
-import { Button, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
+import { Checkbox } from "../../../components/ui/Checkbox";
+import { Button, RetryButton, StatusSurface, confirm, lockedActionProps } from "../shared-controls";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
 import type { LtmAiCheckKind } from "../onboarding/TidyWithAi";
 import type { LongTermMemoryDestinationProps } from "../types";
@@ -202,13 +203,7 @@ export function useVaultFix({
       {integrity.isError ? (
         <StatusSurface tone="danger" className="col-span-2">
           {localizeUi("ui.longTermMemory.memoryvault.fixIntegrityCouldNotLoad")}{" "}
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center underline"
-            onClick={() => void integrity.refetch()}
-          >
-            {localizeUi("ui.longTermMemory.activityview.retry")}
-          </button>
+          <RetryButton busy={integrity.isFetching} onClick={() => void integrity.refetch()} />
         </StatusSurface>
       ) : null}
       {problems ? (
@@ -281,9 +276,8 @@ export function useVaultFix({
           <div className="space-y-1">
             {repairActions.map((action) => (
               <label key={action.id} className="flex min-h-11 items-start gap-2">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
+                <Checkbox
+                  className="mt-0.5 shrink-0"
                   checked={selected.includes(action.id)}
                   onChange={(event) =>
                     setSelected(

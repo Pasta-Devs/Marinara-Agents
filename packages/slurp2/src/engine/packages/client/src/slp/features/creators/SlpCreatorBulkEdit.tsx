@@ -140,7 +140,7 @@ export function SlurpCreatorBulkEdit({
     <SettingsGroup title={t("ui.slurp.settings.creators.bulk.title", { count: creators.length })}>
       <p className="text-xs leading-5 text-[var(--slurp-muted)]">
         {t("ui.slurp.settings.creators.bulk.scope", {
-          defaultValue: "Choose fields to override. Fields set to Leave unchanged keep each Creator's current value.",
+          defaultValue: "Choose fields to override. Fields set to Leave unchanged keep each creator's current value.",
         })}
       </p>
       <fieldset className="space-y-3">

@@ -36,10 +36,7 @@ export function createSlurpSupportMigrationStore(db: DB): SlurpSupportMigrationS
         viewerAccountId: String(row.viewerAccountId),
         creatorAccountId: String(row.creatorAccountId),
       })),
-    listMessages: async (threadId) =>
-      (await db.select().from(slurpMessages).where(eq(slurpMessages.threadId, threadId))).map((row) =>
-        mapMessage(row as Row),
-      ),
+    listMessages: async () => (await db.select().from(slurpMessages)).map((row) => mapMessage(row as Row)),
     openSupportThread: async (creatorAccountId) => {
       const opened = await messages.openThread(SLURP_SUPPORT_ACCOUNT_ID, creatorAccountId, "creator", "waive");
       return opened.status === "ok" ? opened.thread.id : null;

@@ -1035,7 +1035,13 @@ async function openOtome(page: Page): Promise<Locator> {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          sidebarOpen: false,
+          rightPanelOpen: false,
+          appAccentPulseMode: false,
+        },
         version: 65,
       }),
     );
@@ -1403,7 +1409,7 @@ const dock = (root: Locator, name: string) =>
 const starlight = (root: Locator) => root.locator(".of-topbar .of-starlight");
 const amount = (value: number) => value.toLocaleString("en-US");
 
-test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home, the phone, Wish, Wardrobe, Album, the games and Remind Me", async ({
+test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home, the phone, Wish, Wardrobe, Album, the games and Remind me", async ({
   page,
 }, testInfo) => {
   test.setTimeout(600_000);
@@ -1629,7 +1635,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await shot("06-wardrobe");
   });
 
-  await test.step("Album: the wish's Memory, the Love Timeline", async () => {
+  await test.step("Album: the wish's Memory, the Love timeline", async () => {
     await dock(root, "Album").click();
     await expect(root.getByRole("heading", { level: 1, name: "Album" })).toBeFocused();
     await auditScreen(page, root, "album");
@@ -1646,7 +1652,7 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     // The Love Timeline comes right after Cards.
     await tabs.getByRole("tab", { name: "Cards", exact: true }).click();
     await page.keyboard.press("ArrowRight");
-    await expect(tabs.getByRole("tab", { name: "Love Timeline" })).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.getByRole("tab", { name: "Love timeline" })).toHaveAttribute("aria-selected", "true");
     await expect(root.getByText("The night Ilvar first said your name.")).toBeVisible();
     await auditScreen(page, root, "album: timeline");
     await shot("07-album");
@@ -1675,6 +1681,9 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     const score = root.getByRole("heading", { name: "You read Ilvar Thorne right 5 of 5 times" });
     await expect(score).toBeFocused();
     await expect(root.locator(".of-rh-done")).toContainText("+40 Starlight");
+    // #3164: the page scrolls when the result is tall; its list never hides what was earned.
+    const cut = await root.locator(".of-rh-done .of-grants").evaluate((list) => list.scrollHeight - list.clientHeight);
+    expect(cut).toBeLessThanOrEqual(1);
     await auditScreen(page, root, "read them: done", score);
     await shot("08-read-them");
     await root.getByRole("button", { name: "Back" }).first().click();
@@ -1741,13 +1750,16 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     expect(title.width, "the title spans the card, not one word per line").toBeGreaterThan(card.width / 2);
     await auditScreen(page, root, "date: ending");
     await shot("09-date");
-    // #2302: a keepsake that fails offers Settings → Images, and coming back opens the date at its ending again, not
+    // #2302: a keepsake that fails offers Settings → Images & videos, and coming back opens the date at its ending again, not
     // at who's coming. (This story has no image connection, so the paint is refused.)
     const outcome = await ending.textContent();
     await paintKeepsake.click();
     await expect(keepsakeCard.getByRole("alert")).toBeVisible();
     await keepsakeCard.getByRole("button", { name: "Change the image connection" }).click();
-    await expect(root.getByRole("tab", { name: "Images", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(root.getByRole("tab", { name: "Images & videos", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await root.getByRole("button", { name: "Back", exact: true }).click();
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(outcome!);
     await expect(root.getByRole("heading", { level: 1, name: "Who's coming?" })).toHaveCount(0);
@@ -1800,11 +1812,11 @@ test("Otome Hearth's whole loop, by keyboard and pointer: setup, a chapter, Home
     await expect(starlight(root)).toContainText(amount(2310 + 20 + 30 * caught));
   });
 
-  await test.step("Remind Me, the tracker, and a Caring message", async () => {
+  await test.step("Remind me, the tracker, and a Caring message", async () => {
     await root.getByRole("button", { name: "Home with Ilvar Thorne" }).click();
     await expect(root.getByRole("heading", { level: 1, name: "Ilvar Thorne" })).toBeFocused();
-    await root.getByRole("button", { name: "Remind Me" }).click();
-    const heading = root.getByRole("heading", { level: 1, name: "Remind Me" });
+    await root.getByRole("button", { name: "Remind me" }).click();
+    const heading = root.getByRole("heading", { level: 1, name: "Remind me" });
     await expect(heading).toBeFocused();
     await expect(root.getByRole("region", { name: "Coming up" })).toContainText("Ilvar Thorne’s birthday");
     await auditScreen(page, root, "remind me");
@@ -1917,7 +1929,7 @@ test("Otome Hearth's screens around the loop, by keyboard: the cast, a bible, ev
       "Memories",
       "Content",
       "Connections",
-      "Images",
+      "Images & videos",
       "Audio",
       "Tracker",
       "Privacy & data",

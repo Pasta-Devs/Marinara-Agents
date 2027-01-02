@@ -1,5 +1,5 @@
-// Quartermaster 0.3.9 — Marinara Engine roleplay-tracker capability (single-file client bundle)
-// Built from packages/quartermaster/src (11 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
+// Quartermaster 0.5.0 — Marinara Engine roleplay-tracker capability (single-file client bundle)
+// Built from packages/quartermaster/src (13 modules) by scripts/build-quartermaster-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
 // ===== sources/helper-kit/host-controls.js =====
@@ -196,8 +196,8 @@ function qmResponseError(response, body) {
   const message = body && typeof body.error === "string" ? body.error : "";
   if (response.status === 403 && /admin.secret/i.test(message)) {
     return /X-Admin-Secret/.test(message) && qmAdminSecret()
-      ? "The Admin Secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin Access."
-      : "Marinara Engine blocked Quartermaster because this device has no Admin Secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin Access.";
+      ? "The admin secret saved on this device does not match the Engine's ADMIN_SECRET. Enter the same value in Settings → Advanced → Admin access."
+      : "Marinara Engine blocked Quartermaster because this device has no admin secret. Set ADMIN_SECRET in the Engine's .env file if it is not set yet, then enter the same value in Settings → Advanced → Admin access.";
   }
   return message || `Request failed (${response.status})`;
 }
@@ -750,26 +750,26 @@ const QM_SLOT_LABELS = {
   neck: "Neck",
   eyes: "Eyes",
   ears: "Ears",
-  armor_torso: "Armor (Torso)",
-  armor_legs: "Armor (Legs)",
-  outerwear_torso: "Outer Clothing (Torso)",
-  outerwear_legs: "Outer Clothing (Legs)",
-  midlayer_torso: "Mid Clothing (Torso)",
-  midlayer_legs: "Mid Clothing (Legs)",
-  clothing_torso: "Inner Clothing (Torso)",
-  clothing_legs: "Inner Clothing (Legs)",
-  underwear_top: "Underwear (Top)",
-  underwear_bottom: "Underwear (Bottom)",
+  armor_torso: "Armor (torso)",
+  armor_legs: "Armor (legs)",
+  outerwear_torso: "Outer clothing (torso)",
+  outerwear_legs: "Outer clothing (legs)",
+  midlayer_torso: "Mid clothing (torso)",
+  midlayer_legs: "Mid clothing (legs)",
+  clothing_torso: "Inner clothing (torso)",
+  clothing_legs: "Inner clothing (legs)",
+  underwear_top: "Underwear (top)",
+  underwear_bottom: "Underwear (bottom)",
   back: "Back",
   hands: "Hands",
-  weapon_left_hand: "Weapon (Left Hand)",
-  weapon_right_hand: "Weapon (Right Hand)",
+  weapon_left_hand: "Weapon (left hand)",
+  weapon_right_hand: "Weapon (right hand)",
   feet: "Feet",
   socks: "Socks",
   belt: "Belt",
-  extra_wearable_1: "Extra Wearable 1",
-  extra_wearable_2: "Extra Wearable 2",
-  extra_wearable_3: "Extra Wearable 3",
+  extra_wearable_1: "Extra wearable 1",
+  extra_wearable_2: "Extra wearable 2",
+  extra_wearable_3: "Extra wearable 3",
 };
 
 // A raw location string ("bag", "equipped:head", "stored:closet") into
@@ -822,26 +822,26 @@ const QM_OVERLAY_SLOT_LABELS = {
   neck: "Neck",
   eyes: "Eyes",
   ears: "Ears",
-  armor_torso: "Torso Armor",
-  armor_legs: "Legs Armor",
-  outerwear_torso: "Outer Torso Clothing",
-  outerwear_legs: "Outer Legs Clothing",
-  midlayer_torso: "Mid Torso Clothing",
-  midlayer_legs: "Mid Legs Clothing",
-  clothing_torso: "Inner Torso Clothing",
-  clothing_legs: "Inner Legs Clothing",
-  underwear_top: "Top Underwear",
-  underwear_bottom: "Bottom Underwear",
-  back: "Back Accessory",
-  hands: "Hands Accessory",
-  weapon_left_hand: "Left Hand Weapon",
-  weapon_right_hand: "Right Hand Weapon",
+  armor_torso: "Torso armor",
+  armor_legs: "Legs armor",
+  outerwear_torso: "Outer torso clothing",
+  outerwear_legs: "Outer legs clothing",
+  midlayer_torso: "Mid torso clothing",
+  midlayer_legs: "Mid legs clothing",
+  clothing_torso: "Inner torso clothing",
+  clothing_legs: "Inner legs clothing",
+  underwear_top: "Top underwear",
+  underwear_bottom: "Bottom underwear",
+  back: "Back accessory",
+  hands: "Hands accessory",
+  weapon_left_hand: "Left hand weapon",
+  weapon_right_hand: "Right hand weapon",
   feet: "Feet",
   socks: "Socks",
   belt: "Belt",
-  extra_wearable_1: "Extra Wearable 1",
-  extra_wearable_2: "Extra Wearable 2",
-  extra_wearable_3: "Extra Wearable 3",
+  extra_wearable_1: "Extra wearable 1",
+  extra_wearable_2: "Extra wearable 2",
+  extra_wearable_3: "Extra wearable 3",
 };
 // The visible box label, pre-split into explicit lines rather than left to
 // natural CSS wrapping — at a fixed box width, "Torso Clothing" wrapped
@@ -854,26 +854,26 @@ const QM_OVERLAY_SLOT_LABEL_LINES = {
   neck: ["Neck"],
   eyes: ["Eyes"],
   ears: ["Ears"],
-  armor_torso: ["Torso", "Armor"],
-  armor_legs: ["Legs", "Armor"],
-  outerwear_torso: ["Outer Torso", "Clothing"],
-  outerwear_legs: ["Outer Legs", "Clothing"],
-  midlayer_torso: ["Mid Torso", "Clothing"],
-  midlayer_legs: ["Mid Legs", "Clothing"],
-  clothing_torso: ["Inner Torso", "Clothing"],
-  clothing_legs: ["Inner Legs", "Clothing"],
-  underwear_top: ["Top", "Underwear"],
-  underwear_bottom: ["Bottom", "Underwear"],
-  back: ["Back", "Accessory"],
-  hands: ["Hands", "Accessory"],
-  weapon_left_hand: ["Left Hand", "Weapon"],
-  weapon_right_hand: ["Right Hand", "Weapon"],
+  armor_torso: ["Torso", "armor"],
+  armor_legs: ["Legs", "armor"],
+  outerwear_torso: ["Outer torso", "clothing"],
+  outerwear_legs: ["Outer legs", "clothing"],
+  midlayer_torso: ["Mid torso", "clothing"],
+  midlayer_legs: ["Mid legs", "clothing"],
+  clothing_torso: ["Inner torso", "clothing"],
+  clothing_legs: ["Inner legs", "clothing"],
+  underwear_top: ["Top", "underwear"],
+  underwear_bottom: ["Bottom", "underwear"],
+  back: ["Back", "accessory"],
+  hands: ["Hands", "accessory"],
+  weapon_left_hand: ["Left hand", "weapon"],
+  weapon_right_hand: ["Right hand", "weapon"],
   feet: ["Feet"],
   socks: ["Socks"],
   belt: ["Belt"],
-  extra_wearable_1: ["Extra", "Wearable 1"],
-  extra_wearable_2: ["Extra", "Wearable 2"],
-  extra_wearable_3: ["Extra", "Wearable 3"],
+  extra_wearable_1: ["Extra", "wearable 1"],
+  extra_wearable_2: ["Extra", "wearable 2"],
+  extra_wearable_3: ["Extra", "wearable 3"],
 };
 // Mirrors server.mjs's APPEARANCE_FEED_MODES; `help` is the line the Settings
 // popover shows for each.
@@ -1272,6 +1272,15 @@ QM.state = {
     // wouldn't crash, but it would look like a stale leftover from the
     // previous chat.
     if (QM.dock) QM.dock.selectedSlot = null;
+    // A run of Generate missing images belongs to the chat it was started in.
+    QM.dock?._dropMissingImages?.();
+    // So do the Kits windows (17-kits.js).
+    QM.dock?._closeKits?.();
+    if (QM.dock) {
+      QM.dock._kitOfferChecked = null;
+      QM.dock._kitOfferFailed = null;
+      QM.dock._kitOfferToken = (QM.dock._kitOfferToken ?? 0) + 1;
+    }
     this._notify();
     this.ensureLoaded();
   },
@@ -2683,6 +2692,8 @@ QM.dock = {
     this._closeAddItemModal();
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
+    this._closeMissingImages();
+    this._closeKits();
     this.columns = null;
     this.zoomWrapper = null;
     this.uiSizeButtons = null;
@@ -2756,6 +2767,9 @@ QM.dock = {
 
   close() {
     this.isOpenFlag = false;
+    this._kitOfferChecked = null;
+    this._kitOfferFailed = null;
+    this._kitOfferToken = (this._kitOfferToken ?? 0) + 1;
     this.selectedSlot = null;
     this._clothingFront = {};
     this._clothingFrontMove = null;
@@ -2765,6 +2779,8 @@ QM.dock = {
     this._closeAddItemModal();
     this._closeWardrobeBuilder();
     this._closeImageGenModal();
+    this._closeMissingImages();
+    this._closeKits();
     if (this.root) this.root.classList.add("qm-dock-collapsed");
     if (this.unsubscribe) {
       this.unsubscribe();
@@ -3125,6 +3141,8 @@ QM.dock = {
   // value.
   _paint() {
     if (!this.body || !this.isOpenFlag) return;
+    // Once per chat while the dock is open (17-kits.js).
+    if (QM.state.chatId) this._maybeOfferKits();
 
     if (!QM.state.chatId) {
       this.body.replaceChildren(QM.textNode("No active chat."));
@@ -3142,11 +3160,15 @@ QM.dock = {
         display: "flex",
         flexWrap: "wrap",
         alignItems: "center",
-        gap: "16px",
+        gap: "12px",
         marginBottom: "8px",
         flexShrink: "0",
       });
-      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow);
+      // Kits… (17-kits.js) sits at the right end of this row.
+      const kitsButton = QM.button("Kits…", { border: true });
+      Object.assign(kitsButton.style, { marginLeft: "auto", padding: "2px 10px", fontSize: "11px" });
+      kitsButton.addEventListener("click", () => this._openKits());
+      sizeControlsRow.append(uiSizeRow, thumbnailSizeRow, kitsButton);
 
       this.zoomWrapper = document.createElement("div");
 
@@ -3431,7 +3453,7 @@ QM.dock = {
           connectionNote.textContent =
             connections.length === 0
               ? "No image connection is configured in the Engine yet — Generate will be unavailable until one exists (Upload still works)."
-              : "Used only for Quartermaster's own Generate Image feature — never changes any Engine-wide default.";
+              : "Used only for Quartermaster's own Generate image feature — never changes any Engine-wide default.";
         },
         () => {
           const errorOption = document.createElement("option");
@@ -3527,20 +3549,20 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
     const label = document.createElement("span");
-    label.textContent = "UI Size:";
+    label.textContent = "UI size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
     this.uiSizeButtons = {};
     for (const size of Object.keys(QM_UI_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setUiSize(size));
       this.uiSizeButtons[size] = button;
       row.appendChild(button);
@@ -3579,20 +3601,20 @@ QM.dock = {
     Object.assign(row.style, {
       display: "flex",
       alignItems: "center",
-      gap: "6px",
-      fontSize: "12px",
+      gap: "4px",
+      fontSize: "11px",
       flexShrink: "0",
     });
 
     const label = document.createElement("span");
-    label.textContent = "Thumbnail Size:";
+    label.textContent = "Thumbnail size:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
     this.thumbnailSizeButtons = {};
     for (const size of Object.keys(QM_THUMBNAIL_SIZES)) {
       const button = QM.button(size);
-      button.style.padding = "2px 10px";
+      Object.assign(button.style, { padding: "1px 8px", fontSize: "11px" });
       button.addEventListener("click", () => this._setThumbnailSize(size));
       this.thumbnailSizeButtons[size] = button;
       row.appendChild(button);
@@ -3794,16 +3816,18 @@ QM.dock = {
       this._buildSettingsGroupHeader("Appearance"),
       this._buildAppearanceFeedRow(),
       this._buildRealAvatarToggleRow(),
-      this._buildSettingsGroupHeader("Hidden Items"),
+      this._buildSettingsGroupHeader("Hidden items"),
       ...this._buildHiddenItemSettingsRows(),
       this._buildSettingsGroupHeader("Display"),
       this._buildSlotVisibilityRow(),
       this._buildQuickDeleteRow(),
-      this._buildSettingsGroupHeader("Image Generation"),
+      this._buildSettingsGroupHeader("Image generation"),
       this._buildImageGenerationSettingsRow(),
       this._buildRefreshImagesRow(),
+      this._buildMissingImagesRow(),
       this._buildSettingsGroupHeader("Data"),
       this._buildExportImportRow(),
+      this._buildResetInventoryRow(),
     );
     return section;
   },
@@ -3892,7 +3916,7 @@ QM.dock = {
     description.textContent = "Re-check every item for a matching image.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const refreshButton = QM.button("Refresh Images", {
+    const refreshButton = QM.button("Refresh images", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -3922,17 +3946,18 @@ QM.dock = {
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
 
     const description = document.createElement("span");
-    description.textContent = "Revert to the state from just before the last agent update.";
+    description.textContent = "Revert to the state from just before the last agent update, kit import or reset.";
     Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
 
-    const restoreButton = QM.button("Restore Inventory", {
+    const restoreButton = QM.button("Restore inventory", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
     });
     restoreButton.disabled = !QM.state.previousSnapshot;
     restoreButton.addEventListener("click", async () => {
-      const message = "Replace the current items and outfits with the state from before the last agent update?";
+      const message =
+        "Replace the current items and outfits with the state from before the last agent update, kit import or reset?";
       if (!(await hostConfirm({ message }))) return;
       restoreButton.disabled = true;
       await QM.state.restoreInventory();
@@ -3976,7 +4001,7 @@ QM.dock = {
   _applyPendingSection() {
     const entries = QM.state.pendingHiddenChanges ?? [];
     this.pendingSection.style.display = entries.length > 0 ? "flex" : "none";
-    this._pendingLabel.textContent = `Pending Item Changes (${entries.length})`;
+    this._pendingLabel.textContent = `Pending item changes (${entries.length})`;
     this.pendingList.replaceChildren(...entries.map((entry) => qmBuildPendingEntry(entry)));
   },
 
@@ -4022,7 +4047,7 @@ QM.dock = {
     this.recentUpdateChevron = chevron;
 
     const label = document.createElement("span");
-    label.textContent = "Recent Item Updates";
+    label.textContent = "Recent item updates";
     Object.assign(label.style, {
       fontWeight: "600",
       fontSize: "11px",
@@ -4200,7 +4225,7 @@ QM.dock = {
     });
 
     const label = document.createElement("span");
-    label.textContent = "Show Slots:";
+    label.textContent = "Show slots:";
     label.style.color = "var(--muted-foreground, currentcolor)";
     row.appendChild(label);
 
@@ -4317,14 +4342,14 @@ QM.dock = {
       toggle(
         "askBeforeHiddenChanges",
         "Ask before agent changes to hidden items",
-        "On: every agent change to a hidden item waits for you under Pending Item Changes, showing what " +
+        "On: every agent change to a hidden item waits for you under Pending item changes, showing what " +
           "would change. Off: Hidden item access decides, and a notice says what happened.",
       ),
       accessRow,
       toggle(
         "wardrobeUsesHidden",
-        "Build Wardrobe can use hidden items",
-        "Off: Build Wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
+        "Build wardrobe can use hidden items",
+        "Off: Build wardrobe never sees hidden items. On: it may use them, and you choose per item what " +
           "happens before anything is saved. A new piece named like a hidden item always asks first.",
       ),
       toggle(
@@ -4582,12 +4607,12 @@ QM.dock = {
     // column headers.
     const actionsRow = document.createElement("div");
     Object.assign(actionsRow.style, { display: "flex", gap: "6px", justifyContent: "center", marginTop: "4px" });
-    const saveOutfitButton = QM.button("Save Current Outfit", {
+    const saveOutfitButton = QM.button("Save current outfit", {
       bg: QM_COLOR_SUCCESS,
       fg: QM_COLOR_SUCCESS_FG,
     });
     saveOutfitButton.addEventListener("click", () => this._openSaveOutfitModal());
-    const unequipAllButton = QM.button("Unequip All", {
+    const unequipAllButton = QM.button("Unequip all", {
       bg: "var(--secondary, transparent)",
       fg: "var(--secondary-foreground, inherit)",
       border: true,
@@ -5159,9 +5184,8 @@ QM.dock = {
     });
     this.outfitSearchInput = searchInput;
 
-    const buildWardrobeButton = QM.button("Build Wardrobe…", { border: true });
+    const buildWardrobeButton = QM.button("Build wardrobe…", { border: true });
     buildWardrobeButton.addEventListener("click", () => this._openWardrobeBuilder());
-
     row.append(searchInput, buildWardrobeButton);
     return row;
   },
@@ -5698,10 +5722,11 @@ QM.dock = {
     const deleteOutfit = () => this._confirmDelete(outfit.name, () => QM.state.deleteOutfit(outfit.id));
     const overflowMenu = this._buildCardOverflowMenu([
       {
-        label: hidden ? "Show Outfit" : "Hide Outfit",
+        label: hidden ? "Show outfit" : "Hide outfit",
         onClick: () => QM.state.setOutfitHidden(outfit.id, !hidden),
       },
       { label: "Edit", onClick: () => this._openOutfitEditor(outfit) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ outfitIds: [outfit.id] }) },
       {
         label: "Update",
         onClick: () => QM.state.updateOutfit(outfit.id, { resnapshot: true }),
@@ -5782,7 +5807,7 @@ QM.dock = {
     slotSelect.style.flex = "1";
     const noneOption = document.createElement("option");
     noneOption.value = "";
-    noneOption.textContent = "Select Default Slot";
+    noneOption.textContent = "Select default slot";
     slotSelect.appendChild(noneOption);
     for (const slot of QM_EQUIP_SLOTS) {
       if (!QM.state.slotVisible(slot)) continue;
@@ -5820,7 +5845,7 @@ QM.dock = {
     const cancelButton = QM.button("Cancel", { border: true, bg: "transparent", fg: "inherit" });
     cancelButton.type = "button";
     cancelButton.addEventListener("click", () => this._closeAddItemModal());
-    const addButton = QM.button("Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addButton = QM.button("Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addButton.type = "submit";
     footer.append(cancelButton, addButton);
 
@@ -5929,7 +5954,7 @@ QM.dock = {
       row.appendChild(button);
     }
 
-    const addItemButton = QM.button("+ Add Item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const addItemButton = QM.button("+ Add item", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     addItemButton.addEventListener("click", () => this._openAddItemModal());
     row.appendChild(addItemButton);
 
@@ -6243,8 +6268,9 @@ QM.dock = {
     // beside it) gets the full card width.
     const deleteItem = () => this._confirmDelete(item.name, () => QM.state.deleteItem(item.id));
     const overflowMenu = this._buildCardOverflowMenu([
-      { label: hidden ? "Show Item" : "Hide Item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
+      { label: hidden ? "Show item" : "Hide item", onClick: () => QM.state.setItemHidden(item.id, !hidden) },
       { label: "Edit", onClick: () => this._openItemEditor(item) },
+      { label: "Add to kit…", onClick: () => this._openAddToKit({ itemIds: [item.id] }) },
       { label: "Delete", danger: true, onClick: deleteItem },
     ]);
     nameLine.appendChild(overflowMenu);
@@ -6355,10 +6381,11 @@ QM.dock = {
   },
 
   // The shell of every dialog over the dock: the two editors, Save Current
-  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js) and the image
-  // dialog (12-image-gen.js). On an Engine with a Modal (2.5.1 and later) it
-  // is that Modal, `width` being its width class (openHostModal). Otherwise
-  // it is the dock's own: a dimmed backdrop over the dock, mounted in
+  // Outfit and Add Item below, Build Wardrobe (11-wardrobe.js), the image
+  // dialog (12-image-gen.js) and Generate missing images
+  // (14-missing-images.js). On an Engine with a Modal (2.5.1 and later) it is
+  // that Modal, `width` being its width class (openHostModal). Otherwise it
+  // is the dock's own: a dimmed backdrop over the dock, mounted in
   // `this.root` so it goes when the dock does, around a panel `panelWidth`
   // wide with a `border` frame. Either way its close button, Escape and a
   // press outside it call `onClose`, and that press never closes the dock
@@ -6575,7 +6602,7 @@ QM.dock = {
     lockLine.append(lockButton, lockHint);
 
     this.itemEditorBackdrop = this._openDialog({
-      title: "Edit Item",
+      title: "Edit item",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeItemEditor(),
@@ -6632,7 +6659,7 @@ QM.dock = {
     description.rows = 4;
 
     this.outfitEditorBackdrop = this._openDialog({
-      title: "Edit Outfit",
+      title: "Edit outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       onClose: () => this._closeOutfitEditor(),
@@ -6745,7 +6772,7 @@ QM.dock = {
     });
 
     const dialog = this._openDialog({
-      title: "Save Current Outfit",
+      title: "Save current outfit",
       width: "max-w-xs",
       panelWidth: "280px",
       border: QM_COLOR_SUCCESS,
@@ -6769,7 +6796,7 @@ QM.dock = {
   _openAddItemModal() {
     this._closeAddItemModal();
     this.addItemBackdrop = this._openDialog({
-      title: "Add Item",
+      title: "Add item",
       width: "max-w-sm",
       panelWidth: "320px",
       border: QM_COLOR_SUCCESS,
@@ -6872,7 +6899,7 @@ Object.assign(QM.dock, {
     Object.assign(contentContainer.style, { display: "flex", flexDirection: "column", gap: "8px" });
     this._wardrobeContentContainer = contentContainer;
     this.wardrobeBuilderBackdrop = this._openDialog({
-      title: "Build Wardrobe",
+      title: "Build wardrobe",
       width: "max-w-sm",
       panelWidth: "360px",
       border: QM_COLOR_SUCCESS,
@@ -7048,7 +7075,17 @@ Object.assign(QM.dock, {
     const fragment = document.createDocumentFragment();
 
     if (this._wardrobeRun.summary) {
-      fragment.append(this._buildWardrobeSummaryNode(this._wardrobeRun.summary));
+      const { summary } = this._wardrobeRun;
+      fragment.append(this._buildWardrobeSummaryNode(summary));
+      if (summary.createdItemNames.length > 0 || summary.createdOutfitNames.length > 0) {
+        const imagesButton = QM.button("Generate missing images…", { border: true });
+        imagesButton.style.width = "100%";
+        imagesButton.addEventListener("click", () => {
+          this._discardWardrobe();
+          this._openMissingImages();
+        });
+        fragment.append(imagesButton);
+      }
       const closeButton = QM.button("Close", { border: true });
       closeButton.style.width = "100%";
       closeButton.addEventListener("click", () => this._discardWardrobe());
@@ -7094,10 +7131,10 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     if (this._wardrobeRun.hiddenMatches.length > 0) {
-      confirmButton.textContent = "Next: Hidden Items";
+      confirmButton.textContent = "Next: Hidden items";
       confirmButton.addEventListener("click", () => {
         this._wardrobeRun.viewState = "hidden";
         this._renderWardrobeBuilderContent();
@@ -7137,7 +7174,7 @@ Object.assign(QM.dock, {
 
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const confirmButton = QM.button("Confirm and Add to Inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+    const confirmButton = QM.button("Confirm and add to inventory", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
     confirmButton.style.flex = "1";
     confirmButton.addEventListener("click", () => this._submitWardrobeConfirm(confirmButton));
     const backButton = QM.button("Back", { border: true });
@@ -7284,7 +7321,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._forgetWardrobeRun();
       this._renderWardrobeBuilderContent();
@@ -7579,7 +7616,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._imageGenViewState = "choice";
       this._imageGenError = null;
@@ -7823,7 +7860,7 @@ QM.pendingPopup = {
 
   _open() {
     const intro = QM.textNode(
-      "The agent tried to change hidden items. Closing this keeps them waiting under Pending Item Changes " +
+      "The agent tried to change hidden items. Closing this keeps them waiting under Pending item changes " +
         "in Quartermaster.",
     );
     Object.assign(intro.style, { margin: "0", fontSize: "11px", color: "var(--muted-foreground, currentcolor)" });
@@ -7836,7 +7873,7 @@ QM.pendingPopup = {
     Object.assign(content.style, { display: "flex", flexDirection: "column", gap: "8px", fontSize: "12px" });
     content.append(intro, list);
     const closeModal = openHostModal(
-      { title: "Pending Item Changes", onClose: () => this.close(), width: "max-w-md" },
+      { title: "Pending item changes", onClose: () => this.close(), width: "max-w-md" },
       content,
     );
     if (closeModal) {
@@ -7862,7 +7899,7 @@ QM.pendingPopup = {
 
     const panel = document.createElement("div");
     panel.setAttribute("role", "dialog");
-    panel.setAttribute("aria-label", "Pending Item Changes");
+    panel.setAttribute("aria-label", "Pending item changes");
     Object.assign(panel.style, {
       background: "var(--card, #1c1c1c)",
       color: "var(--card-foreground, inherit)",
@@ -7883,7 +7920,7 @@ QM.pendingPopup = {
     const header = document.createElement("div");
     Object.assign(header.style, { display: "flex", alignItems: "center", gap: "8px" });
     const title = document.createElement("div");
-    title.textContent = "Pending Item Changes";
+    title.textContent = "Pending item changes";
     Object.assign(title.style, { fontWeight: "600", flex: "1" });
     const closeButton = QM.button("×", { bg: "transparent", border: true, fg: "inherit" });
     closeButton.style.padding = "0 6px";
@@ -7913,6 +7950,563 @@ QM.pendingPopup = {
 };
 
 QM.state.subscribe(() => QM.pendingPopup.sync());
+
+// ===== 14-missing-images.js =====
+// Generate missing images: one window that lists every item and saved outfit
+// without an image and draws the ticked ones, one after another, with the same
+// prompts, calls and saving as the window for a single image (12-image-gen.js).
+// Attaches onto QM.dock (built in 10-dock.js), same cross-file pattern
+// 11-wardrobe.js already uses.
+//
+// Nothing starts ticked: most image services charge per image, and a sheet
+// fresh from Build Wardrobe can miss dozens.
+
+// This many failures in a row end a run. What caused them (no connection, a
+// refused key, no credit left) would fail every other image too.
+const QM_MISSING_IMAGES_FAILURE_LIMIT = 3;
+
+// Whether an item shows an image right now, saved or matched by name, as the
+// server finds it: "has", "none", or "gone" for a deleted item. A failed check
+// throws: unknown isn't missing, and that image may already be paid for.
+async function qmItemImageStatus(chatId, itemId) {
+  let info;
+  try {
+    info = await QM.itemImageInfo(chatId, QM_OWNER_ID, itemId);
+  } catch (error) {
+    if (error.status === 404) return "gone";
+    throw error;
+  }
+  if (!info.file) return "none";
+  // The dock can still remember it as having none, when a same-named item's
+  // image was just saved or an image pack was added. The next paint loads it.
+  if (QM._missingItemImageIds.delete(itemId)) QM.forgetImage(QM.itemImageUrl(chatId, QM_OWNER_ID, itemId));
+  return "has";
+}
+
+// Why an image couldn't be made: what the image service said, when it said
+// something. Many answer with JSON around the one sentence that matters.
+function qmImageFailureReason(error) {
+  if (error.name === "TypeError") return QM_IMAGE_GEN_ERROR_MESSAGES["engine-unreachable"]; // fetch got no answer
+  const detail = error.body?.detail;
+  if (!detail) return QM_IMAGE_GEN_ERROR_MESSAGES[error.message] || error.message;
+  const sentence = /"message"\s*:\s*("(?:[^"\\]|\\.)+")/.exec(detail)?.[1];
+  try {
+    return sentence ? JSON.parse(sentence) : detail;
+  } catch {
+    return detail;
+  }
+}
+
+Object.assign(QM.dock, {
+  missingImagesBackdrop: null,
+  // The open window's parts: { content, status, view }. Also what a check that
+  // comes back late compares, to see whether its window is still the open one.
+  _missingWindow: null,
+  // The run going on, or finished and not seen yet: { chatId, total, started,
+  // name, made, skipped, failed: [{ entry, reason }], cancelled, finished }.
+  // It outlives the window and the dock, but not a change of chat
+  // (_dropMissingImages).
+  _missingRun: null,
+  // Keys of the ticked entries, cleared when the window opens. A run unticks
+  // what it made, so "Back to the list" has what's left still ticked.
+  _missingTicked: new Set(),
+
+  // Settings → Image generation, under Refresh images.
+  _buildMissingImagesRow() {
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px", marginTop: "6px" });
+    const description = document.createElement("span");
+    description.textContent = "Draw images for items and outfits that have none.";
+    Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
+    const button = QM.button("Generate missing images…", {
+      bg: "var(--secondary, transparent)",
+      fg: "var(--secondary-foreground, inherit)",
+      border: true,
+    });
+    button.addEventListener("click", () => this._openMissingImages());
+    row.append(description, button);
+    return row;
+  },
+
+  _openMissingImages() {
+    if (this.missingImagesBackdrop) return;
+    const status = document.createElement("div");
+    status.setAttribute("role", "status"); // Announces each step, politely.
+    status.tabIndex = -1;
+    Object.assign(status.style, { fontWeight: "600", overflowWrap: "anywhere", outline: "none" });
+    const view = document.createElement("div");
+    Object.assign(view.style, { display: "flex", flexDirection: "column", gap: "8px", minHeight: "0" });
+    // Kept within the Engine's Modal, so the list inside scrolls and the
+    // buttons under it stay in reach.
+    const content = document.createElement("div");
+    Object.assign(content.style, {
+      display: "flex",
+      flexDirection: "column",
+      gap: "8px",
+      maxHeight: "min(calc(var(--mari-visual-viewport-height, 100dvh) * 0.9 - 110px), 46rem)",
+    });
+    content.append(status, view);
+    this._missingWindow = { content, status, view };
+    this.missingImagesBackdrop = this._openDialog({
+      title: "Generate missing images",
+      width: "max-w-md",
+      panelWidth: "440px",
+      border: QM_COLOR_SUCCESS,
+      onClose: () => this._closeMissingImages(),
+      children: [content],
+    });
+    if (this._missingRun) {
+      this._showMissingRun();
+      return;
+    }
+    this._missingTicked.clear();
+    this._checkMissingImages();
+  },
+
+  // A run goes on without its window. A finished one has been seen by now.
+  _closeMissingImages() {
+    if (!this.missingImagesBackdrop) return;
+    this.missingImagesBackdrop.remove();
+    this.missingImagesBackdrop = null;
+    this._missingWindow = null;
+    if (this._missingRun?.finished) this._missingRun = null;
+  },
+
+  // Called by QM.state.setChat: what was listed, ticked or being drawn belongs
+  // to the chat the user left.
+  _dropMissingImages() {
+    this._missingRun = null;
+    this._missingTicked.clear();
+    this._closeMissingImages();
+  },
+
+  // Replacing the view removes the control that was pressed; the focus moves on
+  // inside the window instead of falling back to the page behind it.
+  _setMissingView(statusText, nodes, focusNode) {
+    const { content, status, view } = this._missingWindow;
+    const hadFocus = content.contains(document.activeElement);
+    status.textContent = statusText;
+    view.replaceChildren(...nodes);
+    if (hadFocus) (focusNode ?? status).focus();
+  },
+
+  _missingNote(text) {
+    const note = document.createElement("div");
+    note.textContent = text;
+    Object.assign(note.style, { fontSize: "12px", color: "var(--muted-foreground, inherit)" });
+    return note;
+  },
+
+  _missingButton(label, options, onClick) {
+    const button = QM.button(label, options);
+    Object.assign(button.style, { flex: "1 1 auto", minHeight: "44px" });
+    button.addEventListener("click", onClick);
+    return button;
+  },
+
+  _missingButtonRow(...buttons) {
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", flexWrap: "wrap", gap: "6px", flexShrink: "0" });
+    row.append(...buttons);
+    return row;
+  },
+
+  _missingScrollList() {
+    const list = document.createElement("div");
+    list.className = "qm-desc-scroll";
+    Object.assign(list.style, {
+      flex: "0 1 auto",
+      minHeight: "96px",
+      overflowY: "auto",
+      border: "1px solid var(--border, rgba(128,128,128,0.3))",
+      borderRadius: "var(--radius, 4px)",
+    });
+    return list;
+  },
+
+  // What could be drawn, as the dock shows it: an equipped item whose slots are
+  // switched off isn't shown anywhere, and a hidden one in the bag only where
+  // the dock lists it outside its Hidden tab.
+  _missingImageGroups() {
+    const entry = (kind, subject, place = "") => ({
+      kind,
+      id: subject.id,
+      key: `${kind}:${subject.id}`,
+      name: subject.name,
+      place,
+      hidden: subject.hidden === true,
+    });
+    return [
+      {
+        label: "Saved outfits",
+        entries: QM.state
+          .sortedOutfits()
+          .filter((outfit) => !outfit.portraitFile)
+          .map((outfit) => entry("outfit", outfit)),
+      },
+      {
+        label: "Equipped items",
+        entries: QM.state.equippedEntries().map(({ slot, item }) => entry("item", item, QM_SLOT_LABELS[slot])),
+      },
+      {
+        label: "Bag and stored items",
+        entries: QM.state
+          .bagItems()
+          .filter((item) => !(item.hidden && QM.state.hiddenOnlyInHiddenTab))
+          .map((item) => entry("item", item, item.location === "bag" ? "" : qmLocationLabel(item.location))),
+      },
+    ];
+  },
+
+  async _checkMissingImages() {
+    const opened = this._missingWindow;
+    const chatId = QM.state.chatId;
+    this._setMissingView("Checking which images are missing…", []);
+    await QM.state._reload();
+    // Closed meanwhile, by the user or by a change of chat.
+    if (this._missingWindow !== opened) return;
+    if (!QM.state.items || QM.state.error) {
+      const retry = this._missingButton("Try again", { border: true }, () => this._checkMissingImages());
+      this._setMissingView("Your items and outfits could not be loaded.", [this._missingButtonRow(retry)], retry);
+      return;
+    }
+
+    const groups = this._missingImageGroups();
+    let unchecked = 0;
+    const [connections] = await Promise.all([
+      // Not known to be missing: let a run find out.
+      QM.listImageConnections().catch(() => null),
+      ...groups.map(async (group) => {
+        const statuses = await Promise.all(
+          group.entries.map((entry) =>
+            entry.kind === "outfit" ? "none" : qmItemImageStatus(chatId, entry.id).catch(() => "unknown"),
+          ),
+        );
+        unchecked += statuses.filter((status) => status === "unknown").length;
+        group.entries = group.entries.filter((_entry, index) => statuses[index] === "none");
+      }),
+    ]);
+    if (this._missingWindow !== opened) return;
+    this._paint(); // Shows the images the dock didn't know about yet.
+    this._showMissingList(
+      groups.filter((group) => group.entries.length > 0),
+      { unchecked, noConnection: connections?.length === 0 },
+    );
+  },
+
+  _showMissingList(groups, { unchecked, noConnection }) {
+    const entries = groups.flatMap((group) => group.entries);
+    // Only what the list shows can be ticked.
+    const listed = new Set(entries.map((entry) => entry.key));
+    for (const key of this._missingTicked) if (!listed.has(key)) this._missingTicked.delete(key);
+
+    const notes = [];
+    if (unchecked > 0) {
+      notes.push(
+        this._missingNote(
+          unchecked === 1
+            ? "1 item could not be checked, so it is not listed. It may already have an image."
+            : `${unchecked} items could not be checked, so they are not listed. They may already have an image.`,
+        ),
+      );
+    }
+    if (entries.length === 0) {
+      const close = this._missingButton("Close", { border: true }, () => this._closeMissingImages());
+      this._setMissingView("No images are missing.", [...notes, this._missingButtonRow(close)], close);
+      return;
+    }
+    notes.push(
+      this._missingNote(
+        noConnection
+          ? "Marinara has no image connection yet, so nothing can be generated."
+          : "Most image services charge for every image.",
+      ),
+    );
+
+    const generate = this._missingButton("", { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG }, () =>
+      this._runMissingImages(entries.filter((entry) => this._missingTicked.has(entry.key))),
+    );
+    const painters = [];
+    const paint = () => {
+      for (const painter of painters) painter();
+      const count = this._missingTicked.size;
+      generate.textContent =
+        count === 0 ? "Generate images" : count === 1 ? "Generate 1 image" : `Generate ${count} images`;
+      generate.disabled = count === 0 || noConnection;
+      generate.style.opacity = generate.disabled ? "0.5" : "1";
+    };
+    // One box for one entry, a group or everything: ticked when all of its
+    // entries are, and ticking or clearing all of them. The whole row is its
+    // label and its target.
+    const tickRow = (rowEntries, buildText) => {
+      const row = document.createElement("label");
+      Object.assign(row.style, {
+        display: "flex",
+        alignItems: "center",
+        gap: "10px",
+        minHeight: "44px",
+        padding: "4px 10px",
+        boxSizing: "border-box",
+        cursor: "pointer",
+        flexShrink: "0",
+      });
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.addEventListener("change", () => {
+        for (const entry of rowEntries) this._missingTicked[box.checked ? "add" : "delete"](entry.key);
+        paint();
+      });
+      const text = document.createElement("span");
+      Object.assign(text.style, { flex: "1", minWidth: "0", overflowWrap: "anywhere" });
+      const paintText = buildText(text);
+      painters.push(() => {
+        const ticked = rowEntries.filter((entry) => this._missingTicked.has(entry.key)).length;
+        const all = ticked === rowEntries.length;
+        if (box.checked !== all) box.checked = all;
+        paintText?.(ticked);
+      });
+      row.append(QM.hostControl(box), text);
+      return row;
+    };
+    const groupRow = (label, rowEntries) => {
+      const row = tickRow(rowEntries, (text) => (ticked) => {
+        text.textContent = `${label} (${ticked} of ${rowEntries.length})`;
+      });
+      row.style.fontWeight = "600";
+      return row;
+    };
+    const entryRow = (entry) => {
+      const row = tickRow([entry], (text) => {
+        text.textContent = entry.name;
+        const details = [entry.place, entry.hidden ? "Hidden" : ""].filter(Boolean).join(" · ");
+        if (!details) return;
+        const note = this._missingNote(details);
+        note.style.fontSize = "11px";
+        text.appendChild(note);
+      });
+      row.style.paddingLeft = "24px";
+      return row;
+    };
+
+    const list = this._missingScrollList();
+    for (const group of groups) {
+      const section = document.createElement("div");
+      section.setAttribute("role", "group");
+      section.setAttribute("aria-label", group.label);
+      const header = groupRow(group.label, group.entries);
+      header.style.background = "color-mix(in srgb, var(--primary, #444) 12%, transparent)";
+      section.append(header, ...group.entries.map(entryRow));
+      list.appendChild(section);
+    }
+    const everything = groupRow("Everything", entries);
+    paint();
+    this._setMissingView(entries.length === 1 ? "1 image is missing." : `${entries.length} images are missing.`, [
+      ...notes,
+      everything,
+      list,
+      this._missingButtonRow(generate),
+    ]);
+  },
+
+  // One after another, each saved before the next starts. Belongs to the chat
+  // it was started in: once _dropMissingImages has let go of it, whatever
+  // comes back is neither saved nor shown.
+  async _runMissingImages(entries) {
+    const run = {
+      chatId: QM.state.chatId,
+      total: entries.length,
+      started: 0,
+      name: "",
+      made: 0,
+      skipped: 0,
+      failed: [],
+      cancelled: false,
+      finished: false,
+    };
+    this._missingRun = run;
+    this._showMissingRun();
+    let failuresInARow = 0;
+    for (const entry of entries) {
+      if (run.cancelled || failuresInARow === QM_MISSING_IMAGES_FAILURE_LIMIT) break;
+      run.started++;
+      run.name = entry.name;
+      if (this._missingWindow) this._missingWindow.status.textContent = this._missingProgressText();
+      let outcome;
+      try {
+        outcome = await this._makeMissingImage(run, entry);
+      } catch (error) {
+        // Deleted on the server while this dock still listed it.
+        outcome = error.status === 404 ? "skipped" : "failed";
+        if (outcome === "failed" && this._missingRun === run) {
+          run.failed.push({ entry, reason: qmImageFailureReason(error) });
+          failuresInARow++;
+        }
+      }
+      if (this._missingRun !== run) return;
+      if (outcome === "cancelled") {
+        run.started--;
+        break;
+      }
+      if (outcome === "failed") continue;
+      if (outcome === "made") {
+        run.made++;
+        failuresInARow = 0;
+      } else {
+        run.skipped++;
+      }
+      this._missingTicked.delete(entry.key);
+    }
+    run.finished = true;
+    if (this._missingWindow) {
+      this._showMissingRun();
+      return;
+    }
+    // Closed: say so in the corner, and keep the reasons for the next opening.
+    if (run.failed.length === 0) this._missingRun = null;
+    const hint = run.failed.length > 0 ? " Open Generate missing images again to see what went wrong." : "";
+    qmShowToast(this._missingResultText(run) + hint, "inherit");
+  },
+
+  // "made", "skipped" (deleted, or given an image meanwhile), or "cancelled"
+  // before anything was drawn. Throws when it fails.
+  async _makeMissingImage(run, entry) {
+    const { chatId } = run;
+    const { kind, id } = entry;
+    const isOutfit = kind === "outfit";
+    // The file saved on it as this dock knows it, or undefined once it's deleted.
+    const savedFile = () => {
+      const subject = (isOutfit ? QM.state.outfits : QM.state.items)?.find((candidate) => candidate.id === id);
+      return subject && ((isOutfit ? subject.portraitFile : subject.imageFile) ?? null);
+    };
+    const before = savedFile();
+    if (before === undefined || (isOutfit && before)) return "skipped";
+    // An item can show an image saved a moment ago for another of the same name.
+    const showsImage = async () => {
+      if (isOutfit || (await qmItemImageStatus(chatId, id)) === "none") return false;
+      this._paint();
+      return true;
+    };
+    if (await showsImage()) return "skipped";
+    // An image that was drawn but not saved is kept on the entry, so Try again
+    // saves it without paying twice.
+    if (!entry.imageDataUrl) {
+      const preview = isOutfit ? QM.outfitPortraitPromptPreview : QM.itemImagePromptPreview;
+      const { prompt } = await preview(chatId, QM_OWNER_ID, id);
+      if (run.cancelled || this._missingRun !== run) return "cancelled";
+      const generate = isOutfit ? QM.generateOutfitPortrait : QM.generateItemImage;
+      entry.imageDataUrl = (await generate(chatId, QM_OWNER_ID, id, prompt)).imageDataUrl;
+    }
+    // Cancel keeps this one, since it may be paid for. Another chat doesn't get
+    // it, and an image the user added meanwhile isn't replaced.
+    if (this._missingRun !== run) return "cancelled";
+    if (savedFile() !== before || (await showsImage())) return "skipped";
+    if (this._missingRun !== run) return "cancelled";
+    const outcome = isOutfit
+      ? await QM.state.uploadOutfitPortrait(id, entry.imageDataUrl)
+      : await QM.state.uploadItemImage(id, entry.imageDataUrl, "generated");
+    if (outcome && !outcome.ok) throw new Error(outcome.error);
+    entry.imageDataUrl = null;
+    return "made";
+  },
+
+  _missingProgressText() {
+    const { cancelled, started, total, name } = this._missingRun;
+    return `${cancelled ? "Stopping after " : ""}${started} of ${total}: ${name}`;
+  },
+
+  _missingResultText({ made, total }) {
+    if (made < total) return `${made} of ${total} images made.`;
+    return made === 1 ? "1 image made." : `${made} images made.`;
+  },
+
+  // The window's view of the run, going on or finished.
+  _showMissingRun() {
+    const run = this._missingRun;
+    if (!run.finished) {
+      const close = () => this._closeMissingImages();
+      const cancel = () => {
+        run.cancelled = true;
+        this._showMissingRun();
+      };
+      const button = this._missingButton(
+        run.cancelled ? "Close" : "Cancel",
+        { border: true, bg: "transparent", fg: "inherit" },
+        run.cancelled ? close : cancel,
+      );
+      const notes = run.cancelled
+        ? ["This image is still saved when it arrives, because it may already be paid for."]
+        : [
+            "Cancel stops after this image, which is still saved when it arrives.",
+            "You can close this window and open it again. The images are made meanwhile, until you switch to another chat.",
+          ];
+      this._setMissingView(
+        this._missingProgressText(),
+        [...notes.map((text) => this._missingNote(text)), this._missingButtonRow(button)],
+        button,
+      );
+      return;
+    }
+
+    const nodes = [];
+    const left = run.total - run.started;
+    if (left > 0) {
+      const notStarted = left === 1 ? "1 image was not started." : `${left} images were not started.`;
+      nodes.push(
+        this._missingNote(
+          run.cancelled
+            ? `You cancelled. ${notStarted}`
+            : `Stopped after ${QM_MISSING_IMAGES_FAILURE_LIMIT} failures in a row. ${notStarted}`,
+        ),
+      );
+    }
+    if (run.skipped > 0) {
+      nodes.push(
+        this._missingNote(
+          run.skipped === 1
+            ? "1 was skipped, because it has an image by now or was deleted."
+            : `${run.skipped} were skipped, because they have an image by now or were deleted.`,
+        ),
+      );
+    }
+    const buttons = [
+      this._missingButton("Back to the list", { border: true, bg: "transparent", fg: "inherit" }, () => {
+        this._missingRun = null;
+        this._checkMissingImages();
+      }),
+      this._missingButton("Close", { border: true, bg: "transparent", fg: "inherit" }, () =>
+        this._closeMissingImages(),
+      ),
+    ];
+    if (run.failed.length > 0) {
+      const heading = document.createElement("div");
+      heading.textContent = "Not made:";
+      const list = this._missingScrollList();
+      list.tabIndex = 0; // Scrolls with the keyboard too.
+      list.setAttribute("role", "list");
+      for (const { entry, reason } of run.failed) {
+        const row = document.createElement("div");
+        row.setAttribute("role", "listitem");
+        Object.assign(row.style, { padding: "6px 10px", overflowWrap: "anywhere" });
+        const name = document.createElement("div");
+        name.textContent = entry.name;
+        name.style.fontWeight = "600";
+        row.append(name, this._missingNote(reason));
+        list.appendChild(row);
+      }
+      nodes.push(heading, list);
+      const count = run.failed.length;
+      buttons.unshift(
+        this._missingButton(
+          `Try again (${count === 1 ? "1 image" : `${count} images`})`,
+          { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG },
+          () => this._runMissingImages(run.failed.map((failure) => failure.entry)),
+        ),
+      );
+    }
+    // No button gets the focus: a press meant for Cancel must not start anything.
+    this._setMissingView(this._missingResultText(run), [...nodes, this._missingButtonRow(...buttons)]);
+  },
+});
 
 // ===== 15-panel.js =====
 // Quartermaster — inline tracker-panel accordion. Renders directly into the
@@ -8284,6 +8878,1476 @@ QM.panel = {
   },
 };
 
+// ===== 17-kits.js =====
+// Kits (0.5.0, issue #3159): saved sets of items and outfits, kept in
+// Quartermaster's own data. A kit can be linked to personas and characters;
+// the dock offers a played card's linked kits when it opens. Importing is
+// three steps: pick what to bring, sort out what clashes, confirm the list of
+// changes. See KIT_KIND in server.mjs.
+
+const qmChatPath = (chatId) => `/inventory/${encodeURIComponent(chatId)}/${encodeURIComponent(QM_OWNER_ID)}`;
+const qmJsonBody = (method, body) => ({ method, body: JSON.stringify(body ?? {}) });
+
+QM.kits = {
+  list: () => qmRequest("/kits", { method: "GET" }),
+  cards: () => qmRequest("/kits/cards", { method: "GET" }),
+  update: (kitId, patch) => qmRequest(`/kits/${encodeURIComponent(kitId)}`, qmJsonBody("PATCH", patch)),
+  remove: (kitId) => qmRequest(`/kits/${encodeURIComponent(kitId)}`, { method: "DELETE" }),
+  exportFile: (kitId) => qmRequest(`/kits/${encodeURIComponent(kitId)}/export`, { method: "GET" }),
+  importFile: (file) => qmRequest("/kits/import", qmJsonBody("POST", file)),
+  // body: { name, links } for a new kit or { kitId }, with itemIds, outfitIds and choices.
+  save: (chatId, body) => qmRequest(`${qmChatPath(chatId)}/kits/save`, qmJsonBody("POST", body)),
+  preview: (chatId, kitId) =>
+    qmRequest(`${qmChatPath(chatId)}/kits/${encodeURIComponent(kitId)}/preview`, { method: "GET" }),
+  apply: (chatId, kitId, choices) =>
+    qmRequest(`${qmChatPath(chatId)}/kits/${encodeURIComponent(kitId)}/apply`, qmJsonBody("POST", choices)),
+  undoStatus: (chatId) => qmRequest(`${qmChatPath(chatId)}/kits/undo`, { method: "GET" }),
+  undo: (chatId, revision) => qmRequest(`${qmChatPath(chatId)}/kits/undo`, qmJsonBody("POST", { revision })),
+  // itemIds: the items the confirmation listed; the server refuses if they changed.
+  reset: (chatId, itemIds) => qmRequest(`${qmChatPath(chatId)}/reset`, qmJsonBody("POST", itemIds ? { itemIds } : {})),
+  offer: (chatId) => qmRequest(`${qmChatPath(chatId)}/kits/offer`, { method: "GET" }),
+  dismiss: (chatId, kitIds) => qmRequest(`${qmChatPath(chatId)}/kits/offer/dismiss`, qmJsonBody("POST", { kitIds })),
+};
+
+// What a change does, as a colour: green adds, yellow needs a choice or
+// changes something, red deletes or overwrites.
+// A function, so loading this file needs none of the colours yet.
+const qmKitTone = (tone) => ({ add: QM_COLOR_SUCCESS, choose: QM_COLOR_WARNING, lose: QM_COLOR_DANGER })[tone];
+
+function qmKitText(text, { bold = false, muted = false, size = "12px", color } = {}) {
+  const line = document.createElement("div");
+  line.textContent = text;
+  Object.assign(line.style, {
+    fontSize: size,
+    lineHeight: "1.35",
+    ...(muted && { color: "var(--muted-foreground, currentcolor)" }),
+    ...(color && { color }),
+    ...(bold && { fontWeight: "600" }),
+  });
+  return line;
+}
+
+function qmKitRow(...children) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" });
+  row.append(...children.filter(Boolean));
+  return row;
+}
+
+// A card; `tone` gives it a coloured left edge.
+function qmKitCard(tone, ...children) {
+  const box = document.createElement("div");
+  Object.assign(box.style, {
+    display: "flex",
+    flexDirection: "column",
+    gap: "4px",
+    padding: "6px 8px",
+    border: "1px solid var(--border, rgba(128,128,128,0.3))",
+    borderRadius: "var(--radius, 6px)",
+    ...(tone && { borderLeft: `4px solid ${qmKitTone(tone)}` }),
+  });
+  box.append(...children.filter(Boolean));
+  return box;
+}
+
+// A heading with its count, coloured by tone: "New items being imported · 3".
+function qmKitHeading(text, count, tone) {
+  const heading = qmKitText(count === undefined ? text : `${text} · ${count}`, {
+    bold: true,
+    ...(tone && { color: qmKitTone(tone) }),
+  });
+  heading.style.marginTop = "6px";
+  return heading;
+}
+
+function qmKitList(maxHeight = "30vh") {
+  const list = document.createElement("div");
+  Object.assign(list.style, { display: "flex", flexDirection: "column", gap: "4px", maxHeight, overflowY: "auto" });
+  return list;
+}
+
+// One item on a line: a coloured dot, the name and count, then a quiet detail.
+function qmKitLine(tone, text, detail = "") {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", gap: "6px", alignItems: "baseline", fontSize: "12px" });
+  const dot = document.createElement("span");
+  dot.textContent = "●";
+  Object.assign(dot.style, {
+    color: tone ? qmKitTone(tone) : "var(--muted-foreground, currentcolor)",
+    fontSize: "9px",
+  });
+  const name = document.createElement("span");
+  name.textContent = text;
+  row.append(dot, name);
+  if (detail) {
+    const quiet = document.createElement("span");
+    quiet.textContent = detail;
+    quiet.style.color = "var(--muted-foreground, currentcolor)";
+    quiet.style.fontSize = "11px";
+    row.append(quiet);
+  }
+  return row;
+}
+
+function qmKitSelect(options, value, onChange, label) {
+  const select = document.createElement("select");
+  for (const [optionValue, text] of options) {
+    const option = document.createElement("option");
+    option.value = optionValue;
+    option.textContent = text;
+    select.appendChild(option);
+  }
+  select.value = value;
+  select.addEventListener("change", () => onChange(select.value));
+  return QM.hostControl(select, label);
+}
+
+// One choice from a few, one click each: ticking one unticks the others.
+function qmKitPick(options, value, onChange) {
+  const row = document.createElement("div");
+  Object.assign(row.style, { display: "flex", flexDirection: "column", gap: "2px" });
+  const boxes = [];
+  for (const [optionValue, text] of options) {
+    const label = document.createElement("label");
+    Object.assign(label.style, {
+      display: "flex",
+      gap: "6px",
+      alignItems: "baseline",
+      fontSize: "12px",
+      cursor: "pointer",
+    });
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = optionValue === value;
+    box.addEventListener("change", () => {
+      for (const other of boxes) other.checked = other === box;
+      onChange(optionValue);
+    });
+    boxes.push(box);
+    label.append(box, document.createTextNode(text));
+    row.appendChild(label);
+  }
+  return row;
+}
+
+function qmKitCheck(text, checked, onChange, detail = "") {
+  const label = document.createElement("label");
+  Object.assign(label.style, {
+    display: "flex",
+    gap: "6px",
+    alignItems: "baseline",
+    fontSize: "12px",
+    cursor: "pointer",
+  });
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = checked;
+  box.addEventListener("change", () => onChange(box.checked));
+  const name = document.createElement("span");
+  name.textContent = text;
+  label.append(box, name);
+  if (detail) {
+    const quiet = document.createElement("span");
+    quiet.textContent = detail;
+    quiet.style.color = "var(--muted-foreground, currentcolor)";
+    quiet.style.fontSize = "11px";
+    label.append(quiet);
+  }
+  return label;
+}
+
+// A section that opens, for long or optional lists.
+function qmKitFold(title, open, ...children) {
+  const details = document.createElement("details");
+  details.open = open;
+  const summary = document.createElement("summary");
+  summary.textContent = title;
+  Object.assign(summary.style, { fontSize: "12px", cursor: "pointer", fontWeight: "600" });
+  const inner = document.createElement("div");
+  Object.assign(inner.style, { display: "flex", flexDirection: "column", gap: "4px", padding: "4px 0 0 14px" });
+  inner.append(...children.filter(Boolean));
+  details.append(summary, inner);
+  return details;
+}
+
+const qmKitPrimary = (text) => QM.button(text, { bg: QM_COLOR_SUCCESS, fg: QM_COLOR_SUCCESS_FG });
+const qmKitSecondary = (text) =>
+  QM.button(text, { bg: "var(--secondary, transparent)", fg: "var(--secondary-foreground, inherit)", border: true });
+const qmKitDanger = (text) => QM.button(text, { bg: QM_COLOR_DANGER, fg: QM_COLOR_DANGER_FG });
+// The server's own rule (qmNormalizeMatchKey in server.mjs): case, spaces, - and _ ignored.
+const qmKitKey = (name) =>
+  String(name ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[-_\s]+/g, "");
+const qmKitWorn = (item) => item?.location?.startsWith("equipped:");
+const qmKitSlot = (location) => QM_SLOT_LABELS[location.slice("equipped:".length)] ?? location;
+const qmKitPlace = (location) => (location?.startsWith("equipped:") ? `worn: ${qmKitSlot(location)}` : "Bag");
+const qmKitItemText = (item) => `${item.name}${item.quantity !== 1 ? ` ×${item.quantity}` : ""}`;
+const qmKitError = (error) => qmShowToast(error?.message || String(error), QM_COLOR_DANGER);
+const qmKitPieces = (outfit) =>
+  Object.values(outfit.slots ?? {})
+    .map((snapshot) => snapshot?.name)
+    .filter(Boolean);
+// Chat items paired with the kit items Add to kit would update, by name in
+// order ("Dagger (2)" is the second "Dagger"); server.mjs pairKitItems.
+function qmKitPair(kitItems, chatItems) {
+  const base = (name) => qmKitKey(String(name ?? "").replace(/ \(\d+\)$/u, ""));
+  const rank = (name) => Number(/ \((\d+)\)$/u.exec(String(name ?? ""))?.[1] ?? 1);
+  const queues = new Map();
+  for (const kitItem of kitItems) {
+    const key = base(kitItem.name);
+    if (!queues.has(key)) queues.set(key, []);
+    queues.get(key).push(kitItem);
+  }
+  for (const queue of queues.values()) queue.sort((a, b) => rank(a.name) - rank(b.name));
+  const pairs = new Map();
+  for (const item of chatItems) {
+    const queue = queues.get(base(item.name));
+    if (queue?.length) pairs.set(item.id, queue.shift());
+  }
+  return pairs;
+}
+const qmKitCount = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const qmKitFor = (kit, playerKey) =>
+  Boolean(playerKey) && kit.links.some((link) => `${link.library}:${link.id}` === playerKey);
+
+// A kit's contents: its counts, opening to the items and outfits.
+function qmKitContents(kit) {
+  const worn = kit.items.filter(qmKitWorn);
+  const bag = kit.items.filter((item) => !qmKitWorn(item));
+  return qmKitFold(
+    `${qmKitCount(kit.items.length, "item")}, ${qmKitCount(kit.outfits.length, "outfit")}`,
+    false,
+    worn.length > 0 ? qmKitText("Equipped on import", { muted: true, size: "11px" }) : null,
+    ...worn.map((item) => qmKitLine(null, qmKitItemText(item), qmKitSlot(item.location))),
+    bag.length > 0 ? qmKitText("Bag", { muted: true, size: "11px" }) : null,
+    ...bag.map((item) => qmKitLine(null, qmKitItemText(item))),
+    kit.outfits.length > 0 ? qmKitText("Outfits", { muted: true, size: "11px" }) : null,
+    ...kit.outfits.map((outfit) =>
+      qmKitLine(
+        null,
+        outfit.name,
+        [outfit.equip ? "equipped on import" : "", qmKitPieces(outfit).join(", ")].filter(Boolean).join(" · "),
+      ),
+    ),
+  );
+}
+
+// A confirm step's list: one coloured line per change.
+function qmKitChanges(sections) {
+  const nodes = [];
+  for (const { title, tone, lines } of sections) {
+    if (lines.length === 0) continue;
+    nodes.push(qmKitHeading(title, lines.length, tone));
+    const list = qmKitList("22vh");
+    const label = (detail) =>
+      typeof detail === "string"
+        ? detail.replace(/worn: ([a-z_0-9]+)/u, (match, slot) => `worn: ${QM_SLOT_LABELS[slot] ?? slot}`)
+        : detail;
+    list.append(...lines.map(([text, detail]) => qmKitLine(tone, text, label(detail))));
+    nodes.push(list);
+  }
+  return nodes;
+}
+
+Object.assign(QM.dock, {
+  kitsBackdrop: null,
+  kitWindowBackdrop: null,
+  _kitOfferChecked: null,
+
+  _closeKits() {
+    this.kitsBackdrop?.remove();
+    this.kitsBackdrop = null;
+    this._closeKitWindow();
+  },
+
+  _closeKitWindow() {
+    this.kitWindowBackdrop?.remove();
+    this.kitWindowBackdrop = null;
+  },
+
+  // A second window over the Kits list (save, editor, import, offer).
+  _openKitWindow(title, children, width = "380px", onClose = null) {
+    this._closeKitWindow();
+    this.kitWindowBackdrop = this._openDialog({
+      title,
+      width: "max-w-md",
+      panelWidth: width,
+      onClose: () => {
+        this._closeKitWindow();
+        onClose?.();
+      },
+      children,
+    });
+    return this.kitWindowBackdrop;
+  },
+
+  // The Kits list: kits for who you're playing first, then the rest, and the
+  // last import's undo.
+  async _openKits() {
+    this._closeKits();
+    const container = document.createElement("div");
+    Object.assign(container.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    container.appendChild(qmKitText("Loading kits…", { muted: true }));
+    this.kitsBackdrop = this._openDialog({
+      title: "Kits",
+      width: "max-w-sm",
+      panelWidth: "360px",
+      onClose: () => this._closeKits(),
+      children: [container],
+    });
+    const backdrop = this.kitsBackdrop;
+    const chatId = QM.state.chatId;
+    let kits;
+    let undo = null;
+    let playerKey = null;
+    try {
+      const [list, undoStatus, offer] = await Promise.all([
+        QM.kits.list(),
+        QM.kits.undoStatus(chatId).catch(() => ({ undo: null })),
+        QM.kits.offer(chatId).catch(() => ({ playerKey: null })),
+      ]);
+      kits = list.kits;
+      undo = undoStatus.undo;
+      playerKey = offer.playerKey;
+    } catch (error) {
+      container.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
+      return;
+    }
+    if (this.kitsBackdrop !== backdrop) return;
+    const children = [];
+    const undoChanges =
+      undo &&
+      (Object.values(undo.diff ?? {}).some((list) => Array.isArray(list) && list.length > 0) || undo.diff?.outfitOn);
+    if (undo && undoChanges) {
+      const undoButton = qmKitSecondary(undo.kind === "reset" ? "Undo reset…" : "Undo kit import…");
+      undoButton.addEventListener("click", () => this._openKitUndo(undo));
+      children.push(
+        qmKitCard(
+          "choose",
+          qmKitText(undo.kind === "reset" ? "Last change: Reset inventory" : `Last import: ${undo.kitName}`, {
+            bold: true,
+          }),
+          qmKitRow(undoButton),
+        ),
+      );
+    }
+    const kitCard = (kit) => {
+      const importButton = qmKitPrimary("Import");
+      importButton.addEventListener("click", () =>
+        this._openKitImport(kit, () => this.kitsBackdrop && this._openKits()),
+      );
+      const editButton = qmKitSecondary("Edit");
+      editButton.addEventListener("click", () => this._openKitEditor(kit));
+      const exportButton = qmKitSecondary("Export");
+      exportButton.addEventListener("click", async () => {
+        try {
+          const file = await QM.kits.exportFile(kit.id);
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+          link.download = `${kit.name.replace(/[^\w -]+/gu, "").trim() || "kit"}.qmkit.json`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        } catch (error) {
+          qmKitError(error);
+        }
+      });
+      const deleteButton = qmKitDanger("Delete");
+      deleteButton.addEventListener("click", async () => {
+        const message = `Delete the kit ${kit.name}? Chats you imported it into keep their items.`;
+        if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+        try {
+          await QM.kits.remove(kit.id);
+          this._openKits();
+        } catch (error) {
+          qmKitError(error);
+        }
+      });
+      return qmKitCard(
+        null,
+        qmKitText(kit.name, { bold: true, size: "13px" }),
+        qmKitContents(kit),
+        qmKitRow(importButton, editButton, exportButton, deleteButton),
+      );
+    };
+    const mine = kits.filter((kit) => qmKitFor(kit, playerKey));
+    const others = kits.filter((kit) => !qmKitFor(kit, playerKey));
+    if (mine.length > 0) children.push(qmKitHeading("For this character", mine.length), ...mine.map(kitCard));
+    children.push(qmKitHeading(mine.length > 0 ? "Other kits" : "Your kits", others.length));
+    if (kits.length === 0) children.push(qmKitText("No kits yet. Make one from this chat's items.", { muted: true }));
+    children.push(...others.map(kitCard));
+    const newButton = qmKitPrimary("New kit from this chat…");
+    newButton.addEventListener("click", () => this._openKitPicker({ kits }));
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "application/json,.json";
+    fileInput.style.display = "none";
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (!file) return;
+      try {
+        const { kit } = await QM.kits.importFile(JSON.parse(await file.text()));
+        this._openKits();
+        qmShowToast(`Kit ${kit.name} added.`, QM_COLOR_SUCCESS);
+      } catch (error) {
+        qmKitError(error instanceof SyntaxError ? new Error("That file isn't a kit.") : error);
+      }
+    });
+    const importFileButton = qmKitSecondary("Import kit file…");
+    importFileButton.addEventListener("click", () => fileInput.click());
+    children.push(qmKitRow(newButton, importFileButton), fileInput);
+    container.replaceChildren(...children);
+  },
+
+  // Undo kit import, with exactly what goes and what comes back.
+  _openKitUndo(undo) {
+    const chatId = QM.state.chatId;
+    const confirm = qmKitDanger(undo.kind === "reset" ? "Undo reset" : "Undo import");
+    confirm.addEventListener("click", async () => {
+      confirm.disabled = true;
+      const owner = this.kitWindowBackdrop;
+      await QM.state._mutate(QM.kits.undo(chatId, undo.revision));
+      if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
+      this._closeKitWindow();
+      this._openKits();
+    });
+    const back = qmKitSecondary("Back");
+    back.addEventListener("click", () => this._closeKitWindow());
+    const diff = undo.diff;
+    const equipped = [...(diff.outfitOn ? [[`Outfit: ${diff.outfitOn}`, "put back on"]] : []), ...diff.equipped];
+    this._openKitWindow(undo.kind === "reset" ? "Undo reset" : `Undo ${undo.kitName}`, [
+      qmKitText(
+        `Puts this chat back as it was before ${undo.kind === "reset" ? "the reset" : `you imported ${undo.kitName}`}. Anything that changed since then is undone too.`,
+        { muted: true },
+      ),
+      ...qmKitChanges([
+        { title: "Deleted", tone: "lose", lines: diff.deleted },
+        { title: "Changed back", tone: "choose", lines: diff.changed },
+        { title: "Unequipped", tone: "choose", lines: diff.unequipped },
+        { title: "Equipped", tone: "choose", lines: equipped },
+        { title: "Restored", tone: "add", lines: diff.added },
+      ]),
+      qmKitRow(confirm, back),
+    ]);
+  },
+
+  // Picks chat items and outfits for a new kit or an existing one. Nothing is
+  // ticked unless `itemIds`/`outfitIds` say so (Add to kit…).
+  _openKitPicker({ kits, itemIds = [], outfitIds = [], kitId = "new" }) {
+    const items = QM.state.items ?? [];
+    const outfits = QM.state.outfits ?? [];
+    const picked = new Set([...itemIds, ...outfitIds]);
+    const withItems = new Set(outfits.map((outfit) => outfit.id));
+    let target = kitId;
+    const nameInput = QM.smallInput("input");
+    nameInput.type = "text";
+    nameInput.placeholder = "Name for the new kit";
+    Object.assign(nameInput.style, { width: "100%", boxSizing: "border-box", display: target === "new" ? "" : "none" });
+    const targetSelect = qmKitSelect(
+      [["new", "A new kit"], ...kits.map((kit) => [kit.id, `Add to ${kit.name}`])],
+      target,
+      (value) => {
+        target = value;
+        nameInput.style.display = value === "new" ? "" : "none";
+      },
+      "Kit",
+    );
+    const list = qmKitList("40vh");
+    const all = [...items.map((item) => item.id), ...outfits.map((outfit) => outfit.id)];
+    const toggleAll = qmKitSecondary("Select all");
+    const render = () => {
+      toggleAll.textContent = all.length > 0 && all.every((id) => picked.has(id)) ? "Deselect all" : "Select all";
+      const tick = (id, text, detail) =>
+        qmKitCheck(
+          text,
+          picked.has(id),
+          (on) => {
+            if (on) picked.add(id);
+            else picked.delete(id);
+            render();
+          },
+          detail,
+        );
+      const worn = items.filter(qmKitWorn);
+      const bag = items.filter((item) => !qmKitWorn(item));
+      const nodes = [];
+      if (worn.length > 0) {
+        nodes.push(
+          qmKitHeading("Equipped", worn.length),
+          ...worn.map((item) => tick(item.id, qmKitItemText(item), qmKitSlot(item.location))),
+        );
+      }
+      if (bag.length > 0)
+        nodes.push(qmKitHeading("Bag", bag.length), ...bag.map((item) => tick(item.id, qmKitItemText(item))));
+      if (outfits.length > 0) {
+        nodes.push(qmKitHeading("Outfits", outfits.length));
+        for (const outfit of outfits) {
+          const pieces = qmKitPieces(outfit);
+          nodes.push(tick(outfit.id, outfit.name, pieces.join(", ")));
+          if (picked.has(outfit.id) && pieces.length > 0) {
+            const choice = qmKitSelect(
+              [
+                ["with", "With its items"],
+                ["without", "The outfit only"],
+              ],
+              withItems.has(outfit.id) ? "with" : "without",
+              (value) => (value === "with" ? withItems.add(outfit.id) : withItems.delete(outfit.id)),
+              "Items",
+            );
+            choice.style.marginLeft = "22px";
+            nodes.push(choice);
+          }
+        }
+      }
+      if (nodes.length === 0) nodes.push(qmKitText("This chat has no items or outfits yet.", { muted: true }));
+      list.replaceChildren(...nodes);
+    };
+    toggleAll.addEventListener("click", () => {
+      const select = !all.every((id) => picked.has(id));
+      for (const id of all) {
+        if (select) picked.add(id);
+        else picked.delete(id);
+      }
+      render();
+    });
+    render();
+    const save = qmKitPrimary("Save");
+    save.addEventListener("click", async () => {
+      const chosenItems = new Set(items.filter((item) => picked.has(item.id)).map((item) => item.id));
+      const chosenOutfits = outfits.filter((outfit) => picked.has(outfit.id));
+      // An outfit saved with its items brings the chat items it holds.
+      for (const outfit of chosenOutfits) {
+        if (!withItems.has(outfit.id)) continue;
+        for (const snapshot of Object.values(outfit.slots ?? {})) {
+          const match =
+            items.find((item) => item.id === snapshot?.itemId) ??
+            items.find((item) => qmKitKey(item.name) === qmKitKey(snapshot?.name));
+          if (match) chosenItems.add(match.id);
+        }
+      }
+      if (chosenItems.size === 0 && chosenOutfits.length === 0) {
+        return qmShowToast("Tick at least one item or outfit.", QM_COLOR_WARNING);
+      }
+      const body = { itemIds: [...chosenItems], outfitIds: chosenOutfits.map((outfit) => outfit.id) };
+      if (target === "new") {
+        body.name = nameInput.value.trim();
+        if (!body.name) return qmShowToast("Give the kit a name.", QM_COLOR_WARNING);
+        return this._saveKitItems(body, true);
+      }
+      body.kitId = target;
+      this._resolveKitAdd(
+        kits.find((candidate) => candidate.id === target),
+        body,
+        items,
+        outfits,
+      );
+    });
+    const title = itemIds.length + outfitIds.length === 0 && target === "new" ? "New kit" : "Add to kit";
+    this._openKitWindow(title, [targetSelect, nameInput, qmKitRow(toggleAll), list, save]);
+  },
+
+  // Adding to a kit that already has some of these by name: what to keep.
+  // Exact matches need no choice.
+  _resolveKitAdd(kit, body, items, outfits) {
+    const choices = {};
+    const rows = [];
+    const options = [
+      ["chat", "Use this chat's (overwrites the kit's)"],
+      ["kit", "Keep the kit's"],
+      ["both", "Keep both"],
+    ];
+    const pairs = qmKitPair(
+      kit.items,
+      items.filter((item) => body.itemIds.includes(item.id)),
+    );
+    for (const id of body.itemIds) {
+      const item = items.find((candidate) => candidate.id === id);
+      const existing = pairs.get(id);
+      if (!existing) continue;
+      const same =
+        existing.description === (item.description ?? "") &&
+        existing.quantity === item.quantity &&
+        // A saved picture here that the kit lacks needs a choice; a picture shown by
+        // name match has no imageFile, so its absence here proves nothing.
+        !(item.imageFile && !existing.imageFile) &&
+        (existing.defaultSlot ?? null) === (item.defaultSlot ?? null) &&
+        existing.location === item.location;
+      choices[id] = same ? "kit" : "chat";
+      if (same) continue;
+      rows.push(
+        qmKitCard(
+          "choose",
+          qmKitText(item.name, { bold: true }),
+          qmKitLine(
+            "lose",
+            `Kit: ${qmKitItemText(existing)}`,
+            `${qmKitPlace(existing.location)}${existing.description ? ` · ${existing.description}` : ""}`,
+          ),
+          qmKitLine(
+            "add",
+            `This chat: ${qmKitItemText(item)}`,
+            `${qmKitPlace(item.location)}${item.description ? ` · ${item.description}` : ""}`,
+          ),
+          qmKitPick(options, "chat", (value) => (choices[id] = value)),
+        ),
+      );
+    }
+    for (const id of body.outfitIds) {
+      const outfit = outfits.find((candidate) => candidate.id === id);
+      if (!kit.outfits.some((candidate) => qmKitKey(candidate.name) === qmKitKey(outfit.name))) continue;
+      choices[id] = "chat";
+      rows.push(
+        qmKitCard(
+          "choose",
+          qmKitText(`Outfit: ${outfit.name}`, { bold: true }),
+          qmKitText("The kit has an outfit with this name.", { muted: true, size: "11px" }),
+          qmKitPick(options, "chat", (value) => (choices[id] = value)),
+        ),
+      );
+    }
+    body.choices = choices;
+    if (rows.length === 0) return this._saveKitItems(body, false);
+    const save = qmKitPrimary(`Save to ${kit.name}`);
+    save.addEventListener("click", () => this._saveKitItems(body, false));
+    const cancel = qmKitSecondary("Cancel");
+    cancel.addEventListener("click", () => this._closeKitWindow());
+    this._openKitWindow(`Add to ${kit.name}`, [
+      qmKitText(
+        `${kit.name} already has ${rows.length === 1 ? "one of these" : `${rows.length} of these`}, with different details.`,
+      ),
+      ...rows,
+      qmKitRow(save, cancel),
+    ]);
+  },
+
+  async _saveKitItems(body, openEditor) {
+    const chatId = QM.state.chatId;
+    const owner = this.kitWindowBackdrop;
+    try {
+      const { kit } = await QM.kits.save(chatId, body);
+      if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
+      this._closeKitWindow();
+      if (openEditor) return this._openKitEditor(kit);
+      qmShowToast(`Saved to ${kit.name}.`, QM_COLOR_SUCCESS);
+      if (this.kitsBackdrop) this._openKits();
+    } catch (error) {
+      qmKitError(error);
+    }
+  },
+
+  // Add to kit… from an item's or outfit's ⋯ menu.
+  async _openAddToKit(ids) {
+    const chatId = QM.state.chatId;
+    let kits;
+    try {
+      kits = (await QM.kits.list()).kits;
+    } catch (error) {
+      return qmKitError(error);
+    }
+    if (QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    this._openKitPicker({ kits, ...ids, kitId: kits[0]?.id ?? "new" });
+  },
+
+  // Name, who it's for, its items (each in the Bag or equipped on import) and
+  // outfits (each equipped on import or not).
+  async _openKitEditor(kit) {
+    const draft = {
+      name: kit.name,
+      links: kit.links.map((link) => ({ ...link })),
+      items: kit.items.map((item) => ({ ...item })),
+      outfits: kit.outfits.map((outfit) => ({ ...outfit })),
+    };
+    const body = document.createElement("div");
+    Object.assign(body.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    body.appendChild(qmKitText("Loading…", { muted: true }));
+    const backdrop = this._openKitWindow(`Edit ${kit.name}`, [body], "400px");
+    let cards = { personas: [], characters: [] };
+    try {
+      cards = await QM.kits.cards();
+    } catch (error) {
+      qmKitError(error);
+    }
+    if (this.kitWindowBackdrop !== backdrop) return;
+    let filter = "";
+    const render = () => {
+      const nameInput = QM.smallInput("input");
+      nameInput.type = "text";
+      nameInput.value = draft.name;
+      Object.assign(nameInput.style, { width: "100%", boxSizing: "border-box" });
+      nameInput.addEventListener("input", () => (draft.name = nameInput.value));
+
+      const search = QM.smallInput("input");
+      search.type = "text";
+      search.placeholder = "Search…";
+      search.value = filter;
+      Object.assign(search.style, { width: "100%", boxSizing: "border-box" });
+      const cardList = qmKitList("24vh");
+      const linked = (card) => draft.links.some((link) => link.id === card.id && link.library === card.library);
+      const paintCards = () => {
+        const nodes = [];
+        for (const [heading, list] of [
+          ["Personas", cards.personas],
+          ["Characters", cards.characters],
+        ]) {
+          const shown = list.filter((card) => !filter || card.name.toLowerCase().includes(filter.toLowerCase()));
+          if (shown.length === 0) continue;
+          nodes.push(qmKitText(heading, { muted: true, size: "11px" }));
+          for (const card of shown) {
+            const label = document.createElement("label");
+            Object.assign(label.style, {
+              display: "flex",
+              gap: "8px",
+              alignItems: "center",
+              fontSize: "12px",
+              cursor: "pointer",
+              padding: "2px 0",
+            });
+            const box = document.createElement("input");
+            box.type = "checkbox";
+            box.checked = linked(card);
+            box.addEventListener("change", () => {
+              draft.links = draft.links.filter((link) => !(link.id === card.id && link.library === card.library));
+              if (box.checked) draft.links.push({ id: card.id, library: card.library });
+            });
+            const avatar = document.createElement(card.avatar ? "img" : "span");
+            Object.assign(avatar.style, {
+              width: "28px",
+              height: "28px",
+              borderRadius: "50%",
+              objectFit: "cover",
+              flexShrink: "0",
+              background: "var(--muted, rgba(128,128,128,0.2))",
+            });
+            if (card.avatar) {
+              avatar.alt = "";
+              avatar.src = card.avatar;
+            }
+            label.append(box, avatar, document.createTextNode(card.name));
+            nodes.push(label);
+          }
+        }
+        cardList.replaceChildren(...(nodes.length > 0 ? nodes : [qmKitText("No one found.", { muted: true })]));
+      };
+      search.addEventListener("input", () => {
+        filter = search.value;
+        paintCards();
+      });
+      paintCards();
+
+      const slots = QM_EQUIP_SLOTS.map((slot) => [`equipped:${slot}`, QM_SLOT_LABELS[slot] ?? slot]);
+      const itemCard = (item) => {
+        const name = QM.smallInput("input");
+        name.type = "text";
+        name.value = item.name;
+        name.placeholder = "Name";
+        name.style.flex = "1";
+        name.addEventListener("input", () => (item.name = name.value));
+        const quantity = QM.smallInput("input");
+        quantity.type = "number";
+        quantity.min = "0";
+        quantity.value = String(item.quantity ?? 1);
+        quantity.title = "Quantity";
+        quantity.style.width = "60px";
+        quantity.addEventListener("input", () => (item.quantity = Number(quantity.value)));
+        const remove = qmKitDanger("×");
+        remove.title = "Remove from the kit";
+        remove.addEventListener("click", () => {
+          draft.items.splice(draft.items.indexOf(item), 1);
+          render();
+        });
+        const description = QM.smallInput("input");
+        description.type = "text";
+        description.placeholder = "Description";
+        description.value = item.description ?? "";
+        description.addEventListener("input", () => (item.description = description.value));
+        const slotFor = () =>
+          qmKitWorn(item) ? item.location : item.defaultSlot ? `equipped:${item.defaultSlot}` : slots[0][0];
+        const equip = qmKitCheck("Equip on import", qmKitWorn(item), (on) => {
+          item.location = on ? slotFor() : "bag";
+          render();
+        });
+        const slot = qmKitWorn(item)
+          ? qmKitSelect(slots, item.location, (value) => (item.location = value), "Slot")
+          : null;
+        return qmKitCard(null, qmKitRow(name, quantity, remove), description, qmKitRow(equip, slot));
+      };
+      const worn = draft.items.filter(qmKitWorn);
+      const bag = draft.items.filter((item) => !qmKitWorn(item));
+      const addItem = qmKitSecondary("Add item");
+      addItem.addEventListener("click", () => {
+        draft.items.push({ name: "", description: "", quantity: 1, location: "bag", favorite: false });
+        render();
+      });
+      const outfitCards = draft.outfits.map((outfit) => {
+        const remove = qmKitDanger("×");
+        remove.title = "Remove from the kit";
+        remove.addEventListener("click", () => {
+          draft.outfits.splice(draft.outfits.indexOf(outfit), 1);
+          render();
+        });
+        const name = QM.smallInput("input");
+        name.type = "text";
+        name.value = outfit.name;
+        name.style.flex = "1";
+        name.addEventListener("input", () => (outfit.name = name.value));
+        const equip = qmKitCheck("Equip on import", outfit.equip === true, (on) => {
+          for (const other of draft.outfits) other.equip = false;
+          outfit.equip = on;
+          render();
+        });
+        const pieces = qmKitPieces(outfit);
+        return qmKitCard(
+          null,
+          qmKitRow(name, remove),
+          qmKitText(pieces.length > 0 ? pieces.join(", ") : "No items", { muted: true, size: "11px" }),
+          equip,
+        );
+      });
+      const save = qmKitPrimary("Save kit");
+      save.addEventListener("click", async () => {
+        if (!draft.name.trim()) return qmShowToast("Give the kit a name.", QM_COLOR_WARNING);
+        if (draft.items.some((item) => !item.name.trim()))
+          return qmShowToast("Every item needs a name.", QM_COLOR_WARNING);
+        save.disabled = true;
+        try {
+          await QM.kits.update(kit.id, { ...draft, revision: kit.revision });
+          if (this.kitWindowBackdrop !== backdrop) return;
+          this._closeKitWindow();
+          if (this.kitsBackdrop) this._openKits();
+          else qmShowToast(`Kit ${draft.name} saved.`, QM_COLOR_SUCCESS);
+        } catch (error) {
+          save.disabled = false;
+          qmKitError(error);
+          if (error?.status === 409) {
+            this._closeKitWindow();
+            this._openKits();
+          }
+        }
+      });
+      body.replaceChildren(
+        qmKitHeading("Name"),
+        nameInput,
+        qmKitFold(
+          "Offer this kit to",
+          draft.links.length === 0,
+          qmKitText("The dock offers this kit when you play one of them.", { muted: true, size: "11px" }),
+          search,
+          cardList,
+        ),
+        ...(worn.length > 0 ? [qmKitHeading("Equipped on import", worn.length), ...worn.map(itemCard)] : []),
+        qmKitHeading("Bag", bag.length),
+        ...bag.map(itemCard),
+        addItem,
+        ...(outfitCards.length > 0 ? [qmKitHeading("Outfits", outfitCards.length), ...outfitCards] : []),
+        qmKitText("Only one outfit can equip on import.", {
+          muted: true,
+          size: "11px",
+        }),
+        save,
+      );
+    };
+    render();
+  },
+
+  // Importing, in three steps in one window: pick, sort out, confirm.
+  // `onDone` runs when the window closes (the offer's next kit).
+  async _openKitImport(kit, onDone = null) {
+    const chatId = QM.state.chatId;
+    const body = document.createElement("div");
+    Object.assign(body.style, { display: "flex", flexDirection: "column", gap: "6px" });
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onDone?.();
+    };
+    const dialog = this._openKitWindow(`Import ${kit.name}`, [body], "420px", finish);
+    body.appendChild(qmKitText("Loading the kit…", { muted: true }));
+    let preview;
+    try {
+      preview = await QM.kits.preview(chatId, kit.id);
+    } catch (error) {
+      body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
+      return;
+    }
+    if (this.kitWindowBackdrop !== dialog || QM.state.chatId !== chatId) return;
+    let chatItems = preview.items ?? QM.state.items ?? [];
+    let chatOutfits = preview.outfits ?? QM.state.outfits ?? [];
+    const reload = async () => {
+      const fresh = await QM.kits.preview(chatId, kit.id);
+      preview = fresh;
+      chatItems = fresh.items ?? chatItems;
+      chatOutfits = fresh.outfits ?? chatOutfits;
+    };
+    const chatItem = (id) => chatItems.find((item) => item.id === id);
+    const kitItem = (id) => preview.kit.items.find((item) => item.id === id);
+    const empty = chatItems.length === 0 && chatOutfits.length === 0;
+    const close = () => {
+      this._closeKitWindow();
+      finish();
+    };
+    const cancel = () => {
+      const button = qmKitSecondary("Cancel");
+      button.addEventListener("click", close);
+      return button;
+    };
+    const picked = new Set([
+      ...preview.kit.items.map((item) => item.id),
+      ...preview.kit.outfits.map((outfit) => outfit.id),
+    ]);
+    const choices = { items: {}, slots: {}, outfits: {} };
+    const remove = new Set();
+    const removeOutfits = new Set();
+
+    // Step 1: what to bring in. Everything is ticked.
+    const pickStep = () => {
+      const allIds = [...preview.kit.items.map((item) => item.id), ...preview.kit.outfits.map((outfit) => outfit.id)];
+      const toggle = qmKitSecondary(allIds.every((id) => picked.has(id)) ? "Deselect all" : "Select all");
+      toggle.addEventListener("click", () => {
+        const select = !allIds.every((id) => picked.has(id));
+        for (const id of allIds) {
+          if (select) picked.add(id);
+          else picked.delete(id);
+        }
+        pickStep();
+      });
+      const tick = (id, text, detail) =>
+        qmKitCheck(
+          text,
+          picked.has(id),
+          (on) => {
+            if (on) picked.add(id);
+            else picked.delete(id);
+            pickStep();
+          },
+          detail,
+        );
+      const worn = preview.kit.items.filter(qmKitWorn);
+      const bag = preview.kit.items.filter((item) => !qmKitWorn(item));
+      const list = qmKitList("44vh");
+      if (worn.length > 0) {
+        list.append(
+          qmKitHeading("Equipped on import", worn.length),
+          ...worn.map((item) => tick(item.id, qmKitItemText(item), qmKitSlot(item.location))),
+        );
+      }
+      if (bag.length > 0)
+        list.append(qmKitHeading("Bag", bag.length), ...bag.map((item) => tick(item.id, qmKitItemText(item))));
+      if (preview.kit.outfits.length > 0) {
+        list.append(
+          qmKitHeading("Outfits", preview.kit.outfits.length),
+          ...preview.kit.outfits.map((outfit) =>
+            tick(
+              outfit.id,
+              outfit.name,
+              [outfit.equip ? "equipped on import" : "", qmKitPieces(outfit).join(", ")].filter(Boolean).join(" · "),
+            ),
+          ),
+        );
+      }
+      if (preview.kit.items.length === 0 && preview.kit.outfits.length === 0)
+        list.append(qmKitText("This kit is empty.", { muted: true }));
+      const merge = qmKitPrimary(empty ? "Import" : "Merge");
+      merge.disabled = picked.size === 0;
+      merge.addEventListener("click", () => confirmStep("merge", pickStep));
+      const review = qmKitSecondary("Review");
+      review.disabled = picked.size === 0;
+      review.addEventListener("click", async () => {
+        await reload().catch(() => {});
+        if (this.kitWindowBackdrop === dialog) sortStep();
+      });
+      body.replaceChildren(
+        ...[
+          qmKitHeading("Select the items you want to import"),
+          qmKitRow(toggle),
+          list,
+          qmKitText(
+            empty
+              ? "The next screen lists every change before anything changes."
+              : "Merge keeps this chat's version of any conflict. Conflicts and every change show on the next screen, before anything changes. Review lets you choose for each conflict.",
+            { muted: true, size: "11px" },
+          ),
+          qmKitRow(merge, empty ? null : review, cancel()),
+        ].filter(Boolean),
+      );
+    };
+
+    // The plan for the ticked part of the kit.
+    const pieceIds = () => {
+      const names = new Set(
+        preview.kit.outfits
+          .filter((outfit) => outfit.equip && picked.has(outfit.id))
+          .flatMap((outfit) => qmKitPieces(outfit).map(qmKitKey)),
+      );
+      return new Set(preview.kit.items.filter((item) => names.has(qmKitKey(item.name))).map((item) => item.id));
+    };
+    const plan = () => ({
+      items: preview.plan.items.filter((entry) => picked.has(entry.kitItemId) || pieceIds().has(entry.kitItemId)),
+      // An outfit that goes on takes everything off first, so nothing clashes then.
+      slots: preview.plan.outfits.some(
+        (entry) =>
+          (entry.status !== "conflict" ||
+            removeOutfits.has(entry.outfitId) ||
+            (choices.outfits[entry.kitOutfitId] ?? "current") !== "current") &&
+          picked.has(entry.kitOutfitId) &&
+          preview.kit.outfits.find((outfit) => outfit.id === entry.kitOutfitId)?.equip,
+      )
+        ? []
+        : preview.plan.slots.filter((entry) => picked.has(entry.kitItemId)),
+      outfits: preview.plan.outfits.filter((entry) => picked.has(entry.kitOutfitId)),
+    });
+
+    // Step 2: what clashes, and what to delete.
+    const sortStep = () => {
+      const { items, slots, outfits } = plan();
+      const nodes = [];
+      const added = items.filter((entry) => entry.status === "new");
+      const same = items.filter((entry) => entry.status === "same");
+      const conflicts = items.filter((entry) => entry.status === "conflict");
+      if (added.length > 0) {
+        nodes.push(qmKitHeading("New items being imported", added.length, "add"));
+        const list = qmKitList("20vh");
+        list.append(
+          ...added.map((entry) =>
+            qmKitLine("add", qmKitItemText(kitItem(entry.kitItemId)), qmKitPlace(kitItem(entry.kitItemId).location)),
+          ),
+        );
+        nodes.push(list);
+      }
+      if (same.length > 0) {
+        nodes.push(
+          qmKitText(`${qmKitCount(same.length, "item")} already here exactly the same: skipped.`, {
+            muted: true,
+            size: "11px",
+          }),
+        );
+      }
+      const itemOptions = [
+        ["current", "Keep this chat's"],
+        ["kit", "Use the kit's (overwrites this chat's)"],
+        ["both", "Keep both"],
+      ];
+      if (conflicts.length > 0) {
+        nodes.push(qmKitHeading("Conflicts with items already here", conflicts.length, "choose"));
+        for (const entry of conflicts) {
+          const fromKit = kitItem(entry.kitItemId);
+          const current = chatItem(entry.itemId);
+          nodes.push(
+            qmKitCard(
+              "choose",
+              qmKitText(fromKit.name, { bold: true }),
+              qmKitLine(
+                null,
+                `This chat: ${current ? qmKitItemText(current) : "?"}`,
+                current
+                  ? `${qmKitPlace(current.location)}${current.description ? ` · ${current.description}` : ""}`
+                  : "",
+              ),
+              qmKitLine(
+                null,
+                `Kit: ${qmKitItemText(fromKit)}`,
+                `${qmKitPlace(fromKit.location)}${fromKit.description ? ` · ${fromKit.description}` : ""}`,
+              ),
+              qmKitPick(
+                itemOptions,
+                choices.items[entry.kitItemId] ?? "current",
+                (value) => (choices.items[entry.kitItemId] = value),
+              ),
+            ),
+          );
+        }
+      }
+      if (slots.length > 0) {
+        nodes.push(qmKitHeading("Conflicts with currently equipped gear", slots.length, "choose"));
+        for (const entry of slots) {
+          const label = QM_SLOT_LABELS[entry.slot] ?? entry.slot;
+          nodes.push(
+            qmKitCard(
+              "choose",
+              qmKitText(label, { bold: true }),
+              qmKitLine(null, `Worn now: ${chatItem(entry.itemId)?.name ?? "?"}`),
+              qmKitLine(null, `Kit: ${kitItem(entry.kitItemId)?.name ?? "?"}`),
+              qmKitPick(
+                [
+                  ["current", "Keep what's worn (the kit's goes to the Bag)"],
+                  ["kit", "Wear the kit's (what's worn goes to the Bag)"],
+                ],
+                choices.slots[entry.slot] ?? "current",
+                (value) => (choices.slots[entry.slot] = value),
+              ),
+            ),
+          );
+        }
+      }
+      const outfitOptions = [
+        ["current", "Keep this chat's"],
+        ["kit", "Use the kit's (overwrites this chat's)"],
+        ["both", "Keep both"],
+      ];
+      const newOutfits = outfits.filter((entry) => entry.status === "new");
+      const differentOutfits = outfits.filter((entry) => entry.status === "conflict");
+      const kitOutfit = (id) => preview.kit.outfits.find((outfit) => outfit.id === id);
+      if (newOutfits.length > 0) {
+        nodes.push(qmKitHeading("New outfits being imported", newOutfits.length, "add"));
+        for (const entry of newOutfits) {
+          const outfit = kitOutfit(entry.kitOutfitId);
+          nodes.push(
+            qmKitLine(
+              "add",
+              outfit.name,
+              [outfit.equip ? "equipped on import" : "", qmKitPieces(outfit).join(", ")].filter(Boolean).join(" · "),
+            ),
+          );
+        }
+      }
+      if (differentOutfits.length > 0) {
+        nodes.push(qmKitHeading("Conflicts with outfits already here", differentOutfits.length, "choose"));
+        for (const entry of differentOutfits) {
+          const outfit = kitOutfit(entry.kitOutfitId);
+          nodes.push(
+            qmKitCard(
+              "choose",
+              qmKitText(outfit.name, { bold: true }),
+              qmKitText(qmKitPieces(outfit).join(", ") || "No items", { muted: true, size: "11px" }),
+              qmKitPick(
+                outfitOptions,
+                choices.outfits[entry.kitOutfitId] ?? "current",
+                (value) => (choices.outfits[entry.kitOutfitId] = value),
+              ),
+            ),
+          );
+        }
+      }
+      // Deleting, apart and closed until opened.
+      const deletable = [
+        ...chatItems.map((item) =>
+          qmKitCheck(
+            qmKitItemText(item),
+            remove.has(item.id),
+            (on) => (on ? remove.add(item.id) : remove.delete(item.id)),
+            qmKitPlace(item.location),
+          ),
+        ),
+        ...chatOutfits.map((outfit) =>
+          qmKitCheck(`Outfit: ${outfit.name}`, removeOutfits.has(outfit.id), (on) =>
+            on ? removeOutfits.add(outfit.id) : removeOutfits.delete(outfit.id),
+          ),
+        ),
+      ];
+      const deleteList = qmKitList("22vh");
+      deleteList.append(...deletable);
+      nodes.push(
+        qmKitFold(
+          "Select items you want deleted from the current inventory",
+          remove.size + removeOutfits.size > 0,
+          deleteList,
+        ),
+      );
+      const review = qmKitPrimary("Merge");
+      review.addEventListener("click", () => confirmStep("merge", sortStep));
+      const replace = qmKitDanger("Replace entire inventory…");
+      replace.addEventListener("click", () => confirmStep("replace", sortStep));
+      const back = qmKitSecondary("Back");
+      back.addEventListener("click", pickStep);
+      body.replaceChildren(...nodes, qmKitRow(review, replace), qmKitRow(back, cancel()));
+    };
+
+    // Step 3: exactly what changes, before anything does.
+    const reviewButton = () => {
+      const button = qmKitSecondary("Review conflicts");
+      button.addEventListener("click", sortStep);
+      return button;
+    };
+    const confirmStep = async (mode, back) => {
+      try {
+        await reload();
+      } catch (error) {
+        body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
+        return;
+      }
+      if (this.kitWindowBackdrop !== dialog) return;
+      const request = () => ({
+        ...choices,
+        mode,
+        only: {
+          items: preview.kit.items.filter((item) => picked.has(item.id)).map((item) => item.id),
+          outfits: preview.kit.outfits.filter((outfit) => picked.has(outfit.id)).map((outfit) => outfit.id),
+        },
+        remove: [...remove],
+        removeOutfits: [...removeOutfits],
+      });
+      // The choices as they are now: the import applies exactly this.
+      const frozen = structuredClone(request());
+      body.replaceChildren(qmKitText("Working out the changes…", { muted: true }));
+      let diff;
+      let revision;
+      let kitRevision;
+      try {
+        ({ diff, revision, kitRevision } = await QM.kits.apply(chatId, kit.id, { ...frozen, dryRun: true }));
+      } catch (error) {
+        body.replaceChildren(qmKitText(error?.message || String(error), { muted: true }));
+        return;
+      }
+      if (this.kitWindowBackdrop !== dialog) return;
+      // What the defaults kept, and what's skipped, from the plan.
+      const { items } = plan();
+      const kept = [];
+      const skipped = [];
+      if (mode !== "replace") {
+        for (const entry of plan().slots) {
+          if ((choices.slots[entry.slot] ?? "current") === "current" && !remove.has(entry.itemId)) {
+            kept.push([
+              chatItem(entry.itemId)?.name ?? "?",
+              `stays worn; the kit's ${kitItem(entry.kitItemId)?.name ?? "?"} goes to the Bag`,
+            ]);
+          }
+        }
+        for (const entry of plan().outfits) {
+          const outfit = preview.kit.outfits.find((candidate) => candidate.id === entry.kitOutfitId);
+          if (
+            entry.status === "same" &&
+            !removeOutfits.has(entry.outfitId) &&
+            qmKitKey(outfit?.name) !== qmKitKey(diff.outfitOn)
+          )
+            skipped.push([`Outfit: ${outfit?.name}`]);
+          if (
+            entry.status === "conflict" &&
+            !removeOutfits.has(entry.outfitId) &&
+            (choices.outfits[entry.kitOutfitId] ?? "current") === "current"
+          ) {
+            kept.push([`Outfit: ${outfit?.name}`, "this chat's version kept"]);
+          }
+        }
+        for (const entry of items) {
+          const name = qmKitItemText(kitItem(entry.kitItemId));
+          const moved = [...diff.equipped, ...diff.unequipped].some(([line]) => qmKitKey(line) === qmKitKey(name));
+          if (entry.status === "same" && !remove.has(entry.itemId) && !moved) skipped.push([name]);
+          if (
+            entry.status === "conflict" &&
+            !remove.has(entry.itemId) &&
+            (choices.items[entry.kitItemId] ?? "current") === "current"
+          ) {
+            kept.push([name, "this chat's version kept"]);
+          }
+        }
+      }
+      const equipped = [
+        ...(diff.outfitOn ? [[`Outfit: ${diff.outfitOn}`, "This kit equips this outfit."]] : []),
+        ...diff.equipped,
+      ];
+      const nothing =
+        ["added", "deleted", "changed", "equipped", "unequipped"].every((key) => diff[key].length === 0) &&
+        !diff.outfitOn;
+      const go = (mode === "replace" ? qmKitDanger : qmKitPrimary)(mode === "replace" ? "Replace inventory" : "Import");
+      go.disabled = nothing;
+      go.addEventListener("click", async () => {
+        go.disabled = true;
+        const outcome = await QM.state._mutate(QM.kits.apply(chatId, kit.id, { ...frozen, revision, kitRevision }));
+        if (!outcome?.ok) {
+          // The chat changed since the list was made: make it again.
+          if (/changed since/u.test(outcome?.error ?? "") && this.kitWindowBackdrop === dialog)
+            return confirmStep(mode, back);
+          go.disabled = false;
+          return;
+        }
+        if (this.kitWindowBackdrop !== dialog) return;
+        const done = qmKitPrimary("Close");
+        done.addEventListener("click", close);
+        body.replaceChildren(
+          qmKitText(`Imported ${kit.name}.`, { bold: true }),
+          qmKitText("To undo it, open Kits… and choose Undo kit import.", { muted: true, size: "11px" }),
+          qmKitRow(done),
+        );
+      });
+      const backButton = qmKitSecondary("Back");
+      backButton.addEventListener("click", back ?? pickStep);
+      body.replaceChildren(
+        qmKitHeading(mode === "replace" ? "Replace this chat's inventory" : "Confirm the import"),
+        ...(nothing && kept.length === 0
+          ? [qmKitText("Nothing to change: this chat already has everything you picked.", { muted: true })]
+          : [
+              ...(nothing ? [qmKitText("Nothing changes unless you review the conflicts.", { muted: true })] : []),
+              ...qmKitChanges([
+                { title: "Deleted", tone: "lose", lines: diff.deleted },
+                { title: "Overwritten", tone: "lose", lines: diff.changed },
+                { title: "Conflicts (this chat's version kept)", tone: "choose", lines: kept },
+                { title: "Unequipped", tone: "choose", lines: diff.unequipped },
+                { title: "Equipped", tone: "choose", lines: equipped },
+                { title: "Added", tone: "add", lines: diff.added },
+                { title: "Skipped (already here, exactly the same)", tone: null, lines: skipped },
+              ]),
+            ]),
+        qmKitRow(go, mode === "merge" && back === pickStep && kept.length > 0 ? reviewButton() : null, backButton),
+      );
+    };
+
+    pickStep();
+  },
+
+  // When the dock opens in a chat: a notice if who you play changed while the
+  // chat has items, then the kits for this character, one card each.
+  async _maybeOfferKits() {
+    const chatId = QM.state.chatId;
+    if (!chatId || this._kitOfferChecked === chatId) return;
+    // After a failed load, wait a little before the next paint tries again.
+    const failed = this._kitOfferFailed;
+    if (failed && failed.chatId === chatId && Date.now() - failed.at < 30000) return;
+    this._kitOfferChecked = chatId;
+    // A chat switch or close starts a new check; an older one's answer is ignored.
+    const token = (this._kitOfferToken = (this._kitOfferToken ?? 0) + 1);
+    const stale = () => this._kitOfferToken !== token;
+    let offer;
+    try {
+      offer = await QM.kits.offer(chatId);
+    } catch {
+      if (stale()) return;
+      if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
+      // The pause belongs to this chat, and only while it's still the one shown.
+      if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
+      return;
+    }
+    if (stale() || QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    if (offer.kits.length === 0 && !offer.playerChanged) {
+      if (offer.unrecorded) QM.kits.dismiss(chatId, []).catch(() => {});
+      return;
+    }
+    let all;
+    try {
+      all = (await QM.kits.list()).kits;
+    } catch {
+      // A failed load can try again on the next paint.
+      if (stale()) return;
+      if (this._kitOfferChecked === chatId) this._kitOfferChecked = null;
+      // The pause belongs to this chat, and only while it's still the one shown.
+      if (QM.state.chatId === chatId) this._kitOfferFailed = { chatId, at: Date.now() };
+      return;
+    }
+    if (stale() || QM.state.chatId !== chatId || !this.isOpenFlag) return;
+    const kits = all.filter((kit) => offer.kits.some((entry) => entry.id === kit.id));
+    const body = document.createElement("div");
+    Object.assign(body.style, { display: "flex", flexDirection: "column", gap: "8px" });
+    const who = offer.playerKey?.startsWith("character:") ? "Character" : "Persona";
+    const reopen = () => {
+      if (kits.length === 0 || QM.state.chatId !== chatId) return;
+      this._openKitWindow("Kits", [body], "360px", () =>
+        QM.kits
+          .dismiss(
+            chatId,
+            kits.map((kit) => kit.id),
+          )
+          .catch(() => {}),
+      );
+      paint(false);
+    };
+    const paint = (playerChanged) => {
+      const nodes = [];
+      if (playerChanged) {
+        const keep = qmKitSecondary("Keep inventory");
+        keep.addEventListener("click", () => {
+          QM.kits.dismiss(chatId, []).catch(qmKitError);
+          if (kits.length === 0) this._closeKitWindow();
+          else paint(false);
+        });
+        const reset = qmKitDanger("Reset inventory");
+        reset.addEventListener("click", async () => {
+          const message = "Delete every item and outfit in this chat? Undo reset in Kits… can bring them back.";
+          const listed = (QM.state.items ?? []).map((item) => item.id);
+          const chatToken = QM.state._chatToken;
+          const owner = this.kitWindowBackdrop;
+          if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+          // As in Settings: nothing is sent once the chat or its window changed.
+          if (QM.state.chatId !== chatId || QM.state._chatToken !== chatToken || this.kitWindowBackdrop !== owner)
+            return;
+          const outcome = await QM.state._mutate(QM.kits.reset(chatId, listed));
+          if (!outcome?.ok || QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
+          QM.kits.dismiss(chatId, []).catch(() => {});
+          if (kits.length === 0) this._closeKitWindow();
+          else paint(false);
+        });
+        const choose = qmKitPrimary("Import a kit…");
+        choose.addEventListener("click", async () => {
+          const owner = this.kitWindowBackdrop;
+          await QM.kits.dismiss(chatId, []).catch(() => {});
+          if (QM.state.chatId !== chatId || this.kitWindowBackdrop !== owner) return;
+          this._closeKitWindow();
+          this._openKits();
+        });
+        nodes.push(
+          qmKitCard(
+            "choose",
+            qmKitText(`${who} switched.`, { bold: true }),
+            qmKitText("This chat still has the items and outfits from before.", { muted: true, size: "11px" }),
+            qmKitRow(keep, reset, choose),
+          ),
+        );
+      }
+      if (kits.length > 0) {
+        nodes.push(qmKitHeading("For this character", kits.length));
+        if (offer.empty && !playerChanged)
+          nodes.push(qmKitText("This chat has no items yet.", { muted: true, size: "11px" }));
+        for (const kit of [...kits]) {
+          const importButton = qmKitPrimary("Import");
+          importButton.addEventListener("click", () => {
+            QM.kits.dismiss(chatId, [kit.id]).catch(() => {});
+            kits.splice(kits.indexOf(kit), 1);
+            this._openKitImport(kit, reopen);
+          });
+          const notNow = qmKitSecondary("Not now");
+          notNow.addEventListener("click", () => {
+            QM.kits.dismiss(chatId, [kit.id]).catch(qmKitError);
+            kits.splice(kits.indexOf(kit), 1);
+            if (kits.length === 0) this._closeKitWindow();
+            else paint(false);
+          });
+          nodes.push(
+            qmKitCard(null, qmKitText(kit.name, { bold: true }), qmKitContents(kit), qmKitRow(importButton, notNow)),
+          );
+        }
+      }
+      body.replaceChildren(...nodes);
+    };
+    // Closing the window is Not now for what it still shows.
+    const notNowAll = () =>
+      QM.kits
+        .dismiss(
+          chatId,
+          kits.map((kit) => kit.id),
+        )
+        .catch(() => {});
+    this._openKitWindow("Kits", [body], "360px", notNowAll);
+    paint(offer.playerChanged);
+  },
+
+  // Settings → Data: Reset inventory, as in a new chat.
+  _buildResetInventoryRow() {
+    const row = document.createElement("div");
+    Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
+    const description = document.createElement("span");
+    description.textContent = "Delete every item and outfit, as in a new chat. Settings stay.";
+    Object.assign(description.style, { fontSize: "11px", color: "var(--muted-foreground, inherit)", flex: "1" });
+    const button = qmKitDanger("Reset inventory");
+    button.addEventListener("click", async () => {
+      const items = QM.state.items ?? [];
+      const outfits = QM.state.outfits ?? [];
+      const message = `Delete ${qmKitCount(items.length, "item")} and ${qmKitCount(outfits.length, "outfit")} from this chat? Undo reset in Kits… can bring them back.`;
+      const chatId = QM.state.chatId;
+      const chatToken = QM.state._chatToken;
+      if (!(await hostConfirm({ message, tone: "destructive" }))) return;
+      if (QM.state.chatId !== chatId || QM.state._chatToken !== chatToken) return;
+      await QM.state._mutate(
+        QM.kits.reset(
+          chatId,
+          items.map((item) => item.id),
+        ),
+      );
+    });
+    row.append(description, button);
+    return row;
+  },
+});
+
 // ===== 90-element.js =====
 // Quartermaster — capability package client entrypoint.
 // Registers <marinara-capability-quartermaster>, mounted by the host once per
@@ -8351,7 +10415,11 @@ class QuartermasterElement extends HTMLElement {
 
   _render() {
     if (!this.isConnected) return;
-    QM.state.setChat(this._chatId);
+    // The host puts a new element in the page before it hands over the props.
+    // Without them there is no word on the chat yet, and taking that for "no
+    // chat" would end a Generate missing images run whenever a menu or the
+    // tracker panel opens.
+    if (this._props) QM.state.setChat(this._chatId);
 
     const view = this.getAttribute("view");
     if (view === "tracker") {

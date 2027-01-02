@@ -29,7 +29,7 @@ function fullTimeline(): TimelineEntry[] {
   return [...firsts, ...Array.from({ length: STATE_LIMITS.timeline - firsts.length }, (_, k) => snapshot(10 + k))];
 }
 
-test("a full Love Timeline lets the oldest Snapshot lines go, never a stage or a first", () => {
+test("a full Love timeline lets the oldest Snapshot lines go, never a stage or a first", () => {
   const full = fullTimeline();
   assert.deepEqual(keepTimeline(full), full, "at the cap nothing goes");
 

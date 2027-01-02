@@ -8,6 +8,8 @@
 import type {
   BeatState,
   BeatView,
+  CgFilm,
+  CgLine,
   ChapterView,
   ChoiceOption,
   ConfrontationView,
@@ -26,7 +28,7 @@ import type {
 } from "../shared/api-types";
 import { CLIMAX_MOVES } from "../shared/arcs";
 import { isFace, sameName, type Face } from "../shared/faces";
-import { placeKey } from "../shared/places";
+import { placeKey, roomKeys, samePlace } from "../shared/places";
 
 /** Milliseconds per character while a line types itself out (none under reduced motion). */
 export const TYPE_MS = 22;
@@ -275,15 +277,49 @@ export function readerBeat(response: BeatResponse): { beat: BeatView; confrontat
   throw new Error("The beat route answered without a beat");
 }
 
+/** #3154: where line `index` is, for a picture asked for on it. Null for the aftermath, which shows no moment. */
+export function cgLineAt(timeline: Timeline | null, index: number): CgLine | null {
+  const line = timeline?.lines[index];
+  if (!line || line.kind === "aftermath") return null;
+  const earlier = timeline.lines
+    .slice(0, index)
+    .flatMap((item) =>
+      item.kind === "selection" && item.main < line.main && item.choiceId && item.optionId
+        ? [[item.choiceId, item.optionId] as const]
+        : [],
+    );
+  const picks = earlier.length ? { picks: Object.fromEntries(earlier) } : {};
+  if (line.kind === "segment" || !line.choiceId || !line.optionId) return { at: line.main, ...picks };
+  const pick = timeline.lines.findIndex((item) => item.main === line.main && item.kind === "selection");
+  return { at: line.main, branch: { choice: line.choiceId, option: line.optionId, step: index - pick }, ...picks };
+}
+
+/** The line a key image opens on, or -1 when this read doesn't reach it (another option was picked). */
+export function cgOpens(timeline: Timeline | null, cg: CgLine): number {
+  const lines = timeline?.lines ?? [];
+  if (!cg.branch) return lines.findIndex((line) => line.main >= cg.at);
+  const { choice, option, step } = cg.branch;
+  const pick = lines.findIndex(
+    (line) => line.main === cg.at && line.kind === "selection" && line.choiceId === choice && line.optionId === option,
+  );
+  return pick >= 0 && lines[pick + step]?.optionId === option ? pick + step : -1;
+}
+
 /**
  * Whether the beat's key image is on screen at line `index`: from its own line (`at`) until the first later line that
  * moves the scene to another place, where that place's background takes over. Going back to its lines shows it
  * again. False with no key image or no line.
  */
-export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | undefined, index: number): boolean {
+export function cgOnLine(
+  timeline: Timeline | null,
+  cg: CgLine | null | undefined,
+  index: number,
+  places?: readonly PlaceArt[],
+): boolean {
   const lines = timeline?.lines;
-  if (!cg || !lines || index < 0 || index >= lines.length || lines[index]!.main < cg.at) return false;
-  const opens = lines.findIndex((line) => line.main >= cg.at);
+  if (!cg || !lines || index < 0 || index >= lines.length) return false;
+  const opens = cgOpens(timeline, cg);
+  if (opens < 0 || index < opens) return false;
   // The place the scene is in when the key image comes: the newest named up to its line.
   const placeAt = (at: number) =>
     lines
@@ -293,17 +329,29 @@ export function cgOnLine(timeline: Timeline | null, cg: { at: number } | null | 
   const from = placeAt(opens);
   for (let at = opens + 1; at <= index; at += 1) {
     const place = lines[at]!.segment.place;
-    if (place && (!from || placeKey(place) !== placeKey(from))) return false;
+    if (!place || place === from) continue;
+    if (!from || !samePlace(place, from) || placeEntry(places, place) !== placeEntry(places, from)) return false;
   }
   return true;
 }
 
-/** The record for a beat's place among `places`, matched by name (the server keys them by its own slug). */
+/** Prefer the exact saved name, then another spelling of it. For each, the scene and world can both have a copy. */
 export function placeEntry(places: Iterable<PlaceArt> | null | undefined, name: string | undefined): PlaceArt | null {
   if (!name || !places) return null;
   const key = placeKey(name);
-  for (const entry of places) if (typeof entry?.name === "string" && placeKey(entry.name) === key) return entry;
-  return null;
+  const keys = roomKeys(name);
+  let exact: PlaceArt | null = null;
+  let fallback: PlaceArt | null = null;
+  for (const entry of places) {
+    if (typeof entry?.name !== "string") continue;
+    if (placeKey(entry.name) === key) {
+      if (readyUrl(entry.art)) return entry;
+      exact ??= entry;
+    } else if (!exact && roomKeys(entry.name).some((other) => keys.includes(other))) {
+      if (!fallback || (!readyUrl(fallback.art) && readyUrl(entry.art))) fallback = entry;
+    }
+  }
+  return exact ?? fallback;
 }
 
 /** The world's places, as a list. */
@@ -434,6 +482,55 @@ export function stageLooks(
 ): SceneArt["looks"] {
   if (!scene) return undefined;
   return scene.id === sceneId || scene.id.startsWith(chapterPrefix) ? scene.art.looks : undefined;
+}
+
+/** #3169: what the reader knows when it asks what to do with a key image's film (filmStep). */
+export interface FilmMoment {
+  /** The film of the key image on screen; none without one, or once another place is on screen. */
+  film: CgFilm | null | undefined;
+  /** The picture under it is painted and its own paint did not fail or stop (its Retry then makes both). */
+  pictureReady: boolean;
+  /** The picture has just come: its pan is due. */
+  intro: boolean;
+  /** Reduced motion: no film starts by itself. */
+  reducedMotion: boolean;
+  /** Its film was watched (or skipped, or could not be shown) in this visit. */
+  watched: boolean;
+  /** The player tapped Play. */
+  asked: boolean;
+  /** The player tapped Wait on this line. */
+  waiting: boolean;
+  /** The line's voice is still to come or speaking: a film waited for starts after it. */
+  speaking: boolean;
+  /** A new film can be made: animated scenes are on, and the story has not ended. */
+  canMake: boolean;
+}
+
+/**
+ * #3169: whether the film plays now, whether the reader stays on the line for it, and what is said about it over the
+ * picture: that it is being made (with Wait), that it can be watched (Play), or that it failed or stopped (Try again).
+ * It plays by itself in the pan's place when it is ready as the picture comes, and once it is ready for a player who
+ * waits, after the line's voice. While the pan plays, nothing is said. One made again, or that failed to be, offers the
+ * film it had until that is watched.
+ */
+export function filmStep(moment: FilmMoment): {
+  playing: boolean;
+  held: boolean;
+  offer: "making" | "play" | "again" | null;
+} {
+  const { film, watched, intro, reducedMotion, waiting } = moment;
+  if (!film) return { playing: false, held: false, offer: null };
+  const unseen = !!film.url && !watched;
+  const awaited = !reducedMotion && unseen && waiting && film.state === "ready";
+  const byItself = (!reducedMotion && unseen && intro) || (awaited && !moment.speaking);
+  if (byItself || (!!film.url && moment.asked)) return { playing: true, held: false, offer: null };
+  if (intro && !reducedMotion) return { playing: false, held: false, offer: null };
+  if (awaited) return { playing: false, held: true, offer: "making" };
+  if (film.state === "pending") return { playing: false, held: waiting, offer: unseen && !waiting ? "play" : "making" };
+  if (film.state === "ready") return { playing: false, held: false, offer: unseen ? "play" : null };
+  const failed = film.state === "failed" || film.state === "stopped";
+  if (failed && unseen) return { playing: false, held: false, offer: "play" };
+  return { playing: false, held: false, offer: failed && moment.pictureReady && moment.canMake ? "again" : null };
 }
 
 /** Formats backlog lines as plain text for the reader's Copy log button. */

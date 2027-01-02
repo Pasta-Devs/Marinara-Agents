@@ -29,7 +29,11 @@ import {
   ltmStoryTimelineResponseSchema,
   ltmSubjectsSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { DEFAULT_LTM_GLOBAL_SETTINGS } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import {
+  DEFAULT_LTM_GLOBAL_SETTINGS,
+  isLtmSourceLikeNote,
+  type LtmNote,
+} from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { getLtmExtractionConfig } from "../extraction/extraction-config.js";
 import { branchInheritedNoteIds } from "../recall/generation-injection.js";
 import { applyLtmNoteTransfer, previewLtmNoteTransfer } from "../maintenance/note-transfer.js";
@@ -44,6 +48,7 @@ import {
   resolveChatLtmScope,
   resolveChatLtmWriteScope,
   getLtmChatDisplayName,
+  ltmScopeFamilyId,
 } from "../identity/chat-scope.js";
 import { estimateLongTermMemoryPromptOverhead } from "../recall/prompt.js";
 import {
@@ -62,7 +67,7 @@ import {
 } from "../../../../../shared/src/features/agents/long-term-memory/scope.js";
 import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import { LtmServiceError } from "../service-error.js";
-import type { UpdateLtmNotePatch } from "../persistence/storage.js";
+import { isOutdatedNoteUpdate, noteVersionConflict, type UpdateLtmNotePatch } from "../persistence/storage.js";
 import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import { describeStoryTime, storyTimelineEntry, type LtmStoryDayCounts } from "../persistence/story-time.js";
 import type { LtmRouter } from "./router.js";
@@ -114,6 +119,7 @@ const listNotesQuery = z
   .object({
     ...listNotesFilterShape,
     ids: noteIds,
+    linksTo: ltmNoteIdSchema.optional(),
     offset: z.coerce.number().int().min(0).optional(),
     limit: z.coerce.number().int().min(1).max(500).optional(),
   })
@@ -124,6 +130,7 @@ const listNotesQuery = z
       "type",
       "status",
       "tag",
+      "linksTo",
       "scopeChatIds",
       "scopeGroupId",
       "scopeGroupIds",
@@ -176,6 +183,28 @@ const scopeTargetsQuery = z
     includeAllChats: queryBoolean,
   })
   .strict();
+const localCharactersQuery = scopeTargetsQuery.extend({ savedOnly: queryBoolean });
+/**
+ * The notes that name the people memories are about. Source notes name thousands more, which only the people picker
+ * offers. An archived memory names nobody, so a person only archived memories are about needs the sources of their own
+ * chat: a memory can be about someone without a link to the source that names them.
+ */
+function notesNamingSavedPeople(notes: LtmNote[]) {
+  const people = (note: LtmNote) =>
+    (note.subjects ?? []).flatMap((subject) => (subject.ref?.kind === "local_character" ? [subject.ref.id] : []));
+  const named = new Set(notes.filter((note) => note.status !== "archived").flatMap(people));
+  // The id of a local character starts with the family of chats it belongs to.
+  const families = new Set(
+    notes
+      .filter((note) => note.status === "archived")
+      .flatMap(people)
+      .filter((id) => !named.has(id))
+      .map((id) => id.split(":")[0]),
+  );
+  return notes.filter(
+    (note) => !isLtmSourceLikeNote(note) || families.has(ltmScopeFamilyId(note.destinationScope ?? note.scope) ?? ""),
+  );
+}
 function numberDuplicateLabels<T extends { id: string; label: string; comment?: string }>(items: T[]) {
   const totals = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -289,9 +318,15 @@ const updateNoteBody = z
       .object({ index: z.number().int().min(0).max(99), quote: z.string().min(1).max(240) })
       .strict()
       .optional(),
+    // The copy the editor started from, so a save cannot overwrite another one.
+    expectedVersion: z.number().int().min(1).optional(),
+    expectedUpdatedAt: z.string().min(1).max(64).optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, "Patch body must include at least one updatable field.");
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== "expectedVersion" && key !== "expectedUpdatedAt"),
+    "Patch body must include at least one updatable field.",
+  );
 const removeScopeBody = z
   .object({
     chatIds: z.array(z.string().min(1).max(120)).max(100).optional(),
@@ -361,7 +396,13 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       }
       const offset = query.offset ?? 0;
       const limit = query.limit ?? 100;
-      const notes = await storage.listNotes({ ...listNotesFilter(query), offset, limit: limit + 1 });
+      const notes = await storage.listNotes({
+        ...listNotesFilter(query),
+        linksTo: query.linksTo,
+        offset,
+        limit: limit + 1,
+        skipInvalid: true,
+      });
       const hasMore = notes.length > limit;
       reply.header("x-ltm-has-more", String(hasMore));
       if (hasMore) reply.header("x-ltm-next-offset", String(offset + limit));
@@ -374,7 +415,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   app.get("/scope-targets", async (request) => {
     const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
     const [notes, chats, resources, personas] = await Promise.all([
-      storage.listNotes(),
+      storage.listNotes({ skipInvalid: true }),
       getPackagePersistence().listChats(),
       getPackageResources().listCharacters(),
       getPackageResources().listPersonas(),
@@ -562,8 +603,12 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     };
   });
   app.get("/local-characters", async (request) => {
-    const { chatId, includeAllChats } = scopeTargetsQuery.parse(request.query);
-    const [notes, chats] = await Promise.all([storage.listNotes(), getPackagePersistence().listChats()]);
+    const { savedOnly, ...query } = localCharactersQuery.parse(request.query);
+    const { chatId, includeAllChats } = query;
+    const [notes, chats] = await Promise.all([
+      storage.listNotes({ skipInvalid: true }),
+      getPackagePersistence().listChats(),
+    ]);
     const eligibleChats = chats.filter(
       (chat) => !normalizeLtmChatCharacterIds(chat.characterIds).includes(PROFESSOR_MARI_CHARACTER_ID),
     );
@@ -583,7 +628,11 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
       characterIds: [...new Set(catalogChats.flatMap((chat) => normalizeLtmChatCharacterIds(chat.characterIds)))],
       personaIds: [...new Set(catalogChats.flatMap((chat) => (chat.personaId ? [chat.personaId] : [])))],
     };
-    const catalog = await loadTrustedLtmSubjectCatalog(catalogScope, root, notes);
+    const catalog = await loadTrustedLtmSubjectCatalog(
+      catalogScope,
+      root,
+      savedOnly ? notesNamingSavedPeople(notes) : notes,
+    );
     return numberDuplicateLabels(
       catalog.entries
         .filter((entry) => entry.subject.ref?.kind === "local_character" && entry.familyId)
@@ -596,6 +645,12 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         .sort((left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id)),
     );
   });
+  // A read that does not skip a damaged file fails on one, so this tells whether every source file could be read.
+  const allSourcesRead = () =>
+    storage.listNotes({ type: "source", limit: 1 }).then(
+      () => true,
+      () => false,
+    );
   // Every memory's place in the story, in one request. Registered before the `/notes/:id` routes.
   app.get("/notes/story-timeline", async (request, reply) => {
     try {
@@ -605,12 +660,13 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         Array.isArray(value) ? value.length > 0 : value !== undefined,
       );
       // Counting a chat reads all of its pieces, so the whole vault is read even when the filter keeps a part of it.
-      const all = await storage.listNotes();
-      const wanted = filtered ? await storage.listNotes(filter) : all;
+      const all = await storage.listNotes({ skipInvalid: true });
+      const wanted = filtered ? await storage.listNotes({ ...filter, skipInvalid: true }) : all;
       const notesById = new Map(all.map((note) => [note.id, note]));
       const counts: LtmStoryDayCounts = new Map();
+      const allPieces = await allSourcesRead();
       return ltmStoryTimelineResponseSchema.parse(
-        wanted.map((note) => storyTimelineEntry(notesById.get(note.id) ?? note, notesById, counts)),
+        wanted.map((note) => storyTimelineEntry(notesById.get(note.id) ?? note, notesById, counts, allPieces)),
       );
     } catch (error) {
       const result = routeError(error, "Could not read the story timeline.");
@@ -619,10 +675,10 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
   });
   app.get("/notes/:id/story-date", async (request, reply) => {
     const noteId = ltmNoteIdSchema.parse(request.params.id);
-    const notesById = new Map((await storage.listNotes()).map((note) => [note.id, note]));
+    const notesById = new Map((await storage.listNotes({ skipInvalid: true })).map((note) => [note.id, note]));
     const note = notesById.get(noteId);
     if (!note) return reply.status(404).send({ error: "Long-term memory note not found" });
-    return describeStoryTime(note, notesById);
+    return describeStoryTime(note, notesById, await allSourcesRead());
   });
   app.get("/notes/:id/derived", async (request, reply) => {
     const sourceNoteId = ltmNoteIdSchema.parse(request.params.id);
@@ -885,6 +941,11 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     const existing = await storage.getNote(id);
     if (!existing) return reply.status(404).send({ error: "Long-term memory note not found" });
     const { storyTime, removeStoryTimeJump, ...fields } = parsedBody.data;
+    // First, because the checks below would judge an old copy, and only this answer makes the editor load the new one.
+    if (isOutdatedNoteUpdate(fields, existing)) {
+      const result = routeError(noteVersionConflict(), "Could not update note.");
+      return reply.status(result.statusCode).send(result.body);
+    }
     const patch: UpdateLtmNotePatch =
       storyTime === undefined ? fields : { ...fields, storyTime: storyTime ?? undefined };
     const validationError = vaultNoteValidationError({ ...existing, ...patch });
@@ -1015,6 +1076,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
         deletedIds: result.deletedIds,
         failedIds: result.failedIds,
         detachedNoteIds: result.detachedNoteIds,
+        activityLogCleaned: result.activityLogCleaned,
         rebuild,
       };
     } catch (error) {
@@ -1037,7 +1099,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     }
     const rebuild = result.changed ? await rebuildAfterMutation(root) : null;
     return result.deleted
-      ? { deleted: true, unscoped: false, id, rebuild }
+      ? { deleted: true, unscoped: false, id, activityLogCleaned: result.activityLogCleaned, rebuild }
       : {
           deleted: false,
           unscoped: result.changed,
@@ -1057,7 +1119,7 @@ export function registerNotesRoutes(app: LtmRouter, runtime: LtmRouteRuntime) {
     }
     const rebuild = result.changed ? await rebuildAfterMutation(root) : null;
     return result.deleted
-      ? { deleted: true, unscoped: false, id, rebuild }
+      ? { deleted: true, unscoped: false, id, activityLogCleaned: result.activityLogCleaned, rebuild }
       : {
           deleted: false,
           unscoped: result.changed,

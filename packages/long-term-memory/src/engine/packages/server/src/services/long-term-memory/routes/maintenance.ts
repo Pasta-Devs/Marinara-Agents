@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withLtmVaultLock } from "../persistence/vault-lock.js";
 import {
   ltmAiCheckPreviewRequestSchema,
   ltmAiCheckScopeResponseSchema,
@@ -37,7 +38,12 @@ import {
   ltmStoryDatesPreviewResponseSchema,
   ltmStoryDatesScopeResponseSchema,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { clearLtmDebugLog, exportLtmDebugLog, readLtmDebugLog } from "../maintenance/debug-log.js";
+import {
+  clearLtmDebugLog,
+  exportLtmDebugLog,
+  ltmDebugLogHoldsDeletedText,
+  readLtmDebugLog,
+} from "../maintenance/debug-log.js";
 import { isEnoent } from "../ltm-utils.js";
 import { readText, statPath } from "../persistence/package-files.js";
 import { checkLongTermMemoryIntegrity, repairLongTermMemory } from "../maintenance/maintenance.js";
@@ -63,7 +69,12 @@ import { applyLtmTidy, previewLtmTidy, scopeLtmTidy } from "../maintenance/tidy.
 import { applyLtmSectionTidy, previewLtmSectionTidy } from "../maintenance/tidy-sections.js";
 import { applyLtmStoryDates, previewLtmStoryDates, scopeLtmStoryDates } from "../maintenance/story-dates.js";
 import { getLtmGlobalSettings } from "../settings.js";
-import { ltmModeForChatMode, normalizeLtmChatCharacterIds, resolveChatLtmScope } from "../identity/chat-scope.js";
+import {
+  ltmModeForChatMode,
+  normalizeLtmChatCharacterIds,
+  parseLtmChatMetadata,
+  resolveChatLtmScope,
+} from "../identity/chat-scope.js";
 import { resolveLongTermMemoryRecallSettings } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { branchInheritedNoteIds } from "../recall/generation-injection.js";
 import { ltmRecallScopeMatches } from "../recall/retrieval.js";
@@ -83,7 +94,6 @@ import { loadTrustedLtmSubjectCatalog } from "../identity/subject-catalog.js";
 import {
   deleteAllLongTermMemoryData,
   exportLongTermMemoryData,
-  parseLongTermMemoryBackup,
   previewLongTermMemoryBackup,
   replaceLongTermMemoryData,
 } from "../persistence/backup-restore.js";
@@ -225,7 +235,11 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
   app.get("/debug-log", async (request, reply) => {
     const parsed = debugQuery.safeParse(request.query);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
-    return { events: await readLtmDebugLog(parsed.data, root) };
+    // One lock for both, so a clean-up cannot finish between the events and what is said about them.
+    return withLtmVaultLock(root, async () => ({
+      events: await readLtmDebugLog(parsed.data, root),
+      holdsDeletedText: await ltmDebugLogHoldsDeletedText(root),
+    }));
   });
   app.get("/events", async (request, reply) => {
     const parsed = noteEventsQuery.safeParse(request.query);
@@ -257,10 +271,7 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
       ]);
       const { includeResolved } = resolveLongTermMemoryRecallSettings({
         chatMode: mode,
-        chatMetadata:
-          chat.metadata && typeof chat.metadata === "object" && !Array.isArray(chat.metadata)
-            ? (chat.metadata as Record<string, unknown>)
-            : {}, // as recall reads it
+        chatMetadata: parseLtmChatMetadata(chat.metadata), // as recall reads it
         globalSettings: settings,
       });
       return notes.filter(
@@ -296,7 +307,7 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
         attempt,
         ...available,
       };
-    const notesById = new Map((await storage.listNotes()).map((note) => [note.id, note]));
+    const notesById = new Map((await storage.listNotes({ skipInvalid: true })).map((note) => [note.id, note]));
     const memories = new Map<
       string,
       {
@@ -352,7 +363,7 @@ export function registerMaintenanceRoutes(app: LtmRouter, runtime: LtmRouteRunti
   });
   app.post("/backup/import", { bodyLimit: BACKUP_BODY_LIMIT_BYTES }, async (request, reply) => {
     try {
-      return await replaceLongTermMemoryData(parseLongTermMemoryBackup(request.body), root);
+      return await replaceLongTermMemoryData(request.body, root);
     } catch (error) {
       const result = routeError(error, "Could not import backup.");
       return reply.status(result.statusCode).send(result.body);

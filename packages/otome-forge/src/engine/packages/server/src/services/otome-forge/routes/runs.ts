@@ -1,7 +1,7 @@
 // Otome Hearth: the 18+ gate, runs and their settings, bibles and accents
 // POST /age-gate {confirm:true}            → {ageGate}
-// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images,
-//                                             and (#2570) lets go of the kinks a bible not written yet was waiting for
+// POST /age-gate/revoke                    → {ageGate:null}; every world drops to SFW Heat, Angst at most, SFW images
+//                                             and videos, and (#2570) lets go of the kinks a bible not written yet was waiting for
 // POST /runs {setup}                      → {run, view: RunView}; #2570: the protagonist comes from an Engine persona
 //                                             or is made new with the quiz and the sheet (no persona; an uploaded
 //                                             picture becomes their look), and the forge writes their bible first;
@@ -31,9 +31,10 @@
 //                                             ensureUnderwear: the protagonist's at once, a love interest's at
 //                                             affection level 5), which the next read's view counts as new
 // POST /runs/:run/activate                 → {index}
-// POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document and the run's gallery images
-// POST /runs/:run/settings {content?, images?, connections?, language?, lorebookIds?, dailyMessages?, groupSquabbles?,
-//      dateInvites?, memoryTokens?, sexScenes?}
+// POST /runs/:run/delete {confirmTitle}    → {index}; removes every `${R}:*` document, the run's gallery images and its
+//                                             animated scenes' films (S/art/film.ts)
+// POST /runs/:run/settings {content?, images?, videos?, connections?, language?, lorebookIds?, dailyMessages?,
+//      groupSquabbles?, dateInvites?, memoryTokens?, sexScenes?}
 //      → {world: WorldView}; with an image connection, each paint step the world lacks is added, waiting for the tap.
 //      #2637: lorebookIds replaces the Engine lorebooks the story uses ([] for none; past 100, the first 100), from the
 //      next prompt on.
@@ -46,7 +47,8 @@
 //      `no-embeddings`), and rebuilds long-term recall's index with it (S/memory/recall-index.ts). Turning
 //      images.sideSprites on starts the qualifying side characters' looks and sprites in the background. #2570: a save
 //      that leaves Heat SFW lets go of the kinks a bible not written yet was waiting for. #2728: sexScenes hands the
-//      scenes that reach sex to `connections.sex`, under NSFW Heat only (SH/content.ts sexHandoff).
+//      scenes that reach sex to `connections.sex`, under NSFW Heat only (SH/content.ts sexHandoff). #3169: `videos` are
+//      the animated scenes' settings, each field on its own; `explicitConnectionId` "" goes back to `connectionId`.
 // GET  /runs/:run/lis/:li/bible?spoilers=1 → {bible}
 // POST /runs/:run/lis/:li/bible {bible}    → {bible}
 // POST /runs/:run/lis/:li/intimacy          → {intimacy: true}; writes his missing intimacy block only (1 call;
@@ -91,12 +93,16 @@ import {
   imageRatingNeedsAgeGate,
   intimacyOpen,
   raisesGatedSetting,
+  defaultVideos,
+  FILM_SECONDS_MAX,
+  FILM_SECONDS_MIN,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
+import { removeRunFilms, stopFilms } from "../art/film.js";
 import { galleryRefIds } from "../art/image-client.js";
 import { facesView } from "../art/expressions.js";
 import { imagesOf, livePaints, paintView, updateIfChanged } from "../art/paint.js";
 import { withPlaceViews } from "../art/places.js";
-import { runContentWrite, runForeground } from "../generation.js";
+import { runContentWrite, runForeground, sideStoryLane } from "../generation.js";
 import { datePlanLane } from "../minigames/date-night.js";
 import { hangoutPlanLane } from "../story/friend-stories.js";
 import { ensureQuizScores } from "../minigames/quiz.js";
@@ -294,6 +300,16 @@ const SettingsBody = z.object({
       library: z.boolean().optional(),
     })
     .optional(),
+  videos: z
+    .object({
+      enabled: z.boolean().optional(),
+      connectionId: z.string().min(1).max(200).nullable().optional(),
+      explicitConnectionId: z.string().max(200).optional(),
+      rating: z.enum(IMAGE_RATINGS).optional(),
+      maxSeconds: z.number().int().min(FILM_SECONDS_MIN).max(FILM_SECONDS_MAX).optional(),
+      style: ImageStyleSchema.optional(),
+    })
+    .optional(),
   connections: ConnectionsSchema.optional(),
   language: z.string().min(1).max(LANGUAGE_MAX).optional(),
   writingStyle: z.string().optional(),
@@ -462,10 +478,10 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       const { protagonist } = setup;
       const bibles = setup.bibles === undefined ? null : readBibleFile(setup.bibles);
       const filed = setup.lis.flatMap((li) => (li.source === "bible" ? [li.index] : []));
-      if ((filed.length || protagonist.source === "bible") && !bibles) throw badRequest("No Bibles file was sent.");
-      if (new Set(filed).size !== filed.length) throw badRequest("Each Bibles file love interest is one at most.");
-      if (bibles && filed.some((index) => !bibles.lis[index])) throw badRequest("No such Bibles file love interest.");
-      if (protagonist.source === "bible" && !bibles?.player) throw badRequest("The Bibles file has no protagonist.");
+      if ((filed.length || protagonist.source === "bible") && !bibles) throw badRequest("No bibles file was sent.");
+      if (new Set(filed).size !== filed.length) throw badRequest("Each bibles file love interest is one at most.");
+      if (bibles && filed.some((index) => !bibles.lis[index])) throw badRequest("No such bibles file love interest.");
+      if (protagonist.source === "bible" && !bibles?.player) throw badRequest("The bibles file has no protagonist.");
       const fromFile = protagonist.source === "bible" ? bibles!.player! : null;
       // #2570: a protagonist made new has no persona: their name is the player's, and their picture may be uploaded.
       const made = protagonist.source === "quiz" ? protagonist : null;
@@ -551,7 +567,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           picturedLis.push(liIds[index]!);
         } catch (error) {
           runtime.logger.warn(
-            "[otome-forge] %s's portrait from the Bibles file was not kept: %s",
+            "[otome-forge] %s's portrait from the bibles file was not kept: %s",
             liIds[index],
             error instanceof Error ? error.message : String(error),
           );
@@ -697,6 +713,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
               ...world,
               content: enforceContent(world.content, false),
               images: { ...world.images, rating: DEFAULT_IMAGE_RATING },
+              ...(world.videos ? { videos: { ...world.videos, rating: DEFAULT_IMAGE_RATING } } : {}),
             })),
           );
           await dropKinks(runId);
@@ -835,12 +852,15 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
       if (confirmTitle.trim() !== (entry?.title ?? world?.title ?? "").trim()) {
         throw badRequest("The title typed to confirm the delete does not match.");
       }
-      // Its story writes and memory upkeep stop; anything they still save is refused or removed with the rest.
+      // Its story writes, memory upkeep and films stop; anything they still save is refused or removed with the rest.
+      stopFilms(runId);
       deps.cancellation?.cancel(runId);
       deps.cancellation?.cancel(datePlanLane(runId));
       deps.datePlans?.delete(runId);
       deps.cancellation?.cancel(hangoutPlanLane(runId));
       deps.hangoutPlans?.delete(runId);
+      deps.cancellation?.cancel(sideStoryLane(runId));
+      deps.sideStories?.delete(runId);
       deps.memory?.invalidate(runId);
       deps.recall?.invalidate(runId);
       // A document's images go as soon as it does (taken from the revision that went), so a sweep that stops part-way
@@ -867,8 +887,9 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           runKey,
           kept.size,
         );
-      // The index lets go of it last, so a delete that stopped part-way (or a restart in the middle) leaves it listed,
-      // and the picker's next delete finishes it.
+      // The index lets go of it last, so a delete that stopped part-way (or a restart in the middle, or a film
+      // that could not be removed) leaves it listed, and the picker's next delete finishes it.
+      await removeRunFilms(deps, runId);
       const next = await store.mutateDoc(INDEX_TARGET, normalizeIndex, (current) => ({
         ...current,
         runs: current.runs.filter((run) => run.runKey !== runKey),
@@ -922,8 +943,15 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         // Turning faces on again allows one more attempt at a set that failed or stopped before (the kit's rule).
         if (images.expressions && !current.images.expressions) images.expressionsSince = at;
         sideSpritesOn = !!images.sideSprites && !current.images.sideSprites;
-        const from = { ...current.content, imageRating: current.images.rating };
-        if (!ageGate && raisesGatedSetting(from, { ...content, imageRating: images.rating })) throw ageGateNeeded();
+        const videos = body.videos ? { ...defaultVideos(), ...current.videos, ...body.videos } : current.videos;
+        if (videos && !videos.explicitConnectionId) delete videos.explicitConnectionId;
+        const from = {
+          ...current.content,
+          imageRating: current.images.rating,
+          videoRating: current.videos?.rating,
+        };
+        const to = { ...content, imageRating: images.rating, videoRating: videos?.rating };
+        if (!ageGate && raisesGatedSetting(from, to)) throw ageGateNeeded();
         const nextForge = images.connectionId ? withEngineSteps(withPaintSteps(current.forge), cast) : current.forge;
         settledEngineLis = images.connectionId
           ? nextForge.steps
@@ -952,6 +980,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
           connections: body.connections ? normalizeConnections(body.connections) : current.connections,
           content: enforceContent(content, ageGate),
           images: { ...images, rating: ageGate ? images.rating : DEFAULT_IMAGE_RATING },
+          ...(videos ? { videos: { ...videos, rating: ageGate ? videos.rating : DEFAULT_IMAGE_RATING } } : {}),
           // A world made without images that gains a connection gets its paint steps, waiting for the tap.
           forge: nextForge,
         };

@@ -76,7 +76,7 @@ The root `package.json` pins libraries that feature sources import but that the 
 
 `artifacts/` holds the package files that the catalogs on `staging` and `main` name, plus the current build of each package in `INCOMPLETE_PACKAGE_IDS`. An old zip goes once its version has left both catalogs. It stays in git history at `https://raw.githubusercontent.com/Pasta-Devs/Marinara-Agents/<commit>/artifacts/<name>`. A build deletes the files no catalog names any more, and `validate-catalog.mjs` fails when a branch adds one. Both read `main`'s catalogs from `origin/main`, so fetch it first.
 
-The catalog contains Writer, Tracker, and Misc Agents. Feature packages such as Maps, Calls, and Conversation games are still represented by Agent definitions so installation and per-chat availability use one consistent lifecycle.
+The catalog contains Writer, Tracker, and Misc agents. Feature packages such as Maps, Calls, and Conversation games are still represented by Agent definitions so installation and per-chat availability use one consistent lifecycle.
 
 ## Using the Engine's host
 
@@ -174,7 +174,7 @@ A package documents its own releases in `packages/<id>/CHANGELOG.md`, newest fir
 - Fixed the agent silently failing on long chats.
 ```
 
-The catalog build turns these into a `notes.json` published beside every `catalog.json` — the published lanes, the legacy alias, and the preview overlay. The Engine shows the newest entry in its update prompt and the whole list as a Version history in Download Agents.
+The catalog build turns these into a `notes.json` published beside every `catalog.json` — the published lanes, the legacy alias, and the preview overlay. The Engine shows the newest entry in its update prompt and the whole list as a Version history in the Agent organizer.
 
 Notes live in a sidecar, never on a catalog entry and never in a manifest. The Engine's catalog entry schema is strict and its parser drops entries carrying keys it does not know, so a new entry key would empty the Agents browser on every already-shipped Engine that predates it. A manifest key is worse: it rewrites every artifact and every checksum to publish a sentence.
 
@@ -191,10 +191,10 @@ Rules:
 
 ### Store data
 
-The Engine's Agent Organizer reads a second sidecar, `store.json`, beside every `catalog.json`. Its source is `store/store.json`: for each package a `section` (`apps`, `games`, `writing`, `memory`, `trackers`, `adventure`, `media` or `alive`), a `tagline` of at most 60 characters and an optional `featured` position on the Home page. Images follow a fixed layout:
+The Engine's Agent organizer reads a second sidecar, `store.json`, beside every `catalog.json`. Its source is `store/store.json`: for each package a `section` (`apps`, `games`, `writing`, `memory`, `trackers`, `adventure`, `media` or `alive`), a `tagline` of at most 60 characters and an optional `featured` position on the Home page. Images follow a fixed layout:
 
 - `store/banners/<id>.webp` — the banner, 2400 × 900 WebP. Every package needs one.
-- `store/icons/src/<id>.svg` — the icon source. Apps leave it out: the Organizer uses their Home tab icon.
+- `store/icons/src/<id>.svg` — the icon source. Apps leave it out: the organizer uses their Home tab icon.
 - `store/previews/<id>-1.webp` to `-4.webp` — optional real screenshots, numbered without gaps.
 
 Run `node scripts/build-store.mjs` after a change. It renders the 1200 px banners and 256 px WebP icons (the Engine accepts no SVG) and rewrites the sidecars. Their paths are relative to each sidecar (`../../store/...`), so a reader resolves them as URLs against the `store.json` URL it fetched, not through the portable-path checks that refuse `..`. `validate-catalog.mjs` fails when a published package has no store entry, banner or icon, or when a committed `store.json` does not match a rebuild. A new package therefore needs its store entry and banner before it can publish; a dev build with `MARINARA_CATALOG_INCLUDE_INCOMPLETE=1` leaves out a package that has none yet.
@@ -261,11 +261,11 @@ node scripts/sync-package-locales.mjs
 
 For a translation, copy the package's English catalog to a BCP 47 locale filename such as `ko.json` or `pt-BR.json`, update `_meta`, and translate only the fields you can maintain. Translated catalogs may be partial; missing fields fall back to English when Engine consumption is implemented. Keep Agent and prompt-template IDs unchanged, preserve the file structure, and run `node scripts/validate-package-locales.mjs` before opening a PR.
 
-These package-adjacent metadata catalogs do not localize executable package interfaces by themselves. Package-owned interfaces keep their own UI catalogs, such as Long-Term Memory's `src/engine/.../locales/en.json`. Loading localized package metadata in **Agents → Download Agents** remains Engine-owned integration work; do not extend the strict Engine manifest or catalog schema from this repository alone.
+These package-adjacent metadata catalogs do not localize executable package interfaces by themselves. Package-owned interfaces keep their own UI catalogs, such as Long-Term Memory's `src/engine/.../locales/en.json`. Loading localized package metadata in **Agents → Agent organizer** remains Engine-owned integration work; do not extend the strict Engine manifest or catalog schema from this repository alone.
 
 Noodle and Memory Nag UI translations remain partial, but `scripts/package-ui-translation-baseline.json` records the keys already shipped in each translated catalog. Localization validation names any removed locale/key, including a removal disguised by adding another translation. Add newly reviewed translations to this baseline before release. An intentional key rename or removal must update its baseline in the same PR and explain why the translation is no longer needed; do not lower coverage merely to pass validation.
 
-Also manually install or update affected packages through **Agents → Download Agents** in a compatible Marinara Engine checkout. Verify the supported chat modes, restart behavior, uninstall cleanup, and an offline restart when relevant. Describe exactly what was tested in the PR; do not tick checklist items that were not personally verified.
+Also manually install or update affected packages through **Agents → Agent organizer** in a compatible Marinara Engine checkout. Verify the supported chat modes, restart behavior, uninstall cleanup, and an offline restart when relevant. Describe exactly what was tested in the PR; do not tick checklist items that were not personally verified.
 
 ## Pull Request Expectations
 

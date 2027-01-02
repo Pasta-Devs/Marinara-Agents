@@ -39,7 +39,6 @@ import {
   type SlpCreatorFanCastMember,
 } from "../../modules/audience/slp-fan-identity-provider.js";
 import {
-  SLURP_FAN_VOICE_PROMPT_MAX,
   slurpFanMemoryForPrompt,
   slurpFanTypeForPinnedOrSeed,
   slurpFanTypeSpendTier,
@@ -182,7 +181,7 @@ async function drawAudienceCharacterCast(
         archetype: type.engineArchetype,
         traits: cardTraits.length > 0 ? cardTraits : slurpFanTypeTraits(type, account.id),
         spendTier: slurpFanTypeSpendTier(weeklyBudget),
-        voice: slurpAudienceCharacterVoice(card, SLURP_FAN_VOICE_PROMPT_MAX) ?? type.voice,
+        voice: slurpAudienceCharacterVoice(card) ?? type.voice,
         tone: type.tone,
         snapshot: snapshotForAccount(account),
       },
@@ -241,6 +240,7 @@ async function writePlan(db: DB, plan: PersistedSlpFanActivityDayPlan) {
   await db.transaction(async (tx) => {
     const rows = await tx.select().from(slpCreatorFanActivityState).where(eq(slpCreatorFanActivityState.id, id));
     if (rows[0]) {
+      if (rows[0].plan === JSON.stringify(plan)) return;
       await tx
         .update(slpCreatorFanActivityState)
         .set({ plan: JSON.stringify(plan), updatedAt: now() })

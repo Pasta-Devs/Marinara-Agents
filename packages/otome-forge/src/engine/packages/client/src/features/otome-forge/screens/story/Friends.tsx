@@ -4,8 +4,9 @@
 // player's cards or none (#2475: the card their name matches comes picked), one of the player's cards, or someone new
 // from a name and notes, each with the pronouns the player picks. A card linked to someone in the cast is not offered.
 // Adding writes their bible (one text call) and, with an image connection, paints their portrait (Your cast), so the
-// dialog says what it costs. The server refuses a friend when the story has as many friends as love interests, or one
-// joined in this arc already (StoryView.friendBlock); the button then explains why it waits.
+// dialog says what it costs. #3150: their age is optional, and a friend under 18 joins as a child friend. The server
+// refuses a friend when the story has as many friends as love interests, or one joined in this arc already
+// (StoryView.friendBlock); the button then explains why it waits.
 import { useId, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,9 +21,9 @@ import { runPath, storyQueryKey } from "../../hooks/use-reader";
 import { runQueryKey } from "../../hooks/use-run";
 import { accentOf, nameAccent } from "../../lib/accent";
 import type { FriendStoryEntry, RunFriendView, RunLiView, RunView, StoryView } from "../../shared/api-types";
-import { FRIEND_MAX_LEVEL } from "../../shared/friends";
+import { FRIEND_AGE_MAX, FRIEND_MAX_LEVEL } from "../../shared/friends";
 import { emptyPronouns, resolvePronouns, type PronounChoice } from "../setup/draft";
-import { PronounPicker } from "../setup/parts";
+import { PronounPicker, TextField } from "../setup/parts";
 import { UpsetToggle } from "./StoryHome";
 
 type Block = NonNullable<StoryView["friendBlock"]>;
@@ -298,12 +299,16 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
   const [cardId, setCardId] = useState("");
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
+  /** #3150: as typed; blank lets the story decide. */
+  const [age, setAge] = useState("");
   const [pronouns, setPronouns] = useState<PronounChoice>(emptyPronouns());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const resolved = resolvePronouns(pronouns);
   const byItself = usePaintsByItself(view.world.images);
-  const ready = !!resolved && (mode === "met" ? !!metKey : mode === "card" ? !!cardId : !!name.trim());
+  const years = age.trim() ? Number(age) : null;
+  const ageOk = years === null || (Number.isInteger(years) && years >= 1 && years <= FRIEND_AGE_MAX);
+  const ready = !!resolved && ageOk && (mode === "met" ? !!metKey : mode === "card" ? !!cardId : !!name.trim());
 
   const add = async () => {
     if (!resolved || busy) return;
@@ -316,7 +321,7 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
           ? { source: "card", cardId, pronouns: resolved }
           : { source: "new", name: name.trim(), pronouns: resolved, ...(notes.trim() ? { notes: notes.trim() } : {}) };
     try {
-      await otome.post(`${runPath(runKey)}/friends`, body);
+      await otome.post(`${runPath(runKey)}/friends`, { ...body, ...(years === null ? {} : { age: years }) });
       void queryClient.invalidateQueries({ queryKey: runQueryKey(runKey) });
       void queryClient.invalidateQueries({ queryKey: storyQueryKey(runKey) });
       onClose();
@@ -416,6 +421,16 @@ function AddFriendDialog({ runKey, view, onClose }: { runKey: string; view: RunV
             </label>
           </fieldset>
           <PronounPicker legend={t("ui.otomeForge.story.newcomerPronouns")} value={pronouns} onChange={setPronouns} />
+          <TextField
+            label={t("ui.otomeForge.friends.age")}
+            value={age}
+            onChange={setAge}
+            type="number"
+            min={1}
+            max={FRIEND_AGE_MAX}
+            invalid={!ageOk}
+            hint={t(ageOk ? "ui.otomeForge.friends.ageHint" : "ui.otomeForge.friends.ageInvalid")}
+          />
           {mode === "met" ? (
             met.isError ? (
               <RetryNotice

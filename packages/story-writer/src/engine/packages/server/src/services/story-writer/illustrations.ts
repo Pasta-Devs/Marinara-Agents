@@ -287,7 +287,7 @@ export function createIllustrationImages({
       const saved = await request("/api/global-gallery/upload", { method: "POST", body: form });
       const id = str(saved.id);
       const url = str(saved.url);
-      if (!id || !url) throw new Error("The Global Gallery did not keep the picture.");
+      if (!id || !url) throw new Error("The global gallery did not keep the picture.");
       return { id, url, ...size };
     },
 

@@ -12,8 +12,8 @@ import {
 } from "./api";
 import { useLtmActivitySignal } from "./ActivityCard";
 import { hiddenToastStep, isLtmCardOpen, ltmHiddenLine } from "./auto-import-status";
+import { Checkbox } from "../../components/ui/Checkbox";
 import { Button, ModalDialog, lockedActionProps } from "./shared-controls";
-import { sourceCheckboxClass } from "./sources/source-shared";
 import { selectLtmPluralForm, useLtmTranslation } from "./localization";
 import type { CapabilityProps } from "./types";
 
@@ -146,23 +146,19 @@ function BranchHiddenTailDialog({
   const [dontShow, setDontShow] = useState(false);
   return (
     <ModalDialog
-      titleId={`${id}-title`}
+      title={localizeUi("ui.longTermMemory.chatsettings.branchHiddenTailTitle")}
       descriptionId={`${id}-description`}
       initialFocus="[data-ltm-branch-hidden-tail-show]"
       onCancel={() => close(dontShow)}
       panelClassName="max-w-sm"
       data-ltm-branch-hidden-tail-popup
     >
-      <h2 id={`${id}-title`} className="text-base font-semibold">
-        {localizeUi("ui.longTermMemory.chatsettings.branchHiddenTailTitle")}
-      </h2>
       <p id={`${id}-description`} className="text-sm text-[var(--muted-foreground)]">
         {tail.line}
       </p>
       <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
-        <input
-          type="checkbox"
-          className={sourceCheckboxClass}
+        <Checkbox
+          className="shrink-0"
           checked={dontShow}
           data-ltm-branch-hidden-tail-dont-show
           onChange={(event) => setDontShow(event.currentTarget.checked)}

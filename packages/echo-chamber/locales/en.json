@@ -6,12 +6,12 @@
   },
   "package": {
     "name": "Echo Chamber",
-    "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode."
+    "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode."
   },
   "agents": {
     "echo-chamber": {
       "name": "Echo Chamber",
-      "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+      "description": "Simulates a live streaming-style chat reacting to your roleplay in real time. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode.",
       "promptTemplates": {
         "ao3-wattpad": {
           "name": "AO3 / Wattpad",
@@ -30,7 +30,7 @@
           "description": "Thoughtful reactions that point out strengths, pacing, continuity, and possible next beats."
         },
         "hype-squad": {
-          "name": "Hype Squad",
+          "name": "Hype squad",
           "description": "Maximum cheering, caps, celebration, cheering-on, and dramatic overreaction."
         },
         "harbingers": {

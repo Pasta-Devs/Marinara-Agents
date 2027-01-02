@@ -65,7 +65,7 @@ const ALBUM_TABS = [
   "Kittens",
   "Photos",
   "Cards",
-  "Love Timeline",
+  "Love timeline",
   "Favourite lines",
   "Soundtrack",
   "Tells",
@@ -571,6 +571,7 @@ async function openOtome(page: Page, { review = false } = {}): Promise<Locator> 
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,
@@ -618,14 +619,14 @@ test("Otome Hearth look art: Wish cleans and contains outfits, opens the full im
   await expect(root.getByRole("tablist", { name: "Banners and Shop" }).getByRole("tab")).toHaveText([
     /^Memories/u,
     /^Dates/u,
-    /^Cassian’s Wardrobe/u,
-    /^My Wardrobe/u,
+    /^Cassian’s wardrobe/u,
+    /^My wardrobe/u,
     /^Echoes/u,
     /^Shop/u,
   ]);
   await expect(root.locator('.of-banner[data-kind="memories"] .of-banner-img')).toHaveAttribute("src", CG);
   expect(cleanup).toHaveLength(0);
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await expect(root.locator(".of-banner-title")).toHaveText("Gilded Hours");
   const image = root.locator(".of-banner-img");
   await expect(image).toHaveAttribute("src", CLEAN_LOOK);
@@ -873,7 +874,7 @@ test("Otome Hearth look art: the server's cut-outs show as they are in the Wardr
   for (const img of await root.locator(".of-ward-frame img").all()) await expect(img).toHaveAttribute("src", CUT_LOOK);
 
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await expect(root.locator(".of-banner-img")).toHaveAttribute("src", CUT_LOOK);
   stub.pullResponse = {
     results: [{ item: { ...banner.five, owned: true }, rarity: 5, isNew: true, refund: 0 }],
@@ -926,12 +927,12 @@ test("Otome Hearth look art: pending, late and missing cleanup shows no matte or
   await stubRoutes(page, answer, calls);
   const root = await openOtome(page);
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await expect.poll(() => cleanup.length).toBe(1);
   await expect(root.locator(".of-banner-img")).toHaveCount(0);
   await expect(root.getByRole("button", { name: /View full image:/u })).toHaveCount(0);
   const rejected = page.waitForResponse((response) => response.url().endsWith("/api/sprites/cleanup"));
-  await root.getByRole("tab", { name: "My Wardrobe" }).click();
+  await root.getByRole("tab", { name: "My wardrobe" }).click();
   await expect.poll(() => cleanup.length).toBe(2);
   await (await rejected).finished();
   await lookSettled(page, OTHER_LOOK);
@@ -961,7 +962,7 @@ test("Otome Hearth look art: pending, late and missing cleanup shows no matte or
       ),
     )
     .toBe("/api/global-gallery/file/missing-look.png?v=2");
-  await root.getByRole("tab", { name: "My Wardrobe" }).click();
+  await root.getByRole("tab", { name: "My wardrobe" }).click();
   await missing;
   await expect(root.locator(".of-banner-img")).toHaveCount(0);
   expect(cleanup).toHaveLength(2);
@@ -984,13 +985,13 @@ test("Otome Hearth look art: stale refresh keeps the same cleaned outfit and its
   await stubRoutes(page, answer, calls);
   const root = await openOtome(page);
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await expect(root.locator(".of-banner-img")).toHaveAttribute("src", CLEAN_LOOK);
   await page.clock.install();
   await page.clock.fastForward(31_000);
   await openDock(root, "Story");
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await expect.poll(() => cleanup.length).toBe(2);
   await expect(root.locator(".of-banner-img")).toHaveAttribute("src", CLEAN_LOOK);
   const open = root.getByRole("button", { name: "View full image: Gilded Hours" });
@@ -1010,7 +1011,7 @@ test("Otome Hearth look art: stale refresh keeps the same cleaned outfit and its
     (response) => response.url().endsWith("/api/sprites/cleanup") && response.status() === 404,
   );
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   await missing;
   // #2625: the failed cleanup shows the look uncut, with its viewer.
   await expect(root.locator(".of-banner-img")).toHaveAttribute("src", RAW_LOOK);
@@ -1039,7 +1040,7 @@ test("Otome Hearth look art: a pending prompt review cannot open a second image 
   );
   const root = await openOtome(page, { review: true });
   await openDock(root, "Wish");
-  await root.getByRole("tab", { name: "Cassian’s Wardrobe" }).click();
+  await root.getByRole("tab", { name: "Cassian’s wardrobe" }).click();
   const open = root.getByRole("button", { name: "View full image: Gilded Hours" });
   await expect(open).toBeEnabled();
   await root.getByRole("button", { name: "Try painting it again", exact: true }).click();
@@ -1075,7 +1076,7 @@ test("Otome Forge Wish: a ten-wish arrives sealed, Skip shows the results, and a
   await expect(banner.getByText("5★ in 37")).toBeVisible();
   await expect(banner.getByText("4★ in 4")).toBeVisible();
   // The love interest's wardrobe is named for whoever it features, never "his".
-  await expect(root.getByRole("tab", { name: "Cassian’s Wardrobe" })).toBeVisible();
+  await expect(root.getByRole("tab", { name: "Cassian’s wardrobe" })).toBeVisible();
 
   const ten = banner.getByRole("button", { name: /^Wish ×10,/u });
   await ten.dblclick();
@@ -1639,7 +1640,7 @@ test("Otome Forge Album: a CG opens large and saves through the Engine; the Time
   expect((await download).suggestedFilename()).toBe("otome-forge-cg-observation-room.png");
   await page.keyboard.press("Escape");
 
-  await tabs.getByRole("tab", { name: "Love Timeline" }).click();
+  await tabs.getByRole("tab", { name: "Love timeline" }).click();
   await expect(root.getByText("The first time Ilvar said your name.")).toBeVisible();
   // A Memory won is on the timeline with what it is, and opens in the Album.
   const line = root.locator(".of-love-line");
@@ -1648,7 +1649,7 @@ test("Otome Forge Album: a CG opens large and saves through the Engine; the Time
   await expect(page.getByRole("button", { name: "Read the story" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Read the story" })).toHaveCount(0);
-  await tabs.getByRole("tab", { name: "Love Timeline" }).focus();
+  await tabs.getByRole("tab", { name: "Love timeline" }).focus();
   await page.keyboard.press("End");
   await expect(tabs.getByRole("tab", { name: "Tells" })).toHaveAttribute("aria-selected", "true");
   await expect(root.getByText("He straightens his cuffs when he is lying.")).toBeVisible();
@@ -1869,7 +1870,7 @@ test("Otome Hearth Album: the Cards tab lists the drawn cards on their faces, op
 
   // A painted card opens large, steps through the painted ones and saves as a CG does.
   await panel.getByRole("button", { name: "View: The Fool" }).click();
-  await expect(page.getByRole("dialog", { name: "The Fool" })).toContainText("A Tarot card");
+  await expect(page.getByRole("dialog", { name: "The Fool" })).toContainText("A tarot card");
   await page.keyboard.press("ArrowRight");
   const viewer = page.getByRole("dialog", { name: "The Lovers · Cassian" });
   await expect(viewer.getByText("2 of 2")).toBeVisible();

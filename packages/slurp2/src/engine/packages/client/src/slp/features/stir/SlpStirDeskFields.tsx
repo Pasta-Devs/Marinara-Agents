@@ -85,7 +85,7 @@ export function SlpStirDeskFields({
               [
                 ["rising", tx("badge.rising", "Rising")],
                 ["verified", tx("badge.verified", "Verified")],
-                ["partner", tx("badge.partner", "Slurp Partner")],
+                ["partner", tx("badge.partner", "Slurp partner")],
               ],
               "",
             )}
@@ -165,7 +165,7 @@ export function SlpStirDeskFields({
         </>
       );
     case "cash-favour":
-      return text(tx("ask", "What Slurp asks for"), tx("askPlaceholder", "A post about the new Slurp Stories"));
+      return text(tx("ask", "What Slurp asks for"), tx("askPlaceholder", "A post about the new Slurp stories"));
     case "throttle-reach":
       return (
         <>

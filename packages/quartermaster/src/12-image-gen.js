@@ -279,7 +279,7 @@ Object.assign(QM.dock, {
     Object.assign(message.style, { fontSize: "12px", color: QM_COLOR_DANGER });
     const buttonRow = document.createElement("div");
     Object.assign(buttonRow.style, { display: "flex", gap: "6px" });
-    const tryAgainButton = QM.button("Try Again", { border: true });
+    const tryAgainButton = QM.button("Try again", { border: true });
     tryAgainButton.addEventListener("click", () => {
       this._imageGenViewState = "choice";
       this._imageGenError = null;

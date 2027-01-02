@@ -31,9 +31,9 @@ import { selectSlurpPostJob } from "../../modules/feed/slp-post-jobs.js";
 import { selectSlurpReference, slurpReferenceCandidates } from "../../modules/feed/slp-post-reference.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
-import { SLP_CANON_READING_SCALE } from "../../base/prompting/slp-prompt-safety.js";
 import { createCharactersStorage } from "../../../lib/host-characters-storage.js";
 import type { SlurpAccount } from "../../modules/records/slp-storage-model.js";
+import { slurpPersonaFaces } from "../../modules/creators/slp-persona-identity.js";
 import { planSlurpBondBeat, planSlurpTieBeat } from "../projects/slp-projects-contract.js";
 import { planSlurpDramaBeat } from "../world/slp-world-contract.js";
 import { planSlurpTrendBeat } from "../discovery/slp-discovery-contract.js";
@@ -45,6 +45,7 @@ import {
   slurpBeatFactFromPost,
   slurpCanonAnchorsPrompt,
   slurpPageAboutText,
+  SLURP_LIFE_DETAILS_DEFAULT,
 } from "../../modules/feed/slp-post-brief.js";
 import { protectCreatorGeneratedIdentity, type PublicIdentity } from "../../base/identity/slp-identity-protection.js";
 import {
@@ -69,9 +70,8 @@ type SlurpBeatConnection = Parameters<typeof createSlurpPostProvider>[0]["connec
 export type SlurpBeatContext = {
   canonText: string;
   /**
-   * The card as the cached reading sees it: `canonText` with wider field limits
-   * (`SLP_CANON_READING_SCALE`). The anchors are read from it and keyed by it, so a change past a
-   * post's cut still refreshes them. Falls back to `canonText`.
+   * The text the anchors are read from and keyed by: `canonText`, or "" for a Creator without a
+   * card, whose bio alone starts no reading. Falls back to `canonText`.
    */
   readingText?: string;
   connection: SlurpBeatConnection;
@@ -112,6 +112,8 @@ export async function completeSlurpBeatJson(
   label: string,
   /** Extractions stay close to the card; idea generation needs more range. */
   temperature = 0.2,
+  /** Reasoning headroom, as the continuity extraction uses. */
+  maxTokens = 2048,
 ): Promise<unknown> {
   const { connection } = context;
   // An automatic post's reading runs only while background work may use the connection (no chat streaming, none
@@ -139,8 +141,7 @@ export async function completeSlurpBeatJson(
       maxTokens: clampGenerationMaxOutputTokens({
         provider: connection.provider as APIProvider,
         model: connection.model,
-        // Reasoning headroom, as the continuity extraction uses.
-        maxTokens: 2048,
+        maxTokens,
         maxTokensOverride: connection.maxTokensOverride,
       }),
       stream: false,
@@ -152,20 +153,37 @@ export async function completeSlurpBeatJson(
 const readingText = (context: Pick<SlurpBeatContext, "canonText" | "readingText">) =>
   context.readingText ?? context.canonText;
 
+/** Output tokens to allow for one more entry in each of the seven lists. */
+const TOKENS_PER_LIST_ENTRY = 150;
+
 /**
  * This Creator's canon anchors, or null when the card was never read (this post is then planned
  * the classic way). A missing or stale entry starts one background reading: one model call, never
  * awaited.
  */
-export function slurpBeatAnchorsFor(
+export async function slurpBeatAnchorsFor(
   db: DB,
   accountId: string,
   context: SlurpBeatContext,
 ): Promise<SlurpCanonAnchors | null> {
-  return slurpCanonAnchorsFor(db, accountId, readingText(context), async () =>
-    normalizeSlurpCanonAnchors(
-      await completeSlurpBeatJson(context, slurpCanonAnchorsPrompt(readingText(context)), "canon anchors"),
-    ),
+  const { lifeDetailsMax } = await createSlurpStorage(db).getSettings();
+  return slurpCanonAnchorsFor(
+    db,
+    accountId,
+    readingText(context),
+    async () =>
+      normalizeSlurpCanonAnchors(
+        await completeSlurpBeatJson(
+          context,
+          slurpCanonAnchorsPrompt(readingText(context), lifeDetailsMax),
+          "canon anchors",
+          undefined,
+          // Longer lists need a longer answer, or it is cut off and the whole reading is lost.
+          2048 + (lifeDetailsMax - SLURP_LIFE_DETAILS_DEFAULT) * TOKENS_PER_LIST_ENTRY,
+        ),
+        lifeDetailsMax,
+      ),
+    lifeDetailsMax,
   );
 }
 
@@ -410,8 +428,8 @@ export function slurpAccountPageAbout(
 }
 
 /**
- * Before a post is planned: the card as the cached reading sees it (more of each field than the
- * prompt carries), the last posts as facts, and where the day stands at publication.
+ * Before a post is planned: the card as the cached reading sees it, the last posts as facts, and
+ * where the day stands at publication.
  *
  * The one background reading of a new or changed card starts here, whatever the planner: it is
  * never waited on, and a prompt preview starts none.
@@ -434,16 +452,9 @@ export async function prepareSlurpBeatRun(
     publishAt?: Date | null;
   },
 ): Promise<{ readingText: string; planText: string; day: SlurpDayMoment | null }> {
-  const card = await resolveCreatorCharacterCanon(
-    db,
-    input.source,
-    input.disclosureMode,
-    SLP_CANON_READING_SCALE,
-    // Empty starts no reading: the post's shorter text would replace a good reading with a worse one.
-  ).catch(() => "");
-  const page = slurpAccountPageAbout(input.account, input.disclosureMode, input.publicIdentity);
-  const readingText = card && page ? card + page : card;
-  const planText = input.canonText + page;
+  const planText = input.canonText + slurpAccountPageAbout(input.account, input.disclosureMode, input.publicIdentity);
+  // No card, no reading: the page's own words alone would replace a good reading with a worse one.
+  const readingText = input.canonText ? planText : "";
   // Started here for every post, not only where a beat is planned: a directed post, an arc chapter
   // or a "Model's choice" post plans no beat, and the brief still needs what must always hold.
   if (!input.preview)
@@ -489,7 +500,7 @@ async function readReferenceCandidates(db: DB, accountId: string, at: Date) {
       .map((entry) => ({
         id: entry.id,
         handle: entry.actorSnapshot!.handle,
-        question: entry.content!.trim().slice(0, 200),
+        question: entry.content!.trim(),
         postTitle: titles.get(entry.postId) ?? null,
         createdAt: entry.createdAt,
       }));
@@ -508,12 +519,9 @@ async function readReferenceCandidates(db: DB, accountId: string, at: Date) {
   }
 }
 
-/** How much of another Creator's card the post writer reads: who they are, not their whole story. */
-const CAST_CANON_MAX = 700;
-
 /**
  * Who else is in this post (a collab partner, a couple, a drama cast), beyond their name: their stage
- * look and a short "who they are", each under their own identity protection. A collab used to reach
+ * look and their card, each under their own identity protection. A collab used to reach
  * the model as a bare name, so it had no idea who the partner was.
  */
 export async function resolveSlurpBeatCastContext(db: DB, castIds: readonly string[] | undefined): Promise<string> {
@@ -534,7 +542,7 @@ export async function resolveSlurpBeatCastContext(db: DB, castIds: readonly stri
         `## ${account.displayName} (@${account.handle})`,
         ...(look ? [`Looks: ${look}`] : []),
         ...(account.bio?.trim() ? [`Bio: ${account.bio.trim()}`] : []),
-        ...(canon ? [`Who they are: ${canon.slice(0, CAST_CANON_MAX)}`] : []),
+        ...(canon ? [`Who they are: ${canon}`] : []),
       ].join("\n");
     }),
   );
@@ -547,11 +555,14 @@ export async function resolveSlurpBeatCastContext(db: DB, castIds: readonly stri
 export async function resolveSlurpMentionedCast(db: DB, selfId: string, text: string, personas = true) {
   const handles = new Set(findSlpTextMentions(text).map((mention) => mention.handle));
   if (!handles.size) return { ids: [] as string[], names: [] as string[] };
-  const accounts = (await createSlurpStorage(db).listNoodlerAccounts()).filter(
-    (account) =>
-      account.id !== selfId &&
-      handles.has(account.handle.toLowerCase()) &&
-      (personas || account.sourceKind !== "persona"),
+  const everyone = await createSlurpStorage(db).listNoodlerAccounts();
+  // The handle of a persona's fan account names its open page, so both together are one person.
+  const faces = slurpPersonaFaces(everyone);
+  const named = everyone
+    .filter((account) => handles.has(account.handle.toLowerCase()))
+    .map((account) => faces.get(account.id) ?? account);
+  const accounts = [...new Set(named)].filter(
+    (account) => account.id !== selfId && (personas || account.sourceKind !== "persona"),
   );
   return { ids: accounts.map((account) => account.id), names: accounts.map((account) => account.displayName) };
 }

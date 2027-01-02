@@ -12,7 +12,7 @@ import {
 import { scopeTargetsQueryOptions } from "./api";
 import { AvailabilityTabRail, type AvailabilityPlaceKind } from "./AvailabilityTabRail";
 import { useLtmTranslation } from "./localization";
-import { Button, StatusSurface } from "./shared-controls";
+import { Button, StatusSurface, controlHeight } from "./shared-controls";
 import { hasDestinationScopeCapacity } from "./sources/source-shared";
 
 /** The picker's selection keys are `${kind}:${id}`, the keys Sources uses. */
@@ -112,7 +112,8 @@ export function ChatDestinationField({
           aria-labelledby={`${labelId} ${summaryId}`}
           aria-describedby={descriptionId}
           data-ltm-tab-focus
-          className="mari-editor-action flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-left [&::-webkit-details-marker]:hidden"
+          style={{ minHeight: controlHeight }}
+          className="mari-editor-action flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-left [&::-webkit-details-marker]:hidden"
         >
           <span
             id={summaryId}

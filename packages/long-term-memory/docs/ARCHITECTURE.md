@@ -101,9 +101,10 @@ staging and repair backups sit beside the root, inside the package's folder.
 
 ```text
 vault/{sources,timeline,characters,relationships,scenes,world,threads,tone}/
-events/log.jsonl             append-only mutation history
+events/log.jsonl             mutation history, without the text of deleted memories
 events/receipts/             idempotency receipts
 debug/log.jsonl              diagnostic events
+debug/unclean.json           ids of deleted notes whose text that log can still hold, only while that is the case
 indexes/                     rebuildable retrieval indexes
 drafts/                      proposed changes awaiting review
 transactions/                recovery journals
@@ -123,9 +124,11 @@ piece is read again. When dates disagree, the stronger origin wins: a date the
 user typed (`manual`), then a date the Engine holds for the piece's messages
 (`world_state`, `game_clock`, `message_time`), then one found in the chat text
 (`stated`). A counted date is never stored: `persistence/story-time.ts` works
-it out when read, from the chat's pieces in order. The source hash ignores both
-fields, so dating a piece never makes it look changed to extraction. The schema
-is strict, so an older LTM cannot read a vault that holds these fields.
+it out when read, from the chat's pieces in order. While a source file is
+damaged, a piece may be missing from the count, so Memories shows only stored
+dates. The source hash ignores both fields, so dating a piece never makes it
+look changed to extraction. The schema is strict, so an older LTM cannot read a
+vault that holds these fields.
 
 Importing a chat piece dates it from what the Engine saved for the piece's own
 messages, with no model call (`stampPieceStoryTime` in `sources/interop.ts`). A
@@ -184,6 +187,25 @@ apply JSON changes atomically, publish events, and leave recovery information
 for interrupted work. Review remains mandatory: generation recall never writes
 durable memory directly.
 
+A journal that stays behind never undoes a later change:
+
+- A `committed` journal has all its files written, so only its history is still
+  to come. Nothing writes the files again, because a later change, or a draft
+  saved without a journal, may have replaced them. The next change or the next
+  start writes the history, each event where its date puts it in the log. The new
+  change's own events always go at the end.
+- Any other journal belongs to a failed change that could not be undone, for
+  example on a full disk. The next change or the next start undoes it, the newest
+  first. A file goes back only when it still holds what the failed change wrote,
+  or cannot be read. A file that the change never reached, or that something else
+  has written since, stays as it is. So does one that a later saved change also
+  wrote, or that a saved change with any date changed in the same way.
+- When undoing changed a file, `commitLtmMutation` refuses the new change once
+  (`ltm_earlier_change_undone`), because the caller made it from what the failed
+  one left. While undoing fails, every change fails. The identity and fork repairs
+  do the same (`settleLtmMutations`) before they copy the vault, because putting
+  that copy back would also put the failed change back.
+
 Before compiling, source extraction recalls existing memories that match the
 source, bounded by a fixed window (12 chunks, 4,096 tokens; the stored
 `existingNoteMaxChunks` and `existingNoteMaxTokens` values are ignored). The server uses them to drop duplicate details and to pick
@@ -201,6 +223,13 @@ and a source note's re-extract. The Engine passes only the recall keys to Chat
 Settings, so `GET /chat-memories/:chatId` (`routes/settings.ts`) reads the
 chat's choice for the panel.
 
+Each background run records an `auto_import` event with the source ids it failed
+on and the ones it read to the end (`details.failedSourceIds` and
+`readSourceIds`). Activity calls a failure fixed only when later runs for the
+same chat and source kind have read every id it failed on. The log cuts lists at
+80 items, so a longer list of failures is left out, and an event without the
+list keeps its Retry.
+
 Hide remembered messages from the AI hides a piece's messages only after its
 memories are saved: a source note with a pending draft keeps its not-yet-hidden
 messages, and accepting, skipping or deleting that draft runs Hide again for the
@@ -213,8 +242,32 @@ override only when every row comes from that chat.
 `backup-restore.ts` exports notes, drafts, rejected suggestions, and package
 settings, and validates imports before publishing restored data. Restore stages
 the replacement data and journals root swaps; `restore-recovery.ts` recovers
-interrupted restores during storage initialization. Keep backup/restore changes
+interrupted restores during storage initialization. The journal is written before
+either hidden copy (`restore-staging`, `restore-previous`) exists, and both are
+named by the journal's id, because a rollback finds them by nothing else. Delete
+all data goes through the same path. Keep backup/restore changes
 aligned with storage initialization and the storage and backup regression tests.
+
+A restore reads the settings in a backup the way the settings files are read
+(`splitUnknownLtmSettings`): it skips what this version does not know and brings
+the memories back. The skipped values are written to the settings files, where a
+version that knows them finds them again. Retention waits while its file holds a
+limit this version cannot use, after a restore too. A damaged setting, a
+different `version`, or an unknown field in a note or the backup itself still
+refuses the whole backup. An unknown field in a draft is dropped and the rest of
+the backup restores. 1.8.6 and older refuse one for an unknown setting as well.
+
+Reset to defaults (`POST /settings/reset`) writes the default settings but keeps
+the user's own prompt templates, no longer picked for any kind of chat, and a
+retention setting it can read, which no page shows. An
+`extraction.json` that cannot be opened stops the reset before it writes
+anything. One that opens but is damaged (not JSON, or with a value the schema
+rejects) is first copied to `config/extraction-damaged-<time>.json`; the reset
+then keeps every template that is valid by itself, and the log names the copy.
+Memory settings can offer this only when it was open before the damage: a page
+opened later cannot load the settings and shows only Retry. After a restart a
+damaged `config/settings.json` stops the route too, because `initializeLtmStore`
+reads that file first.
 
 ## Recall Flow
 
@@ -258,6 +311,127 @@ The retrieval entrypoint is `retrieval.ts`; ranking and budget behavior are in
 `ranking.ts` and `budget.ts`; the linked-recall lookup is in `graph.ts`; host
 injection and receipts are in `generation-injection.ts`.
 
+While recall explanations are recorded, each reply's recall writes one
+`recall_explanation` debug-log event. A request in the Engine's debug mode
+writes one too. Only the user's own switch ("Record recall explanations", for
+every chat or for this one) adds the two things the Activity page needs besides
+the scores:
+
+- `details.queryMessageId`: the chat message the reply answered, the newest one
+  recall searched with. The Engine passes recall the text of the history without
+  message ids, so `recalled-message.ts` finds the message in the stored chat by
+  its text, allowing only for the time, name and day lines the Engine adds. Text
+  that matches several messages, or not the last visible one, must also follow
+  the same earlier messages. When that leaves any doubt, the chat cannot be
+  read, or reading takes longer than 500 ms, the field is left out: the
+  "Try again" button built on it must never open another message.
+- `details.sentText`: the memory text the AI was sent, in pieces of 1,000
+  characters to be joined as they are. It is cut at half the event size limit
+  (32 KB), and `details.sentTextCut` then says so.
+
+With the switch off no message is looked up and no memory text is kept, in debug
+mode too. The lookup runs beside retrieval, so it holds the reply only for the
+time it outlasts it (it stops at 500 ms), and it never fails a recall. An event
+that has no room left for the text keeps its other details and goes without it.
+
+Deleting notes for good rewrites the log in the same vault lock
+(`removeLtmNotesFromDebugLog`, called by `deleteNotesPermanently`). Archiving a
+note or taking it out of one chat leaves the log alone. Lines that need no change
+stay byte for byte. Before it starts it writes the ids of the notes and of the
+sources they came from, without any text, to `debug/unclean.json`, and removes that
+file once the log is clean. So a clean-up that failed is done again by the next
+delete or the daily retention run, also after a restart. While the file is there
+`GET /debug-log` answers with `holdsDeletedText`, whoever deleted the notes; while a
+clean-up runs it waits for the outcome. Two cases are left. A server that stops
+between the delete and that first write forgets the clean-up. And a file that
+cannot be read names nothing to look for, so it stays until the log is cleared.
+
+- A recall that used a deleted memory loses all of `sentText`, because the text
+  can be cut and so cannot be split per memory, and gets `sentTextRemoved`. The
+  row of the memory loses its `reasons`, which quote matched names and keywords.
+  Memories cut from the 80 listed rows are named in `sentTextNoteIds`, so that
+  deleting one of those finds the text too.
+- Every event of an extraction that wrote or dropped a deleted note, or read a
+  source it came from, loses the model's words: the reply excerpt, the summary, the
+  messages and quotes of dropped candidates, and the quoted start of a reply that
+  could not be read. It gets `textRemoved`. Ids, codes and counts stay.
+- An event recorded after the delete, by a reply or extraction that was still
+  running, is checked against the vault first. A recall goes without its text when
+  a memory it used is gone, an extraction when its source is gone.
+
+Some text names no note, so it stays until the log is cleared or trimmed:
+errors from the AI provider, errors of a tidy or repair run, and a deleted
+memory's name inside the text of another memory. A memory that outlives one of
+its sources keeps the text earlier replies were sent, with that source's part in
+it. A run that only compared its candidates with the memory is left alone. If the
+rewrite fails, the delete stands and its response says `activityLogCleaned:
+false`, which the client shows as a warning. The next delete and the daily
+retention run try again, as described above.
+
+The same delete takes the text out of the mutation history, `events/log.jsonl`
+and the activity index made from it (`removeDeletedLtmNotesFromHistory`):
+
+- Every event of a deleted memory loses its payload, except the ids that say what
+  it was called before and which memories were detached. The type and the date
+  stay, so the History in Memories still lists what happened. A `.deleted` event
+  is written without the memory's text.
+- When a source is deleted, the older events of memories written from it lose
+  theirs too, also for a memory the person chose to keep. What that memory says
+  now is in its latest event.
+- The log is read newest first, because an id can be used again and a rename
+  moves a memory to another id. Only events from before a delete are about the
+  memory that went.
+- The log itself names what was deleted, so each run covers every delete in it.
+  `retention.ts` runs it at every start and daily. That finishes a run that
+  failed, and removes the text left by versions before this one. A failure is
+  logged and shown nowhere, because a later run repairs it. When the event of the
+  delete could not be written, that is the first run after the next change or
+  start has written it.
+- An append that stops halfway leaves part of an event and its journal. The next
+  change or start removes that part when it writes the missing events, because the
+  next event would join it and a delete recorded there would go unseen.
+
+Copies outside the two logs keep their text: exported logs and backups, repair
+backups, quarantined files, and suggestions in Review about the memory, which
+expire after `auditWindowDays`. So does a line in the log that is not a readable
+event.
+
+`recallForReply` in `generation-injection.ts` is the one place that turns a chat,
+its messages and the settings into a selection: which messages are searched, the
+branch and its inherited notes, the chat's own recall settings, ranking and
+budget. A real reply calls it, then writes the artifact, the receipt and the log.
+`POST /settings/try` (`recall/try-settings.ts`) calls it with unsaved settings
+and writes none of those. Like any search, it can refresh an index that is out
+of date. The request names a chat and one of its messages, or
+carries a typed text; it is strictly validated and limited to 128 KB. Hidden
+messages are dropped first, then the chat's own Context Message Limit applies,
+as in the Engine. The answer holds the selection, the nearest memories left out
+with the reason, and what to compare with. A change that reaches the chat is
+compared with the saved settings. With no such change, the comparison is the
+logged reply, when Activity recorded one for that message (`queryMessageId`).
+The log lists at most 80 memories of a reply; for a reply that got more there is
+no comparison, as the rest would read as newly added.
+
+What can still differ from a real reply:
+
+- Text the Engine changes while it builds the prompt: macros and attachments.
+- Which older messages the Engine sends when recall reads more of them than the
+  chat's limit leaves: it adds up to ten pinned messages, can drop old ones in
+  steps, and caps the already summarized messages of a roleplay.
+- What the Engine adds to a Conversation chat before a reply: recall then searches
+  messages that carry their date, time and speaker's name, and not those of days
+  that a summary already covers. Try searches the plain messages.
+- Unsaved words to skip, because the index holds the saved ones.
+
+The recall style is stored as `longTermMemoryRecallStyle` with its weights. An
+adjusted style is stored as `custom` plus `longTermMemoryRecallStyleBase`, the
+style it started from. Recall ignores the base; only Memory settings reads it,
+and settings saved without it show the closest style.
+
+A backup leaves the base out, because 1.8.6 and older refuse a whole backup over
+a setting they do not know. Restored settings show the closest style. Any other
+new setting written to a backup makes those versions refuse it too.
+
 ## Embedding Source
 
 Recall embeddings come from the Engine agent config for `long-term-memory`,
@@ -287,7 +461,7 @@ label.
 
 Other packages look these up with `api.runtime.services.get(key)`. The Engine
 does not say who asks, so `caller` is the name a package gives itself. Each read
-is a debug-log line ("Read by another Agent" in Activity), and Memory Settings
+is a debug-log line ("Read by another agent" in Activity), and Memory settings
 lists the ten names that read most lately, so Clear log empties that list.
 Sharing is set per Agent (`longTermMemoryPackageAccess`, one `{ read, add }` row
 per Agent id). Recall gives nothing to an Agent whose read switch is off, to an

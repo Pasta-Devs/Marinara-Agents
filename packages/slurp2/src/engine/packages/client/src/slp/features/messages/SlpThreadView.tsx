@@ -486,7 +486,7 @@ export function SlurpThreadView(props: SlurpThreadViewProps) {
                   <Spinner size="sm" className="text-[var(--slurp-ink)]" />
                   {localizeUi("ui.slurp.messages.preparingImage", {
                     defaultValue: "{{name}} is preparing an image…",
-                    name: creator?.displayName ?? "The Creator",
+                    name: creator?.displayName ?? "The creator",
                   })}
                 </p>
               )}

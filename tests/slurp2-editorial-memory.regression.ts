@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { formatSlurpPostHistory } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-history.ts";
+import {
+  formatSlurpPostHistory,
+  slurpPostName,
+} from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-history.ts";
 import type { SlpCreatorManagedPost } from "../packages/slurp2/src/engine/packages/shared/src/slp/slp-social.types.ts";
 
 // Full captions taught the model its own filler words. Only the last post is quoted; older posts
@@ -15,7 +18,7 @@ const recentPosts = [
   post(
     "p1",
     "",
-    "untitled OLDER_BODY_TWO that goes on long enough to be cut before this marker CUT_MARKER",
+    `untitled OLDER_BODY_TWO ${"that goes on and on ".repeat(10)}to its FIRST_SENTENCE_END. Then a second one, NOT_QUOTED`,
     "2026-09-23T10:00:00.000Z",
   ),
 ];
@@ -24,13 +27,28 @@ assert.match(user, /LATEST_BODY/u, "the last post stays quoted for continuity");
 assert.doesNotMatch(user, /OLDER_BODY_ONE/u, "an older caption must not be quoted");
 assert.match(user, /Cocoa stain map/u, "an older post keeps its subject");
 assert.match(user, /untitled OLDER_BODY_TWO/u, "an untitled post falls back to its opening");
-assert.doesNotMatch(user, /CUT_MARKER/u, "an untitled post is cut to a subject, not quoted");
+assert.match(user, /FIRST_SENTENCE_END/u, "its opening sentence is whole");
+assert.doesNotMatch(user, /NOT_QUOTED/u, "an untitled post is named by its first sentence, not quoted");
+// An abbreviation or a one-word sentence is not a name on its own.
+const opening = (content: string) => slurpPostName({ title: "", content });
+assert.equal(
+  opening("Dr. Reyes came by the studio with a box of old lamps. NOT_QUOTED"),
+  "Dr. Reyes came by the studio with a box of old lamps.",
+);
+assert.equal(opening("Hey.\nNew set tonight."), "Hey. New set tonight.");
+assert.equal(
+  opening("Hey.  New set tonight, and it took me all week! NOT_QUOTED"),
+  "Hey. New set tonight, and it took me all week!",
+);
+assert.equal(
+  opening("今日は新しいセットを撮りました。" + "とても楽しくて時間を忘れてしまいました。".repeat(2) + "後で"),
+  "今日は新しいセットを撮りました。" + "とても楽しくて時間を忘れてしまいました。".repeat(2),
+);
 assert.equal((user.match(/nuja/gu) ?? []).length, 1, "only one caption's wording reaches the model");
 assert.match(user, /Other Creators posted about these recently[^\n]*\n- Laundry day again/u);
 
-// An older picture is cut to its opening; only a repeat has to be recognisable.
-assert.match(user, /older scene x+/u);
-assert.doesNotMatch(user, /OLDER_SCENE_TAIL/u);
+// An older picture is described whole.
+assert.match(user, /older scene x+ OLDER_SCENE_TAIL/u);
 
 // Beats mode quotes no caption: the last post is a continuity fact there.
 const beats = formatSlurpPostHistory(recentPosts, (value) => value, [], false);

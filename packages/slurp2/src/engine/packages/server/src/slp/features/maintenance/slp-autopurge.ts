@@ -13,6 +13,7 @@ import {
   slurpMessages,
 } from "../../../db/schema/slurp.js";
 import { now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { type SlurpSettings } from "../../modules/settings/slp-settings.js";
 import { trySlurpDataDeletion } from "../../base/locking/slp-operation-lock.js";
@@ -78,8 +79,9 @@ function withoutMediaMetadata(metadata: unknown): Record<string, unknown> {
 }
 
 async function planSlurpAutopurge(db: DB, settings: SlurpSettings) {
+  // Content carries the world date. The real clock keeps a skip from ageing it, the world clock a restore.
   const cutoff = moveSlurpAutopurgeDate(
-    new Date(),
+    new Date(Math.min(Date.now(), slurpWorldNow().getTime())),
     settings.autopurgeRetentionValue,
     settings.autopurgeRetentionUnit,
     -1,
@@ -206,7 +208,7 @@ async function purgeUnlocked(db: DB, settings: SlurpSettings): Promise<Omit<Slur
       await tx.update(slpPosts).set({ quotePostId: null }).where(inArray(slpPosts.quotePostId, deletedPostIds));
       await tx
         .update(slpCreatorPreparedPosts)
-        .set({ publishedPostId: null, updatedAt: now() })
+        .set({ publishedPostId: null, updatedAt: slurpWorldNow().toISOString() })
         .where(inArray(slpCreatorPreparedPosts.publishedPostId, deletedPostIds));
       await tx.delete(slpPostUnlocks).where(inArray(slpPostUnlocks.postId, deletedPostIds));
       await tx.delete(slpCreatorCreatorReplyClaims).where(inArray(slpCreatorCreatorReplyClaims.postId, deletedPostIds));

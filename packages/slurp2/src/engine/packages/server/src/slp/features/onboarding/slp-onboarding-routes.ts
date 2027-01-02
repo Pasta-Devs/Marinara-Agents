@@ -89,15 +89,15 @@ function bulkFailureReason(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   const dns = slpTransientNetworkCode(error);
   return slpIsRateLimitError(error)
-    ? `The sign-up desk was swamped: the writing connection turned this Creator away for too many requests at once. Nothing was lost — try them again in a minute. (${detail})`
+    ? `The sign-up desk was swamped: the writing connection turned this creator away for too many requests at once. Nothing was lost — try them again in a minute. (${detail})`
     : dns
       ? `The sign-up desk lost the line: this device could not look up the writing connection's address (${dns}). Check the internet connection, then try them again. (${detail})`
-      : `This Creator's sign-up form did not come back. Try them again. (${detail})`;
+      : `This creator's sign-up form did not come back. Try them again. (${detail})`;
 }
 
 const slurpStageProfileSchema = slpStageProfileSchema.extend(slurpDiscoveryProfileSchema.shape);
 // Older clients could skip gender and tags; a new Creator needs both so Discover can find them.
-const SLURP_NEW_CREATOR_DISCOVERY_MESSAGE = "A new Creator needs a gender and at least 3 tags.";
+const SLURP_NEW_CREATOR_DISCOVERY_MESSAGE = "A new creator needs a gender and at least 3 tags.";
 const slurpCreatorAccountCreateSchema = z
   .object({
     stageProfile: slurpStageProfileSchema.refine(slurpDiscoveryProfileComplete, {

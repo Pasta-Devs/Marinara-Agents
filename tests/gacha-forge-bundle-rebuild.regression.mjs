@@ -23,6 +23,10 @@ try {
   const kitSource = new URL("../sources/forge-kit/", import.meta.url);
   const kit = pathToFileURL(join(directory, "sources/forge-kit") + "/");
   await cp(kitSource, kit, { recursive: true });
+  for (const file of ["carried-texts.ts", "fit-prompt.ts"]) {
+    const helper = `sources/helper-kit/${file}`;
+    await cp(new URL(`../${helper}`, import.meta.url), join(directory, helper));
+  }
   const kitNames = new Set(
     (await readdir(kitSource)).filter((file) => file.endsWith(".mjs")).map((file) => file.replace(/\.mjs$/u, "")),
   );

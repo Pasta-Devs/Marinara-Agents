@@ -76,7 +76,7 @@ function withSpatialLocationId<T extends { spatialLocationId?: string }>(
   return next;
 }
 
-function boundedText(value: unknown, maxLength: number): string | undefined {
+function boundedText(value: unknown, maxLength = Infinity): string | undefined {
   if (typeof value !== "string") return undefined;
   const normalized = value.trim();
   return normalized ? normalized.slice(0, maxLength) : undefined;
@@ -134,7 +134,7 @@ export function buildGameMapDraftReference(metadata: Record<string, unknown>): G
       id: getGameMapId(map, mapIndex),
       type: map.type,
       name: boundedText(map.name, 200) ?? `Map ${mapIndex + 1}`,
-      description: boundedText(map.description, 1_000),
+      description: boundedText(map.description),
       partyPosition: map.partyPosition,
     };
     if (map.type === "node") {
@@ -143,7 +143,7 @@ export function buildGameMapDraftReference(metadata: Record<string, unknown>): G
         return {
           id: boundedText(node.id, 128),
           name: boundedText(node.label, 200),
-          description: boundedText(node.description, 600),
+          description: boundedText(node.description),
           icon: boundedText(node.emoji, 64),
           discovered: node.discovered,
           placement: { x: node.x, y: node.y },
@@ -166,9 +166,9 @@ export function buildGameMapDraftReference(metadata: Record<string, unknown>): G
         x: cell.x,
         y: cell.y,
         name: boundedText(cell.label, 200),
-        description: boundedText(cell.description, 600),
+        description: boundedText(cell.description),
         icon: boundedText(cell.emoji, 64),
-        terrain: boundedText(cell.terrain, 200),
+        terrain: boundedText(cell.terrain),
         discovered: cell.discovered,
       };
     });

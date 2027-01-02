@@ -3,6 +3,7 @@ import { SlpCreatorManagedPost, SlpPost } from "../../../../../shared/src/slp/sl
 import { logger } from "../../../lib/logger.js";
 import { slpInteractions, slpPosts } from "../../../db/schema/slurp.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import {
   slpCreatorPostImageRetryAttempts,
   SLP_CREATOR_POST_IMAGE_RETRY_LIMIT,
@@ -370,7 +371,7 @@ export function createFeedPostStorage1(context: SlurpStorageContext) {
     async createNoodlerPosts(inputs: SlpCreatorPostPersistenceInput[]): Promise<SlpCreatorManagedPost[] | null> {
       const accounts = await Promise.all(inputs.map((input) => this.getNoodlerAccountById(input.authorAccountId)));
       if (accounts.some((account) => !account)) return null;
-      const timestamp = now();
+      const timestamp = slurpWorldNow().toISOString();
       const rows = inputs.map((input, index) => ({
         id: input.id ?? newId(),
         authorAccountId: input.authorAccountId,

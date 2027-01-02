@@ -7,7 +7,7 @@ import type {
 import { resolveLtmChatMemories } from "../../../../../shared/src/features/agents/long-term-memory/runtime-settings.js";
 import { parseLtmChatMetadata, resolveChatLtmScope } from "../identity/chat-scope.js";
 import { getLtmExtractionConfig } from "../extraction/extraction-config.js";
-import { recordLtmDebugEvent } from "../maintenance/debug-log.js";
+import { LTM_DEBUG_MAX_ARRAY_ITEMS, recordLtmDebugEvent } from "../maintenance/debug-log.js";
 import { getPackagePersistence, logger } from "../package-runtime.js";
 import { outsideLtmVaultLock } from "../persistence/vault-lock.js";
 import { LtmServiceError } from "../service-error.js";
@@ -19,8 +19,8 @@ export const LTM_AUTO_IMPORT_QUIET_MS = 2_000;
 export const LTM_AUTO_IMPORT_MAX_WAIT_MS = 10_000;
 /** A message piece whose import failed is tried again on the first reply after this, so a passing provider error heals. */
 export const LTM_AUTO_IMPORT_RETRY_MS = 10 * 60_000;
-/** The import request's own limit. */
-const BATCH = 100;
+// As many as the log keeps of a list, so a later run can show that every failed source was read.
+const BATCH = LTM_DEBUG_MAX_ARRAY_ITEMS;
 /**
  * One source per chat, never both: a summary describes the same beats as the message pieces it summarises, so reading
  * both saved each event twice. The chat's "Read from" choice picks closed message pieces (the default) or finished
@@ -149,6 +149,16 @@ async function pendingSources({ root, chatId, mode }: Job, sourceScope: LtmScope
   );
 }
 
+/**
+ * Which sources a run failed on and which it read to the end, so Activity can tell when a failure is settled. The log
+ * cuts long lists: a cut list of failures would look settled too early, so it is left out, while a cut list of read
+ * sources only keeps Retry on offer.
+ */
+const outcomeIds = (failedSourceIds: string[], readSourceIds: string[] = []) => ({
+  ...(failedSourceIds.length && failedSourceIds.length <= LTM_DEBUG_MAX_ARRAY_ITEMS ? { failedSourceIds } : {}),
+  ...(readSourceIds.length ? { readSourceIds } : {}),
+});
+
 async function runLtmAutoImport(job: Job, key: string, signal: AbortSignal) {
   const { root, chatId, mode } = job;
   // The choice, global or this chat's, can change during the quiet period or a queued re-run.
@@ -213,12 +223,10 @@ async function runLtmAutoImport(job: Job, key: string, signal: AbortSignal) {
     // An extraction that stopped early, failed or kept nothing does not save the source's fingerprint: a new source
     // stays pending and an edited one keeps its old fingerprint, so both still show in the preview. A source whose
     // draft still waits in Review is not extracted again (not_started) and is not a failure.
-    const failed =
-      result.writeFailures.length +
-      result.imported.filter(
-        (item) =>
-          item.extractionStatus !== "not_started" && (item.extractionStatus !== "succeeded" || !item.markedCurrent),
-      ).length;
+    const isRead = (item: (typeof result.imported)[number]) =>
+      item.extractionStatus === "succeeded" && item.markedCurrent;
+    const unfinished = result.imported.filter((item) => item.extractionStatus !== "not_started" && !isRead(item));
+    const failed = result.writeFailures.length + unfinished.length;
     const noun = source === "chats" ? ["summary", "summaries"] : ["message piece", "message pieces"];
     // Sources whose draft still waits in Review were written but not read.
     const written = result.imported.filter((item) => item.extractionStatus !== "not_started").length;
@@ -257,6 +265,10 @@ async function runLtmAutoImport(job: Job, key: string, signal: AbortSignal) {
         applied: result.imported.reduce((sum, item) => sum + item.appliedMutationIds.length, 0),
         skipped: result.imported.reduce((sum, item) => sum + item.skippedMutationIds.length, 0),
       },
+      details: outcomeIds(
+        [...writeFailed, ...unfinished.map((item) => item.sourceId)],
+        result.imported.filter(isRead).map((item) => item.sourceId),
+      ),
       ...(reason ? { error: Object.assign(new Error(reason.message), { code: reason.code }) } : {}),
     });
   } catch (error) {
@@ -274,6 +286,7 @@ async function runLtmAutoImport(job: Job, key: string, signal: AbortSignal) {
         error instanceof LtmServiceError && error.code === "ltm_model_configuration"
           ? "Background import needs an extraction connection."
           : "Background import failed.",
+      details: outcomeIds(selected.map((sample) => sample.sourceId)),
       error,
     });
   }

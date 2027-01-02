@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Tabs } from "../../../components/ui/Tabs";
-import { Button, ModalDialog } from "../shared-controls";
+import { Button, ModalDialog, controlHeight, joinedTabsProps } from "../shared-controls";
 import { useLtmTranslation } from "../localization";
 
 /**
@@ -320,26 +320,28 @@ export function WhatModelButton() {
   const { t: localizeUi } = useLtmTranslation();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("hosted");
-  const titleId = useId();
   const descriptionId = useId();
   const tablistId = useId();
   return (
     <>
-      <Button chip data-ltm-what-model-button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        chip
+        data-ltm-what-model-button
+        aria-haspopup="dialog"
+        style={{ color: "var(--marinara-editor-text)", minHeight: controlHeight }}
+        onClick={() => setOpen(true)}
+      >
         {localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
       </Button>
       {open ? (
         <ModalDialog
-          titleId={titleId}
+          title={localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
           descriptionId={descriptionId}
           initialFocus="[data-ltm-what-model-close]"
           onCancel={() => setOpen(false)}
-          panelClassName="max-w-3xl max-h-full overflow-y-auto"
+          panelClassName="max-w-3xl"
           data-ltm-what-model-dialog
         >
-          <h3 id={titleId} className="text-sm font-semibold">
-            {localizeUi("ui.longTermMemory.memorysettings.whatModelButton")}
-          </h3>
           <p id={descriptionId} className="text-xs text-[var(--muted-foreground)]">
             {localizeUi("ui.longTermMemory.memorysettings.whatModelIntro")}
           </p>
@@ -419,12 +421,11 @@ export function WhatModelButton() {
             }
           `}</style>
           <Tabs<Tab>
-            className="w-full"
+            {...joinedTabsProps}
             label={localizeUi("ui.longTermMemory.memorysettings.whatModelTabs")}
             idPrefix={tablistId}
             value={tab}
             onChange={setTab}
-            tabClassName="!min-h-11"
             items={TABS.map(([key, label]) => ({
               id: key,
               label: localizeUi(label),

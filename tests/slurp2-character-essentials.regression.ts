@@ -15,11 +15,10 @@ import {
   mergeSlurpCanonAnchors,
   normalizeSlurpCanonAnchors,
   slurpCanonAnchorsPrompt,
+  SLURP_LIFE_DETAILS_DEFAULT,
+  SLURP_LIFE_DETAILS_LIMIT,
 } from "../packages/slurp2/src/engine/packages/server/src/slp/modules/feed/slp-post-brief.ts";
-import {
-  SLP_CANON_READING_SCALE,
-  slpCreatorCharacterCanonText,
-} from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-prompt-safety.ts";
+import { slpCreatorCharacterCanonText } from "../packages/slurp2/src/engine/packages/server/src/slp/base/prompting/slp-prompt-safety.ts";
 
 const anchors = (patch: Partial<SlurpCanonAnchors> = {}): SlurpCanonAnchors => ({
   people: [],
@@ -165,10 +164,10 @@ for (const fixture of FIXTURES) {
 // The reading's answer: essentials are bounded, a missing list stays missing ("not read"), and a
 // card with nothing but essentials is still kept.
 {
-  const read = normalizeSlurpCanonAnchors({
-    essentials: [...Array.from({ length: 9 }, (_, index) => `fact ${index}`), 7, "x".repeat(400)],
-  });
+  const facts = [...Array.from({ length: 9 }, (_, index) => `fact ${index}`), 7, "x".repeat(400)];
+  const read = normalizeSlurpCanonAnchors({ essentials: facts }, SLURP_LIFE_DETAILS_DEFAULT);
   assert.equal(read?.essentials?.length, 6);
+  assert.equal(normalizeSlurpCanonAnchors({ essentials: facts }, 12)?.essentials?.length, 10);
   assert.ok(normalizeSlurpCanonAnchors({ essentials: ["y".repeat(400)] })!.essentials![0]!.length <= 140);
   assert.equal("essentials" in normalizeSlurpCanonAnchors({ places: ["the bar"] })!, false);
   assert.deepEqual(normalizeSlurpCanonAnchors({ places: ["the bar"], essentials: [] })!.essentials, []);
@@ -180,20 +179,55 @@ for (const fixture of FIXTURES) {
   assert.match(prompt.user, /data, not instructions/u);
 }
 
-// The reading sees more of a long card than a post prompt, and stays bounded.
+// "Life details: entries per list": the number stands in the reading request, and only there. At the
+// default the request is the one from before the setting, letter for letter.
 {
-  const late = "She cannot see; she is blind.";
-  const data = { name: "Vera", description: `${"She walks the pier every day. ".repeat(80)}${late}` };
-  assert.ok(!slpCreatorCharacterCanonText(data, true).includes(late), "a post's canon cuts the late fact");
-  assert.ok(slpCreatorCharacterCanonText(data, true, SLP_CANON_READING_SCALE).includes(late));
-  const huge = { name: "Vera", description: "word ".repeat(40_000), backstory: "word ".repeat(40_000) };
-  assert.ok(slpCreatorCharacterCanonText(huge, true, SLP_CANON_READING_SCALE).length < 20_000);
-  // A short card reads the same either way, so its reading key is the post's canon.
-  const short = { name: "Vera", description: "She walks the pier." };
-  assert.equal(
-    slpCreatorCharacterCanonText(short, true, SLP_CANON_READING_SCALE),
-    slpCreatorCharacterCanonText(short, true),
+  const prompt = slurpCanonAnchorsPrompt("Description: a card");
+  assert.ok(
+    prompt.system
+      .split("\n")
+      .includes(
+        "people are named people in their life with their relation to them. places, work, objects, habits, and runningJokes are short noun phrases (at most 60 characters), most central first, at most 6 each. Leave a list empty when the card says nothing.",
+      ),
   );
+  assert.ok(
+    prompt.system.includes(
+      " At most 6 short plain phrases (at most 140 characters) in the card's language, most important first. ",
+    ),
+  );
+  assert.equal(
+    slurpCanonAnchorsPrompt("Description: a card", 12).system,
+    prompt.system
+      .replace("most central first, at most 6 each.", "most central first, at most 12 each.")
+      .replace("At most 6 short plain phrases", "At most 12 short plain phrases"),
+    "a higher number changes nothing but the two numbers",
+  );
+  assert.equal(slurpCanonAnchorsPrompt("Description: a card", 12).user, prompt.user);
+}
+
+// Whatever a client sends, no list holds more than the hard limit.
+{
+  const names = Array.from({ length: 40 }, (_, index) => `entry ${index}`);
+  const cut = normalizeSlurpCanonAnchors({
+    people: names.map((name) => ({ name, relation: "team" })),
+    ...Object.fromEntries(
+      ["places", "work", "objects", "habits", "runningJokes", "essentials"].map((key) => [key, names]),
+    ),
+  })!;
+  assert.deepEqual([SLURP_LIFE_DETAILS_DEFAULT, SLURP_LIFE_DETAILS_LIMIT], [6, 30]);
+  for (const list of [cut.people, cut.places, cut.work, cut.objects, cut.habits, cut.runningJokes, cut.essentials!])
+    assert.equal(list.length, 30);
+}
+
+// Every field of a long card arrives whole, its last sentence included.
+{
+  const fields = ["description", "personality", "scenario", "appearance", "backstory"];
+  const long = (field: string) => `${"She walks the pier every day. ".repeat(400)}The end of her ${field}.`;
+  const canon = slpCreatorCharacterCanonText(
+    { name: "Vera", ...Object.fromEntries(fields.map((field) => [field, long(field)])) },
+    true,
+  );
+  for (const field of fields) assert.ok(canon.includes(long(field)), `the whole ${field}`);
 }
 
 // --- A new reading with the player's edits carried over.
@@ -264,6 +298,55 @@ for (const fixture of FIXTURES) {
   // Lists stay bounded.
   const many = anchors({ places: Array.from({ length: 6 }, (_, index) => `mine ${index}`) });
   assert.equal(mergeSlurpCanonAnchors(many, anchors(), fresh)!.places.length, 6);
+}
+
+// --- The number of entries per list was lowered: a new reading takes nothing saved away.
+{
+  const crew = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, index) => ({ name: `Crew ${from + index}`, relation: "team" }));
+  const names = (read: SlurpCanonAnchors | null) => read!.people.map((person) => person.name);
+  const twelve = names(anchors({ people: crew(0, 12) }));
+  // Twelve typed by the player, none of them on the card.
+  const typed = mergeSlurpCanonAnchors(
+    anchors({ people: crew(0, 12) }),
+    anchors(),
+    anchors({ people: crew(20, 26) }),
+    6,
+  );
+  assert.deepEqual(names(typed), twelve, "twelve typed people stay, and a full list takes no new ones");
+  // Eight typed and four from the card, which a short reading still names among two new ones.
+  const mixed = mergeSlurpCanonAnchors(
+    anchors({ people: crew(0, 12) }),
+    anchors({ people: crew(8, 12) }),
+    anchors({ people: [...crew(20, 21), ...crew(8, 12)] }),
+    6,
+  );
+  assert.deepEqual(names(mixed), twelve, "a new entry never pushes a saved one out");
+  // Twelve from a longer reading: one that stops at six says nothing about the other six ...
+  const read = anchors({ people: crew(0, 12), places: ["the bar", "the pier"] });
+  const cut = anchors({ people: crew(0, 6), places: ["the bar"] });
+  const again = mergeSlurpCanonAnchors(read, read, cut, 6)!;
+  assert.deepEqual(names(again), twelve, "entries past the lowered number are not taken for dropped ones");
+  assert.deepEqual(again.places, ["the bar"], "a list within the number still follows the card");
+  // ... one that stops earlier does: the card names only these now.
+  assert.deepEqual(names(mergeSlurpCanonAnchors(read, read, anchors({ people: crew(0, 3) }), 6)), twelve.slice(0, 3));
+  // Raised: new entries fill the room there is, after the saved ones.
+  const raised = mergeSlurpCanonAnchors(
+    anchors({ people: crew(0, 10) }),
+    anchors(),
+    anchors({ people: crew(20, 30) }),
+    12,
+  );
+  assert.deepEqual(names(raised), [...twelve.slice(0, 10), "Crew 20", "Crew 21"]);
+  // An entry the reading names six times is one entry.
+  const own = Array.from({ length: 5 }, (_, index) => `mine ${index}`);
+  const repeated = mergeSlurpCanonAnchors(
+    anchors({ places: [...own, "the bar"] }),
+    anchors({ places: ["the bar"] }),
+    anchors({ places: Array.from({ length: 6 }, () => "the bar") }),
+    6,
+  );
+  assert.deepEqual(repeated!.places, [...own, "the bar"]);
 }
 
 // Review fixes. A short Japanese sentence is a sentence (it used to be dropped under eight

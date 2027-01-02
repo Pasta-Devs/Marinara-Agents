@@ -201,7 +201,7 @@ export function nextPortableLorebookName(
     const candidate = fitNameSuffix(nameStem, `${worldMapSuffix}${copySuffix}`);
     if (!reserved.has(candidate.toLocaleLowerCase())) return candidate;
   }
-  throw new Error("A collision-safe World Map lorebook name could not be created.");
+  throw new Error("A collision-safe world map lorebook name could not be created.");
 }
 
 function pickRecord(source: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
@@ -606,7 +606,7 @@ export function portableLoreImportOutcome(
 export function portableLoreImportResultMessage(result: PortableLoreImportResult): string {
   const reusedLorebookNames = result.reusedLorebooks.map((book) => `“${book.name}”`).join(", ") || "none";
   const createdLorebookNames = result.createdLorebooks.map((book) => `“${book.name}”`).join(", ") || "none";
-  return `${result.reusedEntries} lore link${result.reusedEntries === 1 ? " was" : "s were"} reused; ${result.importedEntries} entr${result.importedEntries === 1 ? "y was" : "ies were"} imported. Reused lorebooks: ${reusedLorebookNames}. Created lorebooks: ${createdLorebookNames}. Created copies retain World Map provenance and remain in your library if this map is later deleted.`;
+  return `${result.reusedEntries} lore link${result.reusedEntries === 1 ? " was" : "s were"} reused; ${result.importedEntries} entr${result.importedEntries === 1 ? "y was" : "ies were"} imported. Reused lorebooks: ${reusedLorebookNames}. Created lorebooks: ${createdLorebookNames}. Created copies retain world map provenance and remain in your library if this map is later deleted.`;
 }
 
 function foldersInParentOrder(folders: PortableLoreFolder[]): PortableLoreFolder[] {

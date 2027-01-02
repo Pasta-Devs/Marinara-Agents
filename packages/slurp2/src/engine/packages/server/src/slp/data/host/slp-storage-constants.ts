@@ -1,4 +1,7 @@
 import type { DB } from "../../../db/connection.js";
+import { parseRecord } from "@helper-kit/readers";
+import { slurpWorldNowMs } from "../../../../../shared/src/slp/slp-world-clock.js";
+import { creatorMediaExists, resolveCreatorMediaStorePath, unlinkCreatorMedia } from "../../base/media/slp-media.js";
 import { selectUnusedSlurpImprovementRows } from "../../modules/creators/improvement/slp-improvement.js";
 import {
   slpAccounts,
@@ -124,8 +127,11 @@ export const slurpSettingsUpdateQueue = { current: Promise.resolve() as Promise<
 
 export const ROLLING_DAY_MS = 24 * 60 * 60 * 1000;
 
+export const BUDGET_TIME_WRITE_STEP_MS = 10 * 60 * 1000;
+
 export async function planUnusedSlurpData(db: DB) {
   const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const worldNow = slurpWorldNowMs();
   const [currentPrepared, currentAttempts, currentRuns, improvementJobs, improvementProposals] = await Promise.all([
     db.select().from(slpCreatorPreparedPosts),
     db.select().from(slpCreatorAutomaticAttempts),
@@ -135,9 +141,7 @@ export async function planUnusedSlurpData(db: DB) {
   ]);
   return {
     ...selectUnusedSlurpImprovementRows(improvementJobs, improvementProposals, cutoff),
-    preparedIds: currentPrepared
-      .filter((row) => ["published", "discarded"].includes(row.state) && Date.parse(row.updatedAt) < cutoff)
-      .map((row) => row.id),
+    preparedIds: currentPrepared.filter((row) => slpPreparedRowExpired(row, worldNow)).map((row) => row.id),
     attemptIds: currentAttempts.filter((row) => Date.parse(row.claimedAt) < cutoff).map((row) => row.id),
     runIds: currentRuns
       .filter((row) => ["completed", "failed", "abandoned"].includes(row.status) && Date.parse(row.updatedAt) < cutoff)
@@ -162,6 +166,70 @@ export async function planUnusedSlurpData(db: DB) {
 export const elapsedPreparedSlotMs = (postsPerDay: number) => slurpCreatorPostingIntervalMs(postsPerDay);
 
 /** How long published/discarded prepared rows are kept for crash recovery before pruning. */
-export const TERMINAL_PREPARED_POST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+export const TERMINAL_PREPARED_POST_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** Finished, untouched for the retention time and past its slot, in world time. An unreadable date keeps the row. */
+export function slpPreparedRowExpired(
+  row: { state: unknown; updatedAt: unknown; publishAt: unknown },
+  worldNowMs: number,
+): boolean {
+  return (
+    (row.state === "published" || row.state === "discarded") &&
+    Date.parse(String(row.updatedAt)) < worldNowMs - TERMINAL_PREPARED_POST_RETENTION_MS &&
+    Date.parse(String(row.publishAt)) < worldNowMs
+  );
+}
+
+const preparedMediaPath = (payload: unknown): string =>
+  String(parseRecord(parseRecord(payload).metadata).noodlerMediaPath ?? "");
+
+/** All a discarded row still has to say: which picture may be left to remove. */
+export function slpDiscardedPayload(payload: unknown): string {
+  const noodlerMediaPath = preparedMediaPath(payload);
+  return noodlerMediaPath ? JSON.stringify({ metadata: { noodlerMediaPath } }) : "{}";
+}
+
+/** Every picture path a post, attachment, message, commission or prepared row names. */
+export async function listSlpReferencedMediaPaths(
+  db: Pick<DB, "select">,
+  skipPreparedIds: ReadonlySet<string> = new Set(),
+): Promise<unknown[]> {
+  return [
+    ...(await db.select().from(slpPosts)).map((post) => parseRecord(post.metadata).noodlerMediaPath),
+    ...(await db.select().from(slpPostMedia)).map((item) => item.mediaPath),
+    ...(await db.select().from(slurpMessages)).map((message) => parseRecord(message.metadata).noodlerMediaPath),
+    ...(await db.select().from(slurpCommissions)).map((commission) => commission.mediaPath),
+    ...(await db.select().from(slpCreatorPreparedPosts))
+      .filter((row) => !skipPreparedIds.has(row.id))
+      .map((row) => preparedMediaPath(row.payload)),
+  ];
+}
+
+/**
+ * Before finished rows are pruned: removes the pictures only discarded ones among them still name.
+ * Returns the ids safe to delete; a row whose file could not be removed stays for the next pass.
+ */
+export async function removeSlpPrunedPreparedMedia(db: DB, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return ids;
+  const doomed = new Set(ids);
+  const named = (await db.select().from(slpCreatorPreparedPosts)).filter(
+    (row) => doomed.has(row.id) && row.state === "discarded" && preparedMediaPath(row.payload),
+  );
+  if (named.length === 0) return ids;
+  // Compared as store paths, because the delete resolves them too: older rows may use "\\".
+  const used = new Set(
+    (await listSlpReferencedMediaPaths(db, doomed)).map((path) => resolveCreatorMediaStorePath(String(path ?? ""))),
+  );
+  const stuck = new Set<string>();
+  for (const row of named) {
+    const path = preparedMediaPath(row.payload);
+    const file = resolveCreatorMediaStorePath(path);
+    // Outside Slurp's folder, shared, or already gone: nothing to remove. The existence check comes before the
+    // unlink, which lists the whole folder.
+    if (!file || used.has(file) || !(await creatorMediaExists(file).catch(() => true))) continue;
+    if (!(await unlinkCreatorMedia(file))) stuck.add(row.id);
+  }
+  return ids.filter((id) => !stuck.has(id));
+}
 
 export type SlpCreatorPostPageCursor = SlpCreatorPostSortKey;

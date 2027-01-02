@@ -115,7 +115,7 @@ export function wordleTagStart(store: WordleStore, logger: WordleLogger) {
       return await tagStartFor(store, context);
     } catch (error) {
       // The Engine would also start nothing on a throw; this keeps the reason in the package's own log.
-      logger.error(error, "Wordle could not read the record to start a game for chat %s", context.chatId);
+      logger.error(error, "Five Letters could not read the record to start a game for chat %s", context.chatId);
       return null;
     }
   };
@@ -145,7 +145,7 @@ export function withDailyRecord(
               status: board.status,
               guesses: board.guesses.length,
             })
-            .catch((error) => logger.error(error, "Wordle could not save the result for chat %s", chatId));
+            .catch((error) => logger.error(error, "Five Letters could not save the result for chat %s", chatId));
         }
       }
       return result;
@@ -174,8 +174,8 @@ export async function activate({ api }: ActivationContext) {
             try {
               return await store.getDaily(chatId, clampWordleDay(param(request, "day"), Date.now()));
             } catch (error) {
-              api.runtime.logger.error(error, "Wordle could not read the record for chat %s", chatId);
-              return reply.status(500).send({ error: "Wordle could not read today's results." });
+              api.runtime.logger.error(error, "Five Letters could not read the record for chat %s", chatId);
+              return reply.status(500).send({ error: "Five Letters could not read today's results." });
             }
           });
         },
@@ -194,7 +194,7 @@ export async function activate({ api }: ActivationContext) {
 }
 
 export async function selfCheck() {
-  if (!activeStore) throw new Error("Wordle did not activate");
+  if (!activeStore) throw new Error("Five Letters did not activate");
   // Reads the record of a chat that cannot exist, so a missing storage permission fails here instead of mid-game.
   await activeStore.getDaily("__marinara_capability_self_check__", clampWordleDay(null, Date.now()));
 }

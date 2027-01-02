@@ -4,6 +4,7 @@ import {
   patchSlurpCreatorSteering,
   readSlurpCreatorSteering,
 } from "../../data/creators/slp-steering-storage.js";
+import { listSlurpCreatorsToPick } from "../../data/creators/slp-persona-identity-storage.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
 import { generateAndApplyCreatorPost, resolveSlurpAutomaticPostAccess } from "../feed/slp-feed-contract.js";
 import { listSlurpBrandCatalog, slurpBrandDealLever, slurpRunsItself } from "../projects/slp-projects-contract.js";
@@ -45,10 +46,10 @@ import { isSlpDeskLever, runSlpDeskLever } from "./slp-desk-levers.js";
 import { isSlurpDramaLever, runSlurpDramaLever } from "../world/slp-world-contract.js";
 
 const POST_FAILURE: Record<string, string> = {
-  busy: "A post for this Creator is already being written.",
+  busy: "A post for this creator is already being written.",
   connection_required: "Select a Slurp generation connection first.",
   connection_not_found: "Slurp generation connection not found.",
-  disabled: "This Creator does not post on their own.",
+  disabled: "This creator does not post on their own.",
   noodler_account_not_found: "Creator not found.",
 };
 
@@ -174,13 +175,11 @@ async function dispatch(
       return {
         ok: true,
         value: {
-          creators: (await createSlurpStorage(db).listNoodlerAccounts()).map(
-            (account: { id: string; displayName: string; handle: string }) => ({
-              id: account.id,
-              name: account.displayName,
-              handle: account.handle,
-            }),
-          ),
+          creators: (await listSlurpCreatorsToPick(db)).map((account) => ({
+            id: account.id,
+            name: account.displayName,
+            handle: account.handle,
+          })),
         },
       };
     case "add-idea": {

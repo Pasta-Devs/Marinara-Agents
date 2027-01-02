@@ -162,8 +162,9 @@ assert.equal(
   ),
   "[2026-10-06 12:34] Gunter: hey\n[2026-10-06 12:34] Riley Vale: hi you\n[2026-10-06 12:34] Riley: [locked picture]",
 );
-const summaryPrompt = slurpThreadSummaryMessages("x".repeat(200_000), names);
-assert.ok(summaryPrompt[1]!.content.length <= 120_000, "the newest part of a long thread");
+const longThread = `the first line ${"x".repeat(200_000)} the last line`;
+const summaryPrompt = slurpThreadSummaryMessages(longThread, names);
+assert.ok(summaryPrompt[1]!.content.includes(longThread), "the whole thread");
 assert.match(summaryPrompt[0]!.content, /Gunter and Riley/u);
 // Each side reads what it may see: the fan's copy goes through the same mask as the thread.
 assert.match(

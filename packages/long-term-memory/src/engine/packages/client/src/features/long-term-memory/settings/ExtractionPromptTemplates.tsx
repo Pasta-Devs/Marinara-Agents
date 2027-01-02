@@ -1,98 +1,72 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE } from "../../../../../shared/src/features/agents/long-term-memory/constants.js";
-import type {
-  LtmExtractionSettingsPatch,
-  LtmMode,
-} from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
-import { Plus } from "lucide-react";
+import type { LtmMode } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { Plus, Trash2 } from "lucide-react";
 import { Select } from "../../../components/ui/Select";
-import { Button, inputClass } from "../shared-controls";
-import { useLtmTranslation, type LtmTranslationFunction } from "../localization";
+import { Button, inputClass, lockedActionProps } from "../shared-controls";
+import { useLtmTranslation } from "../localization";
+import { promptModeLabelKeys } from "./settings-entries";
+import { activeTemplate, promptModes, type ExtractionForm, type PromptTemplate } from "./settings-form";
+import { AskBox, SettingRow, type SettingUndo } from "./settings-rows";
 
-type ExtractionForm = Omit<
-  Required<LtmExtractionSettingsPatch>,
-  "systemPrompt" | "activePromptTemplateId" | "existingNoteMaxChunks" | "existingNoteMaxTokens"
->;
-type Mode = LtmMode;
-const modes: Mode[] = ["conversation", "roleplay", "game"];
-const modeLabelKeys: Record<Mode, string> = {
-  conversation: "ui.longTermMemory.extractionprompttemplates.conversation",
-  roleplay: "ui.longTermMemory.extractionprompttemplates.roleplay",
-  game: "ui.longTermMemory.extractionprompttemplates.game",
-};
-type PromptSelection = { kind: "default"; mode: Mode } | { kind: "custom"; id: string };
+const TEMPLATE_LIMIT = 50;
 
-function newId(templates: ExtractionForm["promptTemplates"]) {
+/** The open editor: under a chat type it shows what that type uses, under "New prompt template" the one just made. */
+type Editor = { mode: LtmMode } | { templateId: string };
+
+function newId(templates: PromptTemplate[]) {
   let id = `template_${Date.now().toString(36)}`;
   let suffix = 2;
   while (templates.some((template) => template.id === id)) id = `template_${Date.now().toString(36)}_${suffix++}`;
   return id;
 }
 
-function selectionKey(selection: PromptSelection) {
-  return selection.kind === "default" ? `default:${selection.mode}` : `custom:${selection.id}`;
-}
-
-function selectionLabel(selection: PromptSelection, localizeUi: LtmTranslationFunction, templateName?: string) {
-  if (selection.kind === "default") {
-    return localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefaultForMode", {
-      mode: localizeUi(modeLabelKeys[selection.mode]),
-    });
-  }
-  return templateName ?? localizeUi("ui.longTermMemory.extractionprompttemplates.template");
-}
-
 export function ExtractionPromptTemplates({
   value,
   onChange,
-  confirmAction,
+  undo,
 }: {
   value: ExtractionForm;
   onChange: (value: ExtractionForm) => void;
-  confirmAction: (title: string, message: string, confirmLabel: string) => Promise<boolean>;
+  undo: (mode: LtmMode) => SettingUndo | null;
 }) {
   const { t: localizeUi } = useLtmTranslation();
   const id = useId();
-  const promptTemplatesLabelId = `${id}-prompt-templates-label`;
-  const promptNameLabelId = `${id}-prompt-name-label`;
-  const templatePromptLabelId = `${id}-template-prompt-label`;
-  const [selected, setSelected] = useState<PromptSelection>(
-    value.promptTemplates[0]
-      ? { kind: "custom", id: value.promptTemplates[0].id }
-      : { kind: "default", mode: "conversation" },
-  );
-  // "Edit instructions" opens the editor on the template a mode uses; Create and Duplicate open it on the new copy.
-  const [editing, setEditing] = useState(false);
-  // The mode whose "Edit instructions" opened the editor: a copy made there becomes that mode's active template.
-  const [editingMode, setEditingMode] = useState<Mode | null>(null);
-  // Says what Create, Duplicate or Copy to edit just did; any other action clears it.
+  const [editor, setEditor] = useState<Editor | null>(null);
+  const [asking, setAsking] = useState(false);
+  // Says what New, Duplicate, Copy to edit or Delete just did; any other action clears it.
   const [notice, setNotice] = useState("");
-  const selectedTemplate =
-    selected.kind === "custom" ? (value.promptTemplates.find((template) => template.id === selected.id) ?? null) : null;
+  // The name a field held when it took focus, put back if it is left empty: a template without a name can't be saved.
+  const lastName = useRef("");
+  const modeLabel = (mode: LtmMode) => localizeUi(promptModeLabelKeys[mode]);
+  const open = (next: Editor | null, text = "") => {
+    setEditor(next);
+    setAsking(false);
+    setNotice(text);
+  };
+  const freshId = editor && "templateId" in editor ? editor.templateId : null;
+  const freshGone = freshId !== null && !value.promptTemplates.some((template) => template.id === freshId);
+  // Discard took the new template away: close its editor.
   useEffect(() => {
-    if (selected.kind === "custom" && !selectedTemplate) {
-      // The open template is gone (Discard removed a fresh copy): close the editor rather than show another one.
-      setEditing(false);
-      setNotice("");
-      setSelected(
-        value.promptTemplates[0]
-          ? { kind: "custom", id: value.promptTemplates[0].id }
-          : { kind: "default", mode: "conversation" },
-      );
-    }
-  }, [selected, selectedTemplate, value.promptTemplates]);
-  const selectedBuiltInPrompt =
-    selected.kind === "default" ? DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE[selected.mode] : null;
-  const updateTemplate = (patch: Partial<NonNullable<typeof selectedTemplate>>) => {
-    if (!selectedTemplate) return;
+    if (!freshGone) return;
+    setEditor(null);
+    setAsking(false);
+    setNotice("");
+  }, [freshGone]);
+
+  const atLimit = value.promptTemplates.length >= TEMPLATE_LIMIT;
+  const setActive = (mode: LtmMode, templateId: string | null) => {
+    setAsking(false);
+    setNotice("");
     onChange({
       ...value,
-      promptTemplates: value.promptTemplates.map((template) =>
-        template.id === selectedTemplate.id ? { ...template, ...patch } : template,
-      ),
+      activePromptTemplateIdsByMode: { ...value.activePromptTemplateIdsByMode, [mode]: templateId },
     });
   };
-  const addTemplate = (template: { id: string; name: string; prompt: string }, mode: Mode | null) => {
+  /** A copy made under a chat type is used by it straight away. */
+  const addTemplate = (name: string, prompt: string, mode: LtmMode | null) => {
+    if (atLimit || !prompt.trim()) return;
+    const template = { id: newId(value.promptTemplates), name: name.slice(0, 120), prompt };
     onChange({
       ...value,
       promptTemplates: [...value.promptTemplates, template],
@@ -100,254 +74,214 @@ export function ExtractionPromptTemplates({
         ? { ...value.activePromptTemplateIdsByMode, [mode]: template.id }
         : value.activePromptTemplateIdsByMode,
     });
-    setSelected({ kind: "custom", id: template.id });
-    setEditing(true);
-    setNotice(
+    open(
+      mode ? { mode } : { templateId: template.id },
       mode
-        ? localizeUi("ui.longTermMemory.extractionprompttemplates.nowUsedForMode", {
-            mode: localizeUi(modeLabelKeys[mode]),
-          })
-        : localizeUi("ui.longTermMemory.extractionprompttemplates.copySelectedNotice", { template: template.name }),
+        ? localizeUi("ui.longTermMemory.extractionprompttemplates.nowUsedForMode", { mode: modeLabel(mode) })
+        : localizeUi("ui.longTermMemory.extractionprompttemplates.copySelectedNotice"),
     );
+    // Its editor opens below the button, so the name field takes focus and comes into view.
+    if (!mode) requestAnimationFrame(() => document.getElementById(`${id}-name`)?.focus());
   };
-  const create = () => {
-    if (value.promptTemplates.length >= 50) return;
-    const template = {
-      id: newId(value.promptTemplates),
-      name: localizeUi("ui.longTermMemory.extractionprompttemplates.newTemplate"),
-      prompt: localizeUi("ui.longTermMemory.extractionprompttemplates.defaultCustomPrompt"),
-    };
-    // A blank template is used straight away only while a mode's editor is expanded; the header button alone has no mode.
-    addTemplate(template, editorMode());
-  };
-  const duplicate = () => {
-    if (value.promptTemplates.length >= 50) return;
-    const prompt =
-      selected.kind === "custom"
-        ? selectedTemplate
-        : {
-            name: selectionLabel(selected, localizeUi),
-            prompt: selectedBuiltInPrompt,
-          };
-    if (!prompt || typeof prompt.prompt !== "string" || !prompt.prompt.trim()) return;
-    const template = {
-      id: newId(value.promptTemplates),
-      name: localizeUi("ui.longTermMemory.extractionprompttemplates.templateCopy", { template: prompt.name }),
-      prompt: prompt.prompt,
-    };
-    // A copy of the template a mode is using (or of its built-in default) is used for that mode straight away.
-    addTemplate(template, selected.kind === "default" ? selected.mode : editorMode());
-  };
-  const remove = async () => {
-    if (
-      selected.kind !== "custom" ||
-      !selectedTemplate ||
-      !(await confirmAction(
-        localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplate"),
-        localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplateDescription", {
-          template: selectedTemplate.name,
-        }),
-        localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplateAction"),
-      ))
-    )
-      return;
+  const remove = (template: PromptTemplate, mode: LtmMode | null) => {
     onChange({
       ...value,
-      promptTemplates: value.promptTemplates.filter((template) => template.id !== selectedTemplate.id),
+      promptTemplates: value.promptTemplates.filter((item) => item.id !== template.id),
       activePromptTemplateIdsByMode: Object.fromEntries(
-        Object.entries(value.activePromptTemplateIdsByMode).map(([mode, id]) => [
-          mode,
-          id === selectedTemplate.id ? null : id,
+        Object.entries(value.activePromptTemplateIdsByMode).map(([key, active]) => [
+          key,
+          active === template.id ? null : active,
         ]),
       ),
     });
-    const nextTemplate = value.promptTemplates.find((template) => template.id !== selectedTemplate.id);
-    setSelected(nextTemplate ? { kind: "custom", id: nextTemplate.id } : { kind: "default", mode: "conversation" });
-    setEditing(false);
-    setNotice("");
+    open(mode && { mode }, localizeUi("ui.longTermMemory.extractionprompttemplates.templateDeleted"));
+    document.getElementById(`${id}-${mode ?? "new"}`)?.focus();
   };
-  const activeSelection = (mode: Mode): PromptSelection => {
-    const activeId = value.activePromptTemplateIdsByMode[mode];
-    return activeId && value.promptTemplates.some((template) => template.id === activeId)
-      ? { kind: "custom", id: activeId }
-      : { kind: "default", mode };
+
+  const editorBox = (mode: LtmMode | null, template: PromptTemplate | null) => {
+    const name =
+      template?.name ||
+      (mode
+        ? localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefaultForMode", { mode: modeLabel(mode) })
+        : localizeUi("ui.longTermMemory.extractionprompttemplates.template"));
+    const promptMissing = template !== null && !template.prompt.trim();
+    const update = (patch: Partial<PromptTemplate>) =>
+      onChange({
+        ...value,
+        promptTemplates: value.promptTemplates.map((item) => (item.id === template?.id ? { ...item, ...patch } : item)),
+      });
+    return (
+      <div data-ltm-prompt-template-editor className="space-y-3 pb-4">
+        <div className="space-y-1">
+          <h4 className="text-sm font-semibold">{name}</h4>
+          <p role="status" data-ltm-template-notice className="text-xs text-[var(--muted-foreground)]">
+            {notice}
+          </p>
+        </div>
+        {template ? (
+          <label className="block space-y-1 text-sm font-medium">
+            <span>{localizeUi("ui.longTermMemory.extractionprompttemplates.name")}</span>
+            <input
+              id={`${id}-name`}
+              className={inputClass}
+              maxLength={120}
+              value={template.name}
+              onFocus={() => {
+                lastName.current = template.name;
+              }}
+              onChange={(event) => update({ name: event.target.value })}
+              onBlur={() => {
+                if (!template.name.trim() && lastName.current.trim()) update({ name: lastName.current });
+              }}
+            />
+          </label>
+        ) : null}
+        <div className="space-y-1">
+          <label htmlFor={`${id}-prompt`} className="block text-sm font-medium">
+            {localizeUi(
+              template
+                ? "ui.longTermMemory.extractionprompttemplates.templatePrompt"
+                : "ui.longTermMemory.extractionprompttemplates.templatePromptReadOnly",
+            )}
+          </label>
+          <textarea
+            id={`${id}-prompt`}
+            aria-describedby={promptMissing ? `${id}-prompt-problem ${id}-prompt-hint` : `${id}-prompt-hint`}
+            aria-invalid={promptMissing}
+            className={`${inputClass} min-h-48 py-2`}
+            readOnly={!template}
+            maxLength={20000}
+            value={template ? template.prompt : mode ? DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE[mode] : ""}
+            onChange={template ? (event) => update({ prompt: event.target.value }) : undefined}
+          />
+          {promptMissing ? (
+            <p id={`${id}-prompt-problem`} role="alert" className="text-xs text-[var(--destructive)]">
+              {localizeUi("ui.longTermMemory.extractionprompttemplates.promptRequired")}
+            </p>
+          ) : null}
+          <p id={`${id}-prompt-hint`} data-ltm-field-hint className="text-xs text-[var(--muted-foreground)]">
+            {localizeUi(
+              template
+                ? "ui.longTermMemory.extractionprompttemplates.instructionsAddedToTheExtractionRequestThePackageS"
+                : "ui.longTermMemory.extractionprompttemplates.builtInHint",
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            {...lockedActionProps(atLimit)}
+            onClick={() =>
+              addTemplate(
+                localizeUi("ui.longTermMemory.extractionprompttemplates.templateCopy", { template: name }),
+                template ? template.prompt : mode ? DEFAULT_LTM_EXTRACTION_PROMPTS_BY_MODE[mode] : "",
+                mode,
+              )
+            }
+          >
+            {localizeUi(
+              template
+                ? "ui.longTermMemory.extractionprompttemplates.duplicate"
+                : "ui.longTermMemory.extractionprompttemplates.copyToEdit",
+            )}
+          </Button>
+          {template ? (
+            <Button id={`${id}-delete`} destructive aria-expanded={asking} onClick={() => setAsking(true)}>
+              <Trash2 aria-hidden="true" size="0.875rem" />
+              {localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
+            </Button>
+          ) : null}
+          <Button
+            onClick={() => {
+              open(null);
+              document.getElementById(`${id}-${mode ?? "new"}`)?.focus();
+            }}
+          >
+            {localizeUi("ui.longTermMemory.extractionprompttemplates.closeEditor")}
+          </Button>
+        </div>
+        {asking && template ? (
+          <AskBox
+            title={localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplate")}
+            text={localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplateDescription", {
+              template: name,
+            })}
+            confirmLabel={localizeUi("ui.longTermMemory.extractionprompttemplates.deleteTemplateAction")}
+            cancelLabel={localizeUi("ui.longTermMemory.memoryvault.cancel")}
+            destructive
+            onConfirm={() => remove(template, mode)}
+            onCancel={() => {
+              setAsking(false);
+              document.getElementById(`${id}-delete`)?.focus();
+            }}
+          />
+        ) : null}
+      </div>
+    );
   };
-  // The mode whose "Edit instructions" is expanded right now (the editor shows the template that mode uses), else none.
-  const editorMode = (): Mode | null =>
-    editing && editingMode && selectionKey(activeSelection(editingMode)) === selectionKey(selected)
-      ? editingMode
-      : null;
-  const toggleEdit = (mode: Mode) => {
-    const target = activeSelection(mode);
-    setNotice("");
-    if (editing && selectionKey(selected) === selectionKey(target)) {
-      setEditing(false);
-      return;
-    }
-    setSelected(target);
-    setEditingMode(mode);
-    setEditing(true);
-  };
-  const atLimit = value.promptTemplates.length >= 50;
-  const setActive = (mode: Mode, id: string | null) =>
-    onChange({
-      ...value,
-      activePromptTemplateIdsByMode: {
-        ...value.activePromptTemplateIdsByMode,
-        [mode]: id,
-      },
-    });
 
   return (
-    <section
-      aria-labelledby={promptTemplatesLabelId}
-      aria-describedby={`${promptTemplatesLabelId}-hint`}
-      data-ltm-settings-section
-      className="space-y-3"
-    >
-      <div className="space-y-0.5">
-        <h4 id={promptTemplatesLabelId} data-ltm-group-heading className="text-sm font-semibold">
-          {localizeUi("ui.longTermMemory.extractionprompttemplates.promptTemplates")}
-        </h4>
-        <p
-          id={`${promptTemplatesLabelId}-hint`}
-          data-ltm-field-hint
-          className="text-[0.6875rem] text-[var(--muted-foreground)]"
-        >
-          {localizeUi("ui.longTermMemory.extractionprompttemplates.promptTemplatesHelp")}
-        </p>
-      </div>
-      <div data-ltm-active-template-grid className="grid gap-3">
-        {modes.map((mode) => {
-          const activeLabel = localizeUi("ui.longTermMemory.extractionprompttemplates.value1ActiveTemplate", {
-            value1: localizeUi(modeLabelKeys[mode]),
-          });
-          return (
-            <div
-              key={mode}
-              role="group"
-              aria-label={activeLabel}
-              className="space-y-1 text-xs font-semibold text-[var(--foreground)]"
-            >
-              <span className="block">{localizeUi(modeLabelKeys[mode])}</span>
-              <div className="flex items-center gap-2">
+    <>
+      {promptModes.map((mode) => {
+        const label = modeLabel(mode);
+        const expanded = editor !== null && "mode" in editor && editor.mode === mode;
+        return (
+          <div key={mode}>
+            <SettingRow id={`${id}-row-${mode}`} label={label} undo={undo(mode)} data-ltm-prompt-mode={mode}>
+              <div className="flex w-full items-center gap-2">
                 <Select
-                  label={activeLabel}
+                  label={localizeUi("ui.longTermMemory.extractionprompttemplates.value1ActiveTemplate", {
+                    value1: label,
+                  })}
                   className={`${inputClass} min-w-0 flex-1`}
-                  value={value.activePromptTemplateIdsByMode[mode] ?? ""}
-                  onChange={(id) => setActive(mode, id || null)}
+                  value={activeTemplate(value, mode)?.id ?? ""}
+                  onChange={(templateId) => setActive(mode, templateId || null)}
                   options={[
-                    {
-                      value: "",
-                      label: localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefault"),
-                    },
+                    { value: "", label: localizeUi("ui.longTermMemory.extractionprompttemplates.builtInDefault") },
                     ...value.promptTemplates.map((template) => ({ value: template.id, label: template.name })),
                   ]}
                 />
                 <Button
-                  aria-label={`${localizeUi("ui.longTermMemory.extractionprompttemplates.editInstructions")} ${localizeUi(modeLabelKeys[mode])}`}
-                  aria-expanded={editing && selectionKey(selected) === selectionKey(activeSelection(mode))}
-                  onClick={() => toggleEdit(mode)}
+                  id={`${id}-${mode}`}
+                  aria-label={`${localizeUi("ui.longTermMemory.extractionprompttemplates.editInstructions")} ${label}`}
+                  aria-expanded={expanded}
+                  onClick={() => open(expanded ? null : { mode })}
                 >
                   {localizeUi("ui.longTermMemory.extractionprompttemplates.edit")}
                 </Button>
               </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={atLimit} onClick={create}>
-          <Plus aria-hidden="true" size="0.875rem" />
-          {localizeUi("ui.longTermMemory.extractionprompttemplates.createTemplate")}
-        </Button>
-        <p data-ltm-field-hint className="text-[0.6875rem] text-[var(--muted-foreground)]">
-          {localizeUi("ui.longTermMemory.extractionprompttemplates.ownTemplatesHint")}
-        </p>
-      </div>
-      <p aria-live="polite" data-ltm-template-notice className="text-[0.6875rem] text-[var(--muted-foreground)]">
-        {notice}
-        {atLimit ? ` ${localizeUi("ui.longTermMemory.extractionprompttemplates.templateLimitReached")}` : ""}
-      </p>
-      {editing ? (
-        <div data-ltm-prompt-template-grid className="grid gap-3">
-          {selected.kind === "default" ? (
-            <div className="space-y-2">
-              <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">
-                <span id={promptNameLabelId}>{localizeUi("ui.longTermMemory.extractionprompttemplates.name")}</span>
-                <input className={inputClass} readOnly maxLength={120} value={selectionLabel(selected, localizeUi)} />
-              </label>
-              <div className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">
-                <span id={templatePromptLabelId}>
-                  {localizeUi("ui.longTermMemory.extractionprompttemplates.templatePrompt")}
-                </span>
-                <textarea
-                  aria-labelledby={templatePromptLabelId}
-                  aria-describedby={`${templatePromptLabelId}-hint`}
-                  className={`${inputClass} min-h-48 py-2`}
-                  readOnly
-                  maxLength={20000}
-                  value={selectedBuiltInPrompt ?? ""}
-                />
-                <p
-                  id={`${templatePromptLabelId}-hint`}
-                  className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-                >
-                  {localizeUi(
-                    "ui.longTermMemory.extractionprompttemplates.instructionsAddedToTheExtractionRequestThePackageS",
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={atLimit} onClick={duplicate}>
-                  {localizeUi("ui.longTermMemory.extractionprompttemplates.copyToEdit")}
-                </Button>
-              </div>
-            </div>
-          ) : selectedTemplate ? (
-            <div className="space-y-2">
-              <label className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">
-                <span id={promptNameLabelId}>{localizeUi("ui.longTermMemory.extractionprompttemplates.name")}</span>
-                <input
-                  className={inputClass}
-                  maxLength={120}
-                  value={selectedTemplate.name}
-                  onChange={(event) => updateTemplate({ name: event.target.value })}
-                />
-              </label>
-              <div className="block space-y-1 text-xs font-semibold text-[var(--foreground)]">
-                <span id={templatePromptLabelId}>
-                  {localizeUi("ui.longTermMemory.extractionprompttemplates.templatePrompt")}
-                </span>
-                <textarea
-                  aria-labelledby={templatePromptLabelId}
-                  aria-describedby={`${templatePromptLabelId}-hint`}
-                  className={`${inputClass} min-h-48 py-2`}
-                  maxLength={20000}
-                  value={selectedTemplate.prompt}
-                  onChange={(event) => updateTemplate({ prompt: event.target.value })}
-                />
-                <p
-                  id={`${templatePromptLabelId}-hint`}
-                  className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-                >
-                  {localizeUi(
-                    "ui.longTermMemory.extractionprompttemplates.instructionsAddedToTheExtractionRequestThePackageS",
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button disabled={atLimit} onClick={duplicate}>
-                  {localizeUi("ui.longTermMemory.extractionprompttemplates.duplicate")}
-                </Button>
-                <Button destructive onClick={() => void remove()}>
-                  {localizeUi("ui.longTermMemory.extractionprompttemplates.delete")}
-                </Button>
-              </div>
-            </div>
-          ) : null}
+            </SettingRow>
+            {expanded ? editorBox(mode, activeTemplate(value, mode)) : null}
+          </div>
+        );
+      })}
+      <div data-ltm-setting-row>
+        <div data-ltm-field-hint className="space-y-1 text-xs text-[var(--muted-foreground)]">
+          <p>
+            {localizeUi("ui.longTermMemory.extractionprompttemplates.ownTemplatesHint")}
+            {atLimit ? ` ${localizeUi("ui.longTermMemory.extractionprompttemplates.templateLimitReached")}` : ""}
+          </p>
+          <p role="status">{editor ? null : notice}</p>
         </div>
-      ) : null}
-    </section>
+        <div data-ltm-setting-control>
+          <Button
+            id={`${id}-new`}
+            {...lockedActionProps(atLimit)}
+            onClick={() =>
+              addTemplate(
+                localizeUi("ui.longTermMemory.extractionprompttemplates.newTemplate"),
+                localizeUi("ui.longTermMemory.extractionprompttemplates.defaultCustomPrompt"),
+                null,
+              )
+            }
+          >
+            <Plus aria-hidden="true" size="0.875rem" />
+            {localizeUi("ui.longTermMemory.extractionprompttemplates.createTemplate")}
+          </Button>
+        </div>
+      </div>
+      {freshId !== null && !freshGone
+        ? editorBox(null, value.promptTemplates.find((template) => template.id === freshId) ?? null)
+        : null}
+    </>
   );
 }

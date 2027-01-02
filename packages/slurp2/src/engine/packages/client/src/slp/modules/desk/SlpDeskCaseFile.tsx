@@ -158,7 +158,7 @@ export function SlpDeskCaseFile({
               key={entry.id}
               label={tx(
                 `challenge.${entry.metric}`,
-                entry.metric === "stories" ? "{{count}} Stories" : "{{count}} posts",
+                entry.metric === "stories" ? "{{count}} stories" : "{{count}} posts",
                 {
                   count: entry.count,
                 },

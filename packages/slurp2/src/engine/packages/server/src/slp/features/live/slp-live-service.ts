@@ -141,7 +141,8 @@ async function simulateLocked(db: DB, show: SlurpLiveShow, settings: Settings, a
   // Minutes [0, simulatedTo / MINUTE) are done; minute m runs once the clock reaches its start.
   const from = Math.round(state.simulatedTo / MINUTE);
   const to = Math.min(Math.floor(until / MINUTE) + 1, from + MAX_CATCH_UP_MINUTES);
-  if (until >= 0 && to > from) {
+  const ran = until >= 0 && to > from;
+  if (ran) {
     const population = createSlurpPopulationStorage(db);
     const noodle = createSlurpStorage(db);
     const fans = await liveFans(db, show.hostId, settings);
@@ -177,7 +178,7 @@ async function simulateLocked(db: DB, show: SlurpLiveShow, settings: Settings, a
   // A closed show stays closed, whatever clock this pass ran on.
   const endedAt = show.endedAt ?? (at.getTime() >= Date.parse(show.endsAt) ? show.endsAt : null);
   const next = { ...show, state, endedAt };
-  await createSlurpLiveStorage(db).save(show.id, { state, endedAt });
+  if (ran || endedAt !== show.endedAt) await createSlurpLiveStorage(db).save(show.id, { state, endedAt });
   // The show just closed: a Creator thanks the room; a player host writes their own posts.
   if (endedAt && !show.endedAt && show.hostKind === "creator") await postSlurpLiveSummary(db, next);
   return next;

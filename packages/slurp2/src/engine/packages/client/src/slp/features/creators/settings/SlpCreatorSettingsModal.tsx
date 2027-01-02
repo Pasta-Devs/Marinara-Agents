@@ -93,6 +93,7 @@ export function SlpCreatorSettingsModal({
         name: creator.displayName,
       })
     : t("ui.slurp.settings.creators.tabsLabel", { defaultValue: "Creator settings" });
+  /** Closes the window; false when the player keeps it open for unsaved profile changes. */
   const requestClose = async () => {
     if (
       dirtyRef.current &&
@@ -105,10 +106,11 @@ export function SlpCreatorSettingsModal({
         cancelLabel: t("ui.slurp.actions.cancel", { defaultValue: "Cancel" }),
       }))
     ) {
-      return;
+      return false;
     }
     dirtyRef.current = false;
     close();
+    return true;
   };
   const requestNavigation = async (action: () => void) => {
     if (
@@ -152,7 +154,7 @@ export function SlpCreatorSettingsModal({
     >
       {accountsQuery.isError ? (
         <div className="flex min-h-32 flex-col items-center justify-center gap-3 p-5 text-center text-sm text-[var(--slurp-muted)]">
-          <p>{t("ui.slurp.settings.creators.loadError", { defaultValue: "Could not load this Creator." })}</p>
+          <p>{t("ui.slurp.settings.creators.loadError", { defaultValue: "Could not load this creator." })}</p>
           <button type="button" onClick={() => void accountsQuery.refetch()} className={quietButton}>
             <RefreshCw size={14} aria-hidden="true" />
             {t("capabilities.actions.tryAgain", { defaultValue: "Try again" })}

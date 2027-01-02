@@ -1,3 +1,4 @@
+/* global forgeMemoryContext */
 import { createHash as forgeProactiveHash } from "node:crypto";
 
 export function normalizeForgeDailyUnitMessages(value) {
@@ -17,6 +18,12 @@ export function forgeGenerationCapacityDetail(value) {
   for (const key of ["requestedMaxTokens", "availableContextTokens", "configuredMaxOutputTokens"])
     if (Number.isSafeInteger(data?.[key]) && data[key] >= 0) detail[key] = data[key];
   return detail;
+}
+
+/** The story a chat remembers, whole. In a window too small for it, its oldest paragraphs give way first. */
+export function forgeChatStory(story) {
+  if (typeof story !== "string" || !story) return story;
+  return forgeMemoryContext({}, { prefix: story, optional: story.split("\n\n").slice(0, -1), renderMemory: () => "" });
 }
 
 /** Reuse the normal chat prompt, adding an instruction rather than inventing a player's message. */

@@ -36,7 +36,7 @@ const REWRITE_STATUS: Record<SlpDeepDetailsImageRun["rewrite"]["status"], SlpSte
 const APPEARANCE_SOURCE: Record<SlpDeepDetailsImageRun["appearance"]["source"], [Label, Label]> = {
   stage: [
     ["ui.slurp.deepDetails.imageRun.appearance.stage", "Creator stage appearance"],
-    ["ui.slurp.deepDetails.flow.appearance.note.stage", "Written on the Creator profile."],
+    ["ui.slurp.deepDetails.flow.appearance.note.stage", "Written on the creator profile."],
   ],
   "source-card": [
     ["ui.slurp.deepDetails.imageRun.appearance.sourceCard", "Linked card appearance"],
@@ -59,7 +59,7 @@ const APPEARANCE_SOURCE: Record<SlpDeepDetailsImageRun["appearance"]["source"], 
 };
 
 const STYLE_CHOSEN_BY: Record<SlpDeepDetailsImageRun["styleProfile"]["chosenBy"], Label> = {
-  creator: ["ui.slurp.deepDetails.flow.styleProfile.note.creator", "Chosen on the Creator."],
+  creator: ["ui.slurp.deepDetails.flow.styleProfile.note.creator", "Chosen on the creator."],
   slurp: ["ui.slurp.deepDetails.flow.styleProfile.note.slurp", "Chosen in Slurp settings."],
   none: ["ui.slurp.deepDetails.flow.styleProfile.note.none", "The default profile."],
 };
@@ -68,11 +68,11 @@ const SAVE_TITLE: Label = ["ui.slurp.deepDetails.flow.result.title", "Save the p
 const DRAW_TITLE: Label = ["ui.slurp.deepDetails.flow.provider.title", "Draw the picture"];
 const FILE_NOTE: Label = [
   "ui.slurp.deepDetails.flow.result.note.file",
-  "Private Creator media, served only through the post.",
+  "Private creator media, served only through the post.",
 ];
 const SAVE_WHAT: Label = [
   "ui.slurp.deepDetails.flow.result.what",
-  "The picture is stored in the Creator's private media folder and linked to the post.",
+  "The picture is stored in the creator's private media folder and linked to the post.",
 ];
 const SAVE_WHY: Label = [
   "ui.slurp.deepDetails.flow.result.why",
@@ -130,10 +130,10 @@ export function imageNodes(
           ),
         ),
       ],
-      what: say("ui.slurp.deepDetails.flow.appearance.what", "The written look of the Creator: body, face, and hair."),
+      what: say("ui.slurp.deepDetails.flow.appearance.what", "The written look of the creator: body, face, and hair."),
       why: say(
         "ui.slurp.deepDetails.flow.appearance.why",
-        "It keeps the Creator recognisable. The scene decides the clothes.",
+        "It keeps the creator recognisable. The scene decides the clothes.",
       ),
       details: [],
       column: start,
@@ -227,7 +227,7 @@ export function imageNodes(
         "ui.slurp.deepDetails.flow.style.what",
         "The compiler adds the profile's style text and tags. Words the prompt already has are not added twice.",
       ),
-      why: say("ui.slurp.deepDetails.flow.style.why", "Every picture of this Creator gets the same look."),
+      why: say("ui.slurp.deepDetails.flow.style.why", "Every picture of this creator gets the same look."),
       details: [],
       column: start + 1,
     },
@@ -551,7 +551,7 @@ export function pictureWithoutRun(
         what: say("ui.slurp.deepDetails.flow.noPicture.what", "Nothing is drawn for a text-only post."),
         why: say(
           "ui.slurp.deepDetails.flow.noPicture.why",
-          "The Creator strategy's text-only rate makes some posts words only.",
+          "The creator strategy's text-only rate makes some posts words only.",
         ),
         column: start,
       },
@@ -584,7 +584,7 @@ export function pictureWithoutRun(
         ],
         what: say(
           "ui.slurp.deepDetails.flow.reuse.what",
-          "Slurp takes a picture the Creator already posted. No image model runs, so no image prompt was written for this post.",
+          "Slurp takes a picture the creator already posted. No image model runs, so no image prompt was written for this post.",
         ),
         why: say(
           "ui.slurp.deepDetails.flow.reuse.why",

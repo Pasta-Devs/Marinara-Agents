@@ -147,7 +147,7 @@ function GalleryImagePicker({
         <div className="px-4 py-8 text-center text-xs text-red-400">The Gallery could not be loaded.</div>
       ) : images.length === 0 ? (
         <div className="px-4 py-8 text-center text-xs leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-          No artwork is available. Add an image to this chat&apos;s Gallery or the shared Global Gallery, then refresh.
+          No artwork is available. Add an image to this chat&apos;s Gallery or the shared global gallery, then refresh.
         </div>
       ) : (
         <div className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto p-2 sm:grid-cols-3">
@@ -680,7 +680,7 @@ export function LocationInspector({
               </h3>
             </div>
             <p className="mb-3 text-[0.6875rem] leading-relaxed text-[var(--marinara-chat-chrome-panel-muted)]">
-              Choose a reviewed image from this chat or the shared Global Gallery. One image anchors this
+              Choose a reviewed image from this chat or the shared global gallery. One image anchors this
               location&apos;s look.
             </p>
             {sharedArtworkReferenceId && (
@@ -1425,8 +1425,8 @@ export function LocationInspector({
                       <button
                         type="button"
                         onClick={() => removeLink(source.id, link.targetId)}
-                        aria-label={`Remove Direct Link with ${relatedName}`}
-                        title={`Remove Direct Link with ${relatedName}`}
+                        aria-label={`Remove direct link with ${relatedName}`}
+                        title={`Remove direct link with ${relatedName}`}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[var(--marinara-chat-chrome-panel-muted)] hover:bg-red-500/10 hover:text-[var(--destructive)]"
                       >
                         <Trash2 size="0.75rem" />

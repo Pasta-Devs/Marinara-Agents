@@ -12,10 +12,10 @@
 // ponytail: the painting a background replaces is kept on the place (`painted`) and leaves the gallery only with the
 // story, so a stray tap in the picker never loses a paid image; nothing shows it again yet. The upgrade path is a
 // "Your painting" tile in the picker that sets it back.
-// #2712: with Settings → Images "Use my backgrounds" on, a place with no picture yet takes the library's closest
+// #2712: with Settings → Images & videos "Use my backgrounds" on, a place with no picture yet takes the library's closest
 // background instead (art/library.ts), as a choice would, with or without an image connection.
 import type { Paint, PlaceArt, World } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
-import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import { placeKey, samePlace } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { runForeground } from "../generation.js";
 import { runNotFound, notFound, badRequest, conflict, busy, noConnection } from "../http.js";
 import { runDocTarget, worldId } from "../ids.js";
@@ -25,6 +25,7 @@ import { libraryMatches } from "./library.js";
 import { type ImagePrompt, SCENE_SIZE, placePrompt } from "../prompts.js";
 import {
   imagesOf,
+  paintIsLive,
   paintRecord,
   paintView,
   releaseReplacedImage,
@@ -45,6 +46,15 @@ export { placeKey };
 
 const ownerOf = (key: string): PaintOwner => `place:${key}`;
 const worldTarget = (runId: string) => runDocTarget("world", worldId(runId));
+// A picker or prompt review can stay open while the story changes. Never redirect a choice
+// to another painting if the saved record the player saw has disappeared.
+function selectedKey(name: string, places: World["places"] | undefined, savedPlace?: string): string {
+  if (!savedPlace) return placeKey(name, places);
+  const key = placeKey(savedPlace);
+  if (!samePlace(name, savedPlace) || places?.[key]?.name !== savedPlace) throw notFound("place in this story");
+  return key;
+}
+
 /** A tap holds to the rule automatic paints keep: a place with no tags is never painted. */
 const untagged = () => conflict("This place has no description to paint yet.");
 
@@ -64,7 +74,7 @@ export function withPlaceViews<T extends Pick<World, "places">>(runId: string, w
 
 /** The world's place for `name` as the client should see it, or null. */
 export function readPlace(world: Pick<World, "places">, runId: string, name: string): PlaceArt | null {
-  const key = placeKey(name);
+  const key = placeKey(name, world.places);
   const place = world.places[key];
   return place ? placeView(runId, key, place) : null;
 }
@@ -98,24 +108,39 @@ export async function paintBeatPlaces(
   places: ReadonlyArray<{ name: string; tags: string }>,
   options: PaintOptions,
 ): Promise<void> {
-  const wanted = new Map<string, { name: string; tags: string }>();
-  for (const place of places) {
-    const name = place.name.trim().slice(0, NAME_MAX);
-    if (name && !wanted.has(placeKey(name))) wanted.set(placeKey(name), { name, tags: place.tags.slice(0, TAGS_MAX) });
-  }
-  if (!wanted.size) return;
+  if (!places.length) return;
+  // Include places already named in this beat. Recheck the latest save inside the run queue:
+  // a different scene may have registered the same room while the library was being searched.
+  const wantedFor = (world: World | null) => {
+    const known = { ...world?.places };
+    const wanted = new Map<string, { name: string; tags: string }>();
+    for (const place of places) {
+      const name = place.name.trim().slice(0, NAME_MAX);
+      if (!name) continue;
+      const key = placeKey(name, known);
+      const first = wanted.get(key);
+      if (first?.tags.trim()) continue;
+      const entry = { name: first?.name ?? name, tags: place.tags.slice(0, TAGS_MAX) };
+      wanted.set(key, entry);
+      known[key] ??= entry;
+    }
+    return wanted;
+  };
   // #2712: matched before anything is recorded, outside the run queue; a library choice is written as a ready place.
   const before = await deps.store.readDoc(worldId(runId), normalizeWorld).catch(() => null);
+  const initial = wantedFor(before);
+  if (!initial.size) return;
   const unpictured = (world: World, key: string) => {
     const art = world.places[key]?.art;
     return !art || art.state === "waiting-consent";
   };
+  // The saved key may change during the lookup. Keep the match against the requested name.
   const matches =
     before?.images.library === true
       ? await libraryMatches(
           deps,
           before,
-          [...wanted].filter(([key]) => unpictured(before, key)).map(([key, place]) => ({ key, ...place })),
+          [...initial].filter(([key]) => unpictured(before, key)).map(([, place]) => ({ key: place.name, ...place })),
         )
       : new Map<string, string>();
   /** A place's record after this beat, and what an automatic paint does with it (`mine`: this pass holds its paint). */
@@ -130,7 +155,7 @@ export async function paintBeatPlaces(
     const action = options.recordOnly
       ? ("keep" as const)
       : current.images.library === true && unpictured(current, key)
-        ? mine && matches.has(key)
+        ? mine && matches.has(place.name)
           ? ("library" as const)
           : "keep"
         : mine && current.images.connectionId && record.tags.trim()
@@ -143,11 +168,11 @@ export async function paintBeatPlaces(
   const releases = new Map<string, () => void>();
   const at = new Date().toISOString();
   /** The places with their new records, and the keys this call paints; null when nothing changes. */
-  const plan = (current: World) => {
+  const plan = (current: World, wanted = wantedFor(current)) => {
     const next = { ...current.places };
     const paints: string[] = [];
     let changed = false;
-    const named = (key: string) => wanted.has(key);
+    const named = (key: string) => wanted.has(key) || paintIsLive(runId, ownerOf(key));
     for (const [key, place] of wanted) {
       // A world at its place limit makes room for a place this beat names (S/schemas/world.ts makeRoom). Before, the
       // place was simply left out, so its scenes showed no background and Paint answered 404 ("No such place in this
@@ -156,7 +181,7 @@ export async function paintBeatPlaces(
       const { existing, retag, record, action } = step(current, key, place, releases.has(key));
       if (action === "library") {
         changed = true;
-        next[key] = { ...record, art: { state: "ready", at, url: matches.get(key)! } };
+        next[key] = { ...record, art: { state: "ready", at, url: matches.get(place.name)! } };
         continue;
       }
       if (action === "paint") paints.push(key);
@@ -176,7 +201,7 @@ export async function paintBeatPlaces(
       const world = before;
       if (
         world &&
-        [...wanted].every(([key, place]) => {
+        [...initial].every(([key, place]) => {
           const { existing, retag, action } = step(world, key, place, true);
           return !!existing && !retag && action === "keep";
         })
@@ -188,12 +213,14 @@ export async function paintBeatPlaces(
     await runForeground(runId, async () => {
       // Most beats revisit known places: then nothing is written.
       const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
+      if (!world) return;
+      const wanted = wantedFor(world);
       for (const [key, place] of wanted) {
-        if (!world || step(world, key, place, true).action === "keep") continue;
+        if (step(world, key, place, true).action === "keep") continue;
         const release = startPaint(runId, ownerOf(key));
         if (release) releases.set(key, release);
       }
-      if (world && plan(world)) {
+      if (plan(world, wanted)) {
         const result = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
           const planned = plan(current);
           claimed = planned?.paints ?? [];
@@ -234,10 +261,11 @@ export async function placePromptFor(
   runId: string,
   name: string,
   edited: Partial<ImagePrompt> = {},
+  savedPlace?: string,
 ): Promise<ImagePrompt> {
   const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
   if (!world) throw runNotFound();
-  const place = world.places[placeKey(name)];
+  const place = world.places[selectedKey(name, world.places, savedPlace)];
   if (!place) throw notFound("place in this story");
   const style = await worldStyle(imagesOf(deps), world.images, "background");
   return placePrompt({ name: place.name, tags: place.tags, world, style }, edited);
@@ -318,13 +346,18 @@ export async function paintPlaceNow(
   deps: ArtDeps,
   runId: string,
   name: string,
-  { debugMode, edited, active }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean },
+  {
+    debugMode,
+    edited,
+    active,
+    savedPlace,
+  }: { debugMode: boolean; edited?: Partial<ImagePrompt>; active?: () => boolean; savedPlace?: string },
 ): Promise<PlaceArt> {
-  const key = placeKey(name);
+  const key = selectedKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places, savedPlace);
   const read = async () => {
     const world = await deps.store.readDoc(worldId(runId), normalizeWorld);
     const place = world?.places[key];
-    if (!place) throw notFound("place in this story");
+    if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
     return placeView(runId, key, place);
   };
   return tapPaint(
@@ -344,7 +377,7 @@ export async function paintPlaceNow(
       const at = new Date().toISOString();
       const claim = await updateIfChanged(deps.store, worldTarget(runId), normalizeWorld, (current) => {
         const place = current.places[key];
-        if (!place) throw notFound("place in this story");
+        if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
         if (!place.tags.trim()) throw untagged();
         return imageConnectionFor(current.images, "background") === connectionId
           ? { ...current, places: { ...current.places, [key]: { ...place, art: repainting(place.art, at) } } }
@@ -364,19 +397,25 @@ export async function paintPlaceNow(
  * too. A painting it replaces is kept as `painted` (the header). 400 for a url the library does not list, 409 `busy`
  * while the place paints, 404 for a place the story has not been to.
  */
-export async function chooseBackground(deps: ArtDeps, runId: string, name: string, url: string): Promise<PlaceArt> {
+export async function chooseBackground(
+  deps: ArtDeps,
+  runId: string,
+  name: string,
+  url: string,
+  savedPlace?: string,
+): Promise<PlaceArt> {
   const images = imagesOf(deps);
   if (!((await images.backgrounds?.()) ?? []).some((background) => background.url === url)) {
     throw badRequest("That background is not in your Engine library.");
   }
-  const key = placeKey(name);
+  const key = selectedKey(name, (await deps.store.readDoc(worldId(runId), normalizeWorld))?.places, savedPlace);
   const release = startPaint(runId, ownerOf(key));
   if (!release) throw busy("This place is being painted.");
   try {
     const art: Paint = { state: "ready", at: new Date().toISOString(), url };
     const world = await deps.store.updateDoc(worldTarget(runId), normalizeWorld, (current) => {
       const place = current.places[key];
-      if (!place) throw notFound("place in this story");
+      if (!place || (savedPlace && place.name !== savedPlace)) throw notFound("place in this story");
       // A ready place is never painted again, so it has at most this one painting to keep.
       const painted = place.art?.ref?.startsWith(GALLERY_REF_PREFIX) ? place.art : place.painted;
       return { ...current, places: { ...current.places, [key]: { ...place, art, ...(painted ? { painted } : {}) } } };

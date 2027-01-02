@@ -56,7 +56,7 @@ export async function suggestSlpPageStyle(db: DB, accountId: string): Promise<Sl
   const account = await noodle.getNoodlerAccountById(accountId);
   if (!account) return { ok: false, status: 404, error: "Creator account not found" };
   const source = await noodle.resolveAccountSource(account).catch(() => null);
-  if (!source) return { ok: false, status: 409, error: "This Creator has no linked Character card to read." };
+  if (!source) return { ok: false, status: 409, error: "This creator has no linked character card to read." };
   const mode = account.settings.privacy.identityDisclosure ?? "hinted";
   const canon = await resolveCreatorCharacterCanon(db, source, mode);
   const stagePersonality = account.settings.privacy.stagePersonality ?? "";
@@ -64,7 +64,7 @@ export async function suggestSlpPageStyle(db: DB, accountId: string): Promise<Sl
     return {
       ok: false,
       status: 409,
-      error: "This Creator's card has too little to go on. Add to the card, or set the style by hand.",
+      error: "This creator's card has too little to go on. Add to the card, or set the style by hand.",
     };
   const settings = await noodle.getSettings();
   const connection = await resolveSlurpTextConnection(createConnectionsStorage(db), settings.generationConnectionId);

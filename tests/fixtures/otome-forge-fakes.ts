@@ -163,7 +163,7 @@ export interface FakeRuntimeOptions {
    */
   growthReply?: (messages: CapabilityLanguageModelMessage[]) => string;
   /** The key image prompt writer's reply, from the line it marks (fakeCgPromptReply by default). */
-  cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string;
+  cgPromptReply?: (marked: string, messages: CapabilityLanguageModelMessage[]) => string | Promise<string>;
   /** The lines the fake writes for the personality quiz's calls (#2174); the default is fakeQuizReply. */
   quizReply?: (messages: CapabilityLanguageModelMessage[]) => string;
   debugAgents?: boolean;
@@ -326,7 +326,7 @@ export function createFakeRuntime(options: FakeRuntimeOptions = {}) {
       // marked line, so every test's scripted replies still line up with the calls it really cares about.
       if (messages[0]?.content.startsWith("You write the prompt an image model paints one key image")) {
         const marked = /^>>> (.*)$/mu.exec(messages.at(-1)?.content ?? "")?.[1] ?? "";
-        return { content: (options.cgPromptReply ?? fakeCgPromptReply)(marked, messages), finishReason: "stop" };
+        return { content: await (options.cgPromptReply ?? fakeCgPromptReply)(marked, messages), finishReason: "stop" };
       }
       // #2174: opening a story queues its love interests' quiz answers; the fake answers those calls itself too.
       if (isQuizCall(messages))

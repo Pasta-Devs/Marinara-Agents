@@ -5,11 +5,12 @@
 // What leaves the browser: at most the one templated line about today (C/lib/cycle.ts careLine), and only from this
 // press. The tracker is read again as the request starts, so a change made in another tab since the window drew the
 // button (Keep it off the model, the tracker turned off, Delete all) is what counts. "Keep it off the model" sends
-// nothing at all: one of their comfort lines answers (written in advance, like Rough day). The tracker's mode is the
-// only switch: no debug setting holds the line back (#2586), so while the server logs model requests in full
-// (DEBUG_AGENTS or a debug log level) the Engine writes the line into its server log. The server stores nothing, and
-// answers with a comfort line itself when they have no bible yet or the model call fails. A note is kept only for the
-// day and the state it answers, and only while the tracker is still on.
+// nothing at all: one of their comfort lines answers (written in advance, like Rough day). In the Marinara app that is
+// always the mode (#3121, C/lib/cycle-storage.ts readCycle). The tracker's mode is the only switch: no debug setting
+// holds the line back (#2586), so while the server logs model requests in full (DEBUG_AGENTS or a debug log level) the
+// Engine writes the line into its server log. The server stores nothing, and answers with a comfort line itself when
+// they have no bible yet or the model call fails. A note is kept only for the day and the state it answers, and only
+// while the tracker is still on.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { Feather, Play, RotateCcw, Square } from "lucide-react";

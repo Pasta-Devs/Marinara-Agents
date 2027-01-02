@@ -270,6 +270,7 @@ async function openOtome(
         JSON.stringify({
           state: {
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,
@@ -1139,6 +1140,188 @@ function createArcStub({ ruptureAtGate = false }: { ruptureAtGate?: boolean } = 
   return { stub, answer };
 }
 
+test("Otome Hearth #3107: a side story's window closes while it is planned; Story shows it, its failure and Cancel", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(150_000);
+  const calls: Call[] = [];
+  const fixture = createArcStub();
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const base = `/api/otome-forge/runs/${RUN}`;
+  // What the server says of the story planned in the background (S/routes/background-plans.ts).
+  let plan: Json | undefined;
+  let asked = 0;
+  const planned = (path: string) => fixture.answer({ method: "POST", path: `${base}${path}` } as Call);
+  const answer = (call: Call): Answer | undefined => {
+    const story = /\/(repairs|routes)\/([^/]+)(?:\/next)?$/u.exec(call.path);
+    if (call.method === "POST" && story) {
+      if (plan?.state === "planning")
+        return plan.ask === call.body?.ask
+          ? { status: 200, json: { plan } }
+          : { status: 409, json: { error: "A plan is already in progress.", code: "conflict" } };
+      plan = {
+        id: `plan-${(asked += 1)}`,
+        kind: story[1] === "routes" ? "route" : "repair",
+        cast: [story[2]],
+        ask: call.body?.ask,
+        state: "planning",
+      };
+      return { status: 200, json: { plan } };
+    }
+    if (call.path === `${base}/side-stories/cancel`) {
+      const { id, ask } = call.body!;
+      if (id ? plan?.id === id : plan?.ask === ask) plan = undefined;
+      return { status: 200, json: { ok: true } };
+    }
+    const reply = fixture.answer(call);
+    return call.path === `${base}/story`
+      ? { ...reply!, json: { ...(reply!.json as Json), sideStory: plan ?? null } }
+      : reply;
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openStory(page);
+  const mend = root.getByRole("button", { name: "Make it right with Ilvar Thorne" });
+  const dialog = page.getByRole("dialog", { name: "Making it right with Ilvar Thorne" });
+  const status = root.getByRole("region", { name: "Making it right with Ilvar Thorne" });
+
+  // Close: the plan goes on, and Story says so.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  await expect(dialog).toContainText("You can leave meanwhile");
+  await expect(dialog.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await page.screenshot({ path: testInfo.outputPath("01-window.png") });
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(status.getByRole("status")).toContainText("Planning how to make it right with Ilvar Thorne…");
+  await page.screenshot({ path: testInfo.outputPath("02-story.png") });
+  expect(posts(calls, `/repairs/${ILVAR}`).map((call) => call.body?.background)).toEqual([true]);
+
+  // Another story waits for it, and asks for nothing.
+  await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();
+  const other = page.getByRole("dialog");
+  await expect(other).toContainText("Another story is being planned.");
+  await other.getByRole("button", { name: "Close" }).last().click();
+  expect(posts(calls, `/routes/${CASSIAN}/next`)).toHaveLength(0);
+
+  // Opened again, its window shows the same plan. It fails there, and once closed the failure is gone for good.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`)).toHaveLength(1);
+  const failure = {
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  plan = { ...plan!, ...failure };
+  await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.", { timeout: 15_000 });
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect(status).toHaveCount(0);
+  await expect.poll(() => plan).toBeUndefined();
+
+  // It fails while the window is closed: Story says why, and Try again plans it again in its window.
+  await mend.click();
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  plan = { ...plan!, ...failure };
+  await expect(status.getByRole("alert")).toContainText("No connection is set for this.", { timeout: 15_000 });
+  await page.screenshot({ path: testInfo.outputPath("03-failed.png") });
+  await status.getByRole("button", { name: "Try again" }).click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`)).toHaveLength(3);
+
+  // Cancel on the Story screen stops this plan, not the story's own writing.
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
+  expect(posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ id: "plan-3" });
+
+  // So does Cancel before the request is answered, which names the request. Asked for again on the next visit, the story
+  // is planned, whatever becomes of the first request.
+  const once = { times: 1 };
+  const repair = `**${base}/repairs/${ILVAR}`;
+  const menu = root.getByRole("navigation", { name: "Game menu" });
+  let first = "";
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  const hold = async (route: Route) => {
+    first = route.request().postDataJSON().ask;
+    await held;
+    await route.abort();
+  };
+  await page.route(repair, hold, once);
+  await mend.click();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect.poll(() => posts(calls, "/side-stories/cancel").at(-1)!.body).toMatchObject({ ask: first });
+  expect(first).toBeTruthy();
+  const cancels = posts(calls, "/side-stories/cancel").length;
+  expect(calls.filter((call) => call.path === `${base}/cancel`)).toHaveLength(0);
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await menu.getByRole("button", { name: "Album" }).click();
+  await expect(mend).toHaveCount(0);
+  await menu.getByRole("button", { name: "Story" }).click();
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  release();
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await expect(status.getByRole("status")).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, "/side-stories/cancel")).toHaveLength(cancels);
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
+
+  // The answer is lost on the way, and the plan fails before Story is read again: its own failure shows.
+  const lose = (route: Route) => {
+    plan = { id: "plan-lost", kind: "repair", cast: [ILVAR], ask: route.request().postDataJSON().ask, ...failure };
+    return route.abort();
+  };
+  await page.route(repair, lose, once);
+  await mend.click();
+  await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
+  await dialog.getByRole("button", { name: "Not now" }).click();
+  await expect.poll(() => plan).toBeUndefined();
+
+  // The answer is lost, and Try again comes before Story is read again: it is the same request, so its plan shows.
+  let read = () => {};
+  const reading = new Promise<void>((done) => (read = done));
+  const story = (url: URL) => url.pathname === `${base}/story`;
+  const slow = (route: Route) => reading.then(() => route.fallback());
+  await page.route(
+    repair,
+    (route) => {
+      first = route.request().postDataJSON().ask;
+      plan = { id: "plan-again", kind: "repair", cast: [ILVAR], ask: first, state: "planning" };
+      return route.abort();
+    },
+    once,
+  );
+  await page.route(story, slow);
+  await mend.click();
+  await dialog.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  expect(posts(calls, `/repairs/${ILVAR}`).at(-1)!.body!.ask).toBe(first);
+  read();
+  await page.unroute(story, slow);
+  await dialog.getByRole("button", { name: "Close" }).last().click();
+  await status.getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveCount(0);
+
+  // Ready with the window closed: it never opens by itself, and waits on the Story screen.
+  await root.getByRole("button", { name: "Begin Cassian’s next chapter" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
+  planned(`/routes/${CASSIAN}/next`);
+  plan = { ...plan!, state: "ready", key: ROUTE_KEY };
+  await expect(root.getByText("The Workshop at Midnight").first()).toBeVisible({ timeout: 15_000 });
+  await expect(root.locator(".of-dialogue")).toHaveCount(0);
+
+  // Ready with the window open: the chapter opens, as it did before.
+  await mend.click();
+  await expect(dialog).toContainText("Planning how to make it right with Ilvar Thorne…");
+  planned(`/repairs/${ILVAR}`);
+  plan = { ...plan!, state: "ready", key: REPAIR_KEY };
+  await expect(root.getByRole("heading", { level: 1 })).toContainText("What the rain kept", { timeout: 15_000 });
+  expect(pageErrors).toEqual([]);
+});
+
 test("Otome Forge arcs: a rupture's banner plans the repair, routes open, wait or stay shut, and a gate shows its stage", async ({
   page,
 }, testInfo) => {
@@ -1750,12 +1933,15 @@ test("Otome Hearth imageless play: old locations and key moments can be painted 
   await paintPlace.click();
   let review = page.getByRole("dialog");
   await expect(review.getByLabel("Prompt", { exact: true })).toHaveValue("Glass dome, night, rain.");
+  const target = { place: "The Observation Room", savedPlace: "The Observation Room" };
+  expect(posts(calls, "/art/place/prompt")[0]!.body).toMatchObject(target);
   await expect(review.getByText("Paints 1 image", { exact: true })).toBeVisible();
   expect(posts(calls, "/art/place")).toEqual([]);
   await review.getByRole("button", { name: "Paint", exact: true }).click();
   await expect(review).toHaveCount(0);
   await expect(paintPlace).toHaveCount(0);
   expect(posts(calls, "/art/place")).toHaveLength(1);
+  expect(posts(calls, "/art/place")[0]!.body).toMatchObject(target);
   await expect(description).toHaveCount(0);
   await next(root);
   await next(root);
@@ -1775,6 +1961,67 @@ test("Otome Hearth imageless play: old locations and key moments can be painted 
   expect(posts(calls, "/art/cg")).toHaveLength(1);
   expect(posts(calls, "/art/paint")).toEqual([]);
   expect(posts(calls, "/api/audio/generate")).toEqual([]);
+});
+
+test("#3154: Paint this scene asks for a picture of the line being read, and reading goes on while it paints", async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const fixture = createSceneStub({ audio: false });
+  const planned = fixture.beat0.cg;
+  const calls: Call[] = [];
+  let landed: () => void = () => {};
+  const painted = new Promise<void>((resolve) => (landed = resolve));
+  await stubRoutes(
+    page,
+    (call) => {
+      if (call.path.endsWith("/art/cg")) {
+        const art = { state: "ready", at: now(), url: planned.art.url };
+        fixture.beat0.cg = { ...call.body!.line, cast: ["Ilvar Thorne"], asked: true, art };
+        return { status: 200, json: { art } };
+      }
+      // The paint put it in the Album already.
+      if (call.path.endsWith("/art/cg/seen")) return { status: 200, json: { unlocked: false, album: { cgs: [] } } };
+      return fixture.answer(call);
+    },
+    calls,
+  );
+  // Its paint takes as long as the test says (the newest route is asked first).
+  await page.route("**/art/cg", async (route) => {
+    await painted;
+    await route.fallback();
+  });
+  // The scene's own key moment is still to come: the button says so, and does nothing.
+  let root = await openStory(page);
+  await root.getByRole("button", { name: "Continue", exact: true }).first().click();
+  await expect(displayedLine(root)).toHaveText("Rain needles the glass dome.");
+  await setReaderControlsExpanded(root);
+  const later = root.getByRole("button", { name: /picture comes later/u });
+  await expect(later).toHaveAttribute("aria-disabled", "true");
+  await later.click({ force: true });
+  expect(posts(calls, "/art/cg")).toEqual([]);
+
+  fixture.beat0.cg = undefined as never;
+  root = await openStory(page);
+  await root.getByRole("button", { name: "Continue", exact: true }).first().click();
+  await expect(displayedLine(root)).toHaveText("Rain needles the glass dome.");
+  await next(root);
+  await setReaderControlsExpanded(root);
+  const ask = root.getByRole("button", { name: /^Paint this scene · 1 call, 1 image/u });
+  await page.screenshot({ path: testInfo.outputPath("3154-paint-this-scene.png") });
+  await ask.click();
+  await expect(root.getByRole("button", { name: "Painting…" })).toHaveAttribute("aria-disabled", "true");
+  // Reading goes on, with the scene as it was.
+  await next(root);
+  await expect(root.getByRole("img", { name: "An illustration: Ilvar Thorne" })).toHaveCount(0);
+  await expect(root.getByText("A moment to keep")).toHaveCount(0);
+  landed();
+  await expect(root.getByRole("img", { name: "An illustration: Ilvar Thorne" })).toBeVisible();
+  await expect(root.getByText("New CG")).toBeVisible();
+  expect(posts(calls, "/art/cg").map((call) => call.body!.line)).toEqual([{ at: 1 }]);
+  await setReaderControlsExpanded(root);
+  await expect(root.getByRole("button", { name: /already has a picture/u })).toHaveAttribute("aria-disabled", "true");
+  await page.screenshot({ path: testInfo.outputPath("3154-painted.png") });
 });
 
 test("Otome Hearth story header: a painted picture whose file fails to load gets its description back (#1941)", async ({
@@ -2444,12 +2691,14 @@ test.describe("Otome Forge reader mobile", () => {
       };
       await openTools();
       const tools = secondary.getByRole("button");
-      await expect(tools).toHaveCount(7);
+      await expect(tools).toHaveCount(8);
       expect(await tools.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")))).toEqual([
         "Auto",
         "Skip what you’ve read",
         "Hide the text",
         "Backlog",
+        // #3154: the scene's own key moment comes on a later line.
+        expect.stringMatching(/picture comes later/u),
         expect.stringMatching(/^Rewrite this scene/u),
         "Edit the lines of this scene you’ve read",
         "Ease off",
@@ -2465,6 +2714,7 @@ test.describe("Otome Forge reader mobile", () => {
         expect(box.width).toBeGreaterThanOrEqual(44);
         expect(box.height).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeCloseTo(boxes[0]!.x, 0);
+        expect(box.width).toBeCloseTo(boxes[0]!.width, 0);
         if (i) expect(box.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height);
       }
       if (viewport.width > viewport.height) {
@@ -2484,6 +2734,7 @@ test.describe("Otome Forge reader mobile", () => {
         const box = (await tool.boundingBox())!;
         expect(box.y).toBeGreaterThanOrEqual(0);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+        expect(await tool.innerText()).toBe("");
         const center = await centeredIcon(tool);
         expect.soft(Math.abs(center - moreCenter), "secondary button directly below More").toBeLessThanOrEqual(1);
       }
@@ -3653,7 +3904,6 @@ test("Otome Hearth card link: a generated LI keeps their story and art while an 
   await expect(form.getByRole("option", { name, exact: true })).toHaveCount(1);
   await root.getByRole("button", { name: "Show spoilers" }).click();
   await expect(root.getByText(bible.publicFace, { exact: true })).toBeVisible();
-  await expect(root.getByText("Card canon wins.", { exact: true })).toHaveCount(0);
   const reloadedLinkedConfigAt = await playNote("Maukie card voice", cardId, true);
   form = await openLink();
   await form.getByRole("combobox", { name: "Character card" }).selectOption("");
@@ -3668,7 +3918,6 @@ test("Otome Hearth card link: a generated LI keeps their story and art while an 
   await expect(form.getByRole("combobox", { name: "Character card" })).toHaveValue("");
   await root.getByRole("button", { name: "Show spoilers" }).click();
   await expect(root.getByText(bible.publicFace, { exact: true })).toBeVisible();
-  await expect(root.getByText("Card canon wins.", { exact: true })).toHaveCount(0);
   expect(posts(calls, "/card").map((call) => call.body!.cardId)).toEqual([cardId, null]);
   for (const call of posts(calls, "/card")) {
     expect(Object.keys(call.body!).sort()).toEqual(["cardId", "debugMode", "timeZone"]);
@@ -3720,7 +3969,7 @@ test("Otome Hearth Settings fills its frame and exposes every tab on desktop and
     "Memories",
     "Content",
     "Connections",
-    "Images",
+    "Images & videos",
     "Audio",
     "Tracker",
     "Privacy & data",
@@ -3951,6 +4200,29 @@ test("Otome Hearth cast repaint actions share one row with separate image costs"
   expect(posts(calls, "/art/expressions/prompt")).toEqual([]);
 });
 
+/** Kaveh's friend bible (#2475), as Your cast reads it. */
+const KAVEH_BIBLE: Json = {
+  age: 24,
+  role: "Architect",
+  howWeMet: "Neighbours.",
+  publicFace: "Sharp-tongued.",
+  personality: "Proud, secretly soft.",
+  wound: "A failed bridge.",
+  want: "To build something that lasts.",
+  need: "To let someone help.",
+  fear: "Being ordinary.",
+  flaws: ["stubborn"],
+  virtues: ["loyal"],
+  voice: { register: "Precise.", tics: ["Honestly."] },
+  likes: ["blueprints"],
+  dislikes: ["mess"],
+  growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
+  onLis: { [ILVAR]: { stance: "ships", why: "ILVAR-STANCE-WHY" } },
+  onHer: "Worried she works too hard.",
+  arcana: "star",
+  look: { identityLine: "tall, ash hair", outfitLine: "linen coat", presentation: "man" },
+};
+
 test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend takes someone she has met with a card", async ({
   page,
   isMobile,
@@ -3972,27 +4244,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
     cardId: "card-kaveh-alt",
   };
   // #2475: his friend bible, for Your cast.
-  let friendBible: Json = {
-    age: 24,
-    role: "Architect",
-    howWeMet: "Neighbours.",
-    publicFace: "Sharp-tongued.",
-    personality: "Proud, secretly soft.",
-    wound: "A failed bridge.",
-    want: "To build something that lasts.",
-    need: "To let someone help.",
-    fear: "Being ordinary.",
-    flaws: ["stubborn"],
-    virtues: ["loyal"],
-    voice: { register: "Precise.", tics: ["Honestly."] },
-    likes: ["blueprints"],
-    dislikes: ["mess"],
-    growth: { "1": "RANK-ONE", "2": "RANK-TWO", "3": "RANK-THREE", "4": "RANK-FOUR", "5": "RANK-FIVE" },
-    onLis: { [ILVAR]: { stance: "ships", why: "ILVAR-STANCE-WHY" } },
-    onHer: "Worried she works too hard.",
-    arcana: "star",
-    look: { identityLine: "tall, ash hair", outfitLine: "linen coat", presentation: "man" },
-  };
+  let friendBible: Json = KAVEH_BIBLE;
   const calls: Call[] = [];
   const answer = (call: Call): Answer | undefined => {
     const path = call.path.replace(/^\/api\/otome-forge/u, "");
@@ -4071,7 +4323,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await expect(root.getByRole("heading", { name: "Friends", exact: true })).toBeVisible();
   const friends = root.getByRole("list", { name: "Friends", exact: true });
   // Export Bibles, which saves the friends' bibles too, comes after them at the end of Your cast.
-  await expect(friends.locator("xpath=following::button[normalize-space(.)='Export Bibles']")).toBeVisible();
+  await expect(friends.locator("xpath=following::button[normalize-space(.)='Export bibles']")).toBeVisible();
   const card = friends.getByRole("listitem").filter({ hasText: "Kaveh" });
   await expect(card.getByText("Friend · he/him", { exact: true })).toBeVisible();
   await expect(card.getByRole("form", { name: "Image appearance for Kaveh", exact: true })).toBeVisible();
@@ -4107,7 +4359,7 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await page.mouse.move(0, 0);
   await root.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    root.getByText("Friends are always adults: the age must be a whole number, 18 or older.", { exact: true }),
+    root.getByText("This friend is an adult, so the age must be a whole number, 18 or older.", { exact: true }),
   ).toBeVisible();
   expect(posts(calls, `/friends/${kaveh.id}/bible`)).toEqual([]);
   await age.fill("24");
@@ -4122,7 +4374,105 @@ test("#2458: Otome Hearth's Story lists her friends with stars, and Add a friend
   await page.screenshot({ path: testInfo.outputPath("friends-bible.png") });
 });
 
-test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and Pinball while a hangout plans", async ({
+test("#3150: Add a friend takes an age, a child friend's bible keeps it under 18, and a hangout with them offers no underwear", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  await page.setViewportSize({ width: isMobile ? 390 : 1280, height: isMobile ? 844 : 720 });
+  await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  const fixture = createSceneStub({ images: false, audio: false });
+  const view = fixture.stub.view as Json;
+  view.friends = [];
+  const wren = {
+    ...(view.lis as Json[])[0]!,
+    id: "li-wren-0009",
+    name: "Wren",
+    level: 1,
+    affectionProgress: { current: 0, required: 200 },
+    arc: 1,
+    child: true,
+  };
+  const bible: Json = { ...KAVEH_BIBLE, age: 11, role: "The lamplighter's ward" };
+  const calls: Call[] = [];
+  const answer = (call: Call): Answer | undefined => {
+    const path = call.path.replace(/^\/api\/otome-forge/u, "");
+    if (path === `/runs/${RUN}/friends/met`) return { status: 200, json: { met: [], block: null } };
+    if (path === `/runs/${RUN}/friends` && call.method === "POST") {
+      view.friends = [wren];
+      return { status: 200, json: { friend: { id: wren.id, name: wren.name } } };
+    }
+    if (path === `/runs/${RUN}/friends/${wren.id}/bible`) return { status: 200, json: { bible } };
+    if (path === `/runs/${RUN}/hangouts`) return { status: 200, json: { hangouts: [], free: [wren.id] } };
+    if (path === `/runs/${RUN}/album`) {
+      return { status: 200, json: { cgs: [], memories: [], timeline: [], favorites: [], soundtrack: [], tells: {} } };
+    }
+    if (path === `/runs/${RUN}/wardrobe`) {
+      const base = { id: "base", owner: "me", name: "", art: null, worn: false, wearable: true, unopened: false };
+      const me = [
+        base,
+        { ...base, id: "my-wardrobe-1-a1", name: "Evening coat" },
+        { ...base, id: "costume-underwear-me", name: "Plain cotton", worn: true },
+      ];
+      return { status: 200, json: { him: {}, me, couples: [], noticed: null, noticing: false } };
+    }
+    const reply = fixture.answer(call);
+    if (path === `/runs/${RUN}/story` && reply?.json) return { ...reply, json: { ...reply.json, friendBlock: null } };
+    return reply;
+  };
+  await stubRoutes(page, answer, calls);
+  const root = await openStory(page);
+  await root
+    .getByRole("region", { name: "Friends", exact: true })
+    .getByRole("button", { name: "Add a friend", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Add a friend" });
+  await dialog.getByRole("radio", { name: "Someone new", exact: true }).check();
+  await dialog.getByRole("textbox", { name: "Their name", exact: true }).fill("Wren");
+  await dialog.getByText("she/her", { exact: true }).click();
+  const age = dialog.getByRole("spinbutton", { name: "Age (optional)", exact: true });
+  const add = dialog.getByRole("button", { name: "Add them", exact: true });
+  await expect(add).toBeEnabled();
+  await age.fill("0");
+  await expect(age).toHaveAccessibleDescription("Enter the age as a whole number, 1 or more, or leave it blank.");
+  await expect(add).toBeDisabled();
+  await age.fill("11");
+  await expect(age).toHaveAccessibleDescription(/A friend under 18 joins as a child/u);
+  await age.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("friends-add-age.png") });
+  await add.click();
+  await expect(dialog).toBeHidden();
+  expect(posts(calls, "/friends").map((call) => call.body)).toEqual([
+    expect.objectContaining({ source: "new", name: "Wren", age: 11 }),
+  ]);
+
+  // The hangout's looks: her worn underwear is neither offered nor sent.
+  const menu = root.getByRole("navigation", { name: "Game menu" });
+  await menu.getByRole("button", { name: "Album", exact: true }).click();
+  await root.getByRole("tab", { name: "Hangouts", exact: true }).click();
+  await root.getByRole("button", { name: "Plan a hangout", exact: true }).click();
+  const plan = page.getByRole("dialog", { name: "Plan a hangout" });
+  await expect(plan.getByText("Plain cotton", { exact: true })).toBeVisible();
+  await plan.getByRole("button", { name: "Wren", exact: true }).click();
+  await expect(plan.getByText("Evening coat", { exact: true })).toBeVisible();
+  await expect(plan.getByText("Plain cotton", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("hangout-child-looks.png") });
+  await page.keyboard.press("Escape");
+  await expect(plan).toBeHidden();
+
+  await openCast(root);
+  await root.getByRole("button", { name: "Open Wren’s bible (spoilers)", exact: true }).click();
+  await root.getByRole("button", { name: "Show spoilers", exact: true }).click();
+  await root.getByRole("button", { name: "Edit", exact: true }).click();
+  await root.getByRole("spinbutton", { name: "Age", exact: true }).fill("18");
+  await page.mouse.move(0, 0);
+  await root.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    root.getByText("This friend is a child, so the age must be a whole number from 1 to 17.", { exact: true }),
+  ).toBeVisible();
+  expect(posts(calls, `/friends/${wren.id}/bible`)).toEqual([]);
+});
+
+test("#2458, #2459, #3072: a friend's rank story and Wingman, End the story, and Pinball while a hangout plans", async ({
   page,
   isMobile,
 }, testInfo) => {
@@ -4263,10 +4613,10 @@ test("#2458, #2459, #3072: a friend's rank story and Wingman, End the Story, and
     .toEqual([expect.objectContaining({ li: lis[0]!.id })]);
   // End the Story asks first, and says the game ends after the epilogue.
   const ending = root.getByRole("region", { name: "Your ending", exact: true });
-  await ending.getByRole("button", { name: "End the Story", exact: true }).click();
-  const confirm = page.getByRole("dialog", { name: "End the Story?" });
+  await ending.getByRole("button", { name: "End the story", exact: true }).click();
+  const confirm = page.getByRole("dialog", { name: "End the story?" });
   await expect(confirm.getByText(/the game is over/u)).toBeVisible();
-  await confirm.getByRole("button", { name: "End the Story", exact: true }).click();
+  await confirm.getByRole("button", { name: "End the story", exact: true }).click();
   await expect.poll(() => posts(calls, "/ending").length).toBe(1);
   await page.getByRole("dialog").getByRole("button", { name: "Not now", exact: true }).click();
   // A hangout: Kaveh, somewhere he chooses, in what she wears now.
@@ -4593,7 +4943,7 @@ test("#2459: an ended story keeps Story, Wardrobe and the Album, and its Message
   };
   await stubRoutes(page, answer, calls);
   const root = await openStory(page);
-  await expect(root.getByRole("region", { name: "The End", exact: true })).toBeVisible();
+  await expect(root.getByRole("region", { name: "The end", exact: true })).toBeVisible();
   const menu = root.getByRole("navigation", { name: "Game menu" });
   await expect(menu.getByRole("button", { name: "Wish", exact: true })).toHaveCount(0);
   await expect(menu.getByRole("button", { name: "Games", exact: true })).toHaveCount(0);

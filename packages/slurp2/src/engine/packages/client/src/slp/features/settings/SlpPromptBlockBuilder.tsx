@@ -139,7 +139,7 @@ export function SlurpPromptBlockBuilder({
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-bold text-[var(--noodle-accent-foreground)]">
-              {t("ui.slurp.settings.prompts.studioTitle", { defaultValue: "Prompt Studio" })} /{" "}
+              {t("ui.slurp.settings.prompts.studioTitle", { defaultValue: "Prompt studio" })} /{" "}
               {promptGroupName(t, selectedPrompt.group)}
             </p>
             <h2 id="slurp-recipe-workspace-title" className="mt-1 text-xl font-black text-balance sm:text-2xl">

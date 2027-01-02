@@ -19,13 +19,20 @@ const workspaceScreen = readScreen(ltmSourcePaths.sourcesWorkspace);
 const navigation = readFileSync(ltmSourcePaths.navigation, "utf8");
 const interop = readFileSync(ltmSourcePaths.interop, "utf8");
 const detail = readFileSync(ltmSourcePaths.detail, "utf8");
-const activity = readFileSync(ltmSourcePaths.activity, "utf8");
+// The Activity page: its list, the open run beside it, and the words both use.
+const activity = [ltmSourcePaths.activity, ltmSourcePaths.activityDetail, ltmSourcePaths.activityText]
+  .map((path) => readFileSync(path, "utf8"))
+  .join("\n");
 const lastInjectionSummary = readFileSync(ltmSourcePaths.lastInjectionSummary, "utf8");
 const settings = readFileSync(ltmSourcePaths.settings, "utf8");
 const settingsScreen = readScreen(ltmSourcePaths.settings);
+const settingsForm = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-form.ts"), "utf8");
+const settingsRows = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-rows.tsx"), "utf8");
 const vault = readFileSync(ltmSourcePaths.vault, "utf8");
 const vaultScreen = readScreen(ltmSourcePaths.vault);
 const vaultRow = readFileSync(ltmSourcePaths.vaultRow, "utf8");
+const keywordBox = readFileSync(ltmSourcePaths.vaultKeywordBox, "utf8");
+const linkDialog = readFileSync(ltmSourcePaths.vaultLinkDialog, "utf8");
 const bulkAvailability = readFileSync(ltmSourcePaths.bulkAvailability, "utf8");
 const availabilityTabRail = readFileSync(ltmSourcePaths.availabilityTabRail, "utf8");
 const sourceScopeCombobox = readFileSync(ltmSourcePaths.sourceScopeCombobox, "utf8");
@@ -188,31 +195,37 @@ assert.match(activity, /embeddingsAvailable && !indexUnusable/u);
 assert.equal(locale["ui.longTermMemory.activityview.result"], "Result");
 assert.equal(locale["ui.longTermMemory.activityview.notKept"], "Not kept");
 assert.equal(locale["ui.longTermMemory.activityview.notAdded"], "Not added");
-assert.equal(locale["ui.longTermMemory.activityview.settingMinimumRelevance"], "Minimum relevance");
-assert.match(settings, /reasoningEffort: resolved\.reasoningEffort \?\? "low"/u);
+assert.equal(locale["ui.longTermMemory.activityview.settingMinimumRelevance"], "Match strictness");
+assert.match(settingsForm, /reasoningEffort: resolved\.reasoningEffort \?\? DEFAULT_LTM_EXTRACTION_REASONING_EFFORT/u);
 // Slurp's switches are asked about when the Sharing switch turns on, and a yes is applied only after the global PUT
-// succeeded and only when Slurp's row still has that switch on.
-const globalSave = settings.slice(settings.indexOf("const saveSettings"), settings.indexOf("const discard"));
+// succeeded and only when Slurp's row still has that switch on. A yes that comes after the save uses the same check.
+const globalSave = settings.slice(settings.indexOf("const saveSettings"), settings.indexOf("const discard = "));
 assert.doesNotMatch(globalSave, /askSlurpMemories\(|confirm\(/u, "Save never asks about Slurp");
-assert.match(globalSave, /slurpAfter = saved\.longTermMemoryPackageAccess\.slurp2/u);
+assert.match(globalSave, /savedAfter = saved;/u);
 assert.ok(
-  globalSave.indexOf('"PUT"') < globalSave.indexOf("slurpAfter = saved.longTermMemoryPackageAccess") &&
-    globalSave.indexOf("slurpAfter = saved.longTermMemoryPackageAccess") <
+  globalSave.indexOf('"PUT"') < globalSave.indexOf("savedAfter = saved;") &&
+    globalSave.indexOf("savedAfter = saved;") <
+      globalSave.indexOf("if (!slurpSwitchOn(savedAfter, setting)) continue;") &&
+    globalSave.indexOf("if (!slurpSwitchOn(savedAfter, setting)) continue;") <
       globalSave.indexOf("slurpAccepted.current.delete(setting)") &&
-    globalSave.indexOf("slurpAccepted.current.delete(setting)") < globalSave.indexOf('"PATCH"'),
+    globalSave.indexOf("slurpAccepted.current.delete(setting)") < globalSave.indexOf("await applySlurp(setting)"),
   "a remembered Slurp yes must follow the global PUT",
 );
-assert.match(globalSave, /setting === "flavourFromAgents" \? slurpAfter\?\.read : slurpAfter\?\.add/u);
+assert.match(settings, /if \(slurpSwitchOn\(savedNow\.current, setting\)\) return applySlurp\(setting\);/u);
+assert.equal(settings.match(/"PATCH"/gu)?.length, 1, "Slurp's switch is only sent from applySlurp");
 assert.equal(settings.match(/askSlurpMemories\(/gu)?.length, 1);
-assert.match(settings, /if \(read\) void askSlurp\("flavourFromAgents"\)/u);
-assert.match(settings, /if \(add\) void askSlurp\("shareWithMemory"\)/u);
-const discardBody = settings.slice(settings.indexOf("const discard"), settings.indexOf("const resetSettings"));
+assert.match(settings, /if \(change\.read \|\| change\.add\) void askSlurp\(slurpSetting\)/u);
+const discardBody = settings.slice(settings.indexOf("const discard = "), settings.indexOf("const resetSettings"));
 assert.match(discardBody, /forgetSlurp\(\)/u, "Discard drops a remembered Slurp yes");
-assert.match(
-  settings,
-  /slurpEpoch\.current\[setting\] === epoch\) slurpAccepted\.current\.add\(setting\)/u,
-  "an answer to an older question is not remembered",
+const askBody = settings.slice(settings.indexOf("const askSlurp = "), settings.indexOf("const saveSettings"));
+const staleAnswer = askBody.indexOf('if (outcome !== "accepted" || slurpEpoch.current[setting] !== epoch) return;');
+assert.ok(
+  staleAnswer >= 0 &&
+    staleAnswer < askBody.indexOf("applySlurp(setting)") &&
+    staleAnswer < askBody.indexOf("slurpAccepted.current.add(setting)"),
+  "an answer to an older question is neither sent nor remembered",
 );
+assert.match(settings, /slurp2\?\.\[setting === "flavourFromAgents" \? "read" : "add"\] === true/u);
 assert.match(settings, /memorySettingsSavedIndexRebuilt/u);
 assert.match(settings, /memorySettingsSavedIndexRebuildFailed/u);
 assert.match(settingsScreen, /memorySettingsResetIndexRebuildFailed/u);
@@ -239,11 +252,17 @@ assert.equal(
 );
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.syncSelected_8c57bdb"], undefined);
 assert.equal(locale["ui.longTermMemory.sourcesworkspace.importAllNew"], undefined);
-assert.equal(locale["ui.longTermMemory.activityview.totalTokens"], "Total: {{count}} tokens");
+assert.equal(locale["ui.longTermMemory.activityview.factTotal"], "Total");
 // #1210: the switch gates recall explanations only (extraction/apply logging is separate), lives on the Activity
 // page, saves on its own, and says it applies from the next reply.
 assert.equal(locale["ui.longTermMemory.activityview.recordRecallExplanations"], "Record recall explanations");
 assert.match(locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"], /from the next reply/u);
+// Recording also stores what the AI was sent, so the switch and the export say so.
+assert.match(
+  locale["ui.longTermMemory.activityview.recordRecallExplanationsHint"],
+  /keeps a copy of the memory text sent to the AI/u,
+);
+assert.match(locale["ui.longTermMemory.activityview.exportPrivacyWarning"], /memory text/u);
 assert.equal(locale["ui.longTermMemory.memorysettings.recordDebugActivity"], undefined);
 assert.equal(
   locale["ui.longTermMemory.longtermmemorydetail.savedButNotSearchable"],
@@ -252,7 +271,9 @@ assert.equal(
 assert.match(vaultScreen, /function MemoryAvailabilityWorkbench/u);
 assert.match(vaultScreen, /data-ltm-availability-workbench/u);
 assert.ok(vault.lastIndexOf("data-ltm-availability-summary") < vault.lastIndexOf("data-ltm-details"));
-assert.ok(vault.lastIndexOf("data-ltm-availability-summary") < vault.lastIndexOf("data-ltm-note-layout"));
+// Memory info opens in the open memory itself: under its name and above its text, or as a column beside it when wide.
+assert.ok(vault.lastIndexOf('id="ltm-memory-info"') < vault.lastIndexOf("data-ltm-availability-summary"));
+assert.match(vault, /\[data-ltm-note-open\]\[data-details="true"\] \{[\s\S]*?minmax\(0, 1fr\) 18rem/u);
 assert.match(vault, /availabilityStaged/u);
 assert.match(vaultScreen, /lastPlaceRequired/u);
 assert.match(sharedControls, /lastModeRequired/u);
@@ -275,7 +296,10 @@ assert.match(
   /function BulkAvailabilityWorkbench[\s\S]*?<details\s+data-ltm-availability-picker\s+className="group"/u,
 );
 assert.match(vaultScreen, /<details\s+data-ltm-availability-picker\s+className="group"/u);
-assert.match(vaultScreen, /<summary\s+data-ltm-tab-focus\s+className="mari-editor-action inline-flex/u);
+assert.match(
+  vaultScreen,
+  /<summary\s+data-ltm-tab-focus\s+style=\{\{ minHeight: controlHeight \}\}\s+className="mari-editor-action inline-flex/u,
+);
 assert.match(vaultScreen, /data-ltm-availability-pills[\s\S]*?data-ltm-availability-picker/u);
 assert.doesNotMatch(vaultScreen, /<details\s+data-ltm-availability-picker[^>]*\bopen\b/u);
 assert.doesNotMatch(vault, /selectScopeTarget|scopeSelectionIds|removeScopeGroup/u);
@@ -339,7 +363,6 @@ assert.match(
   vault,
   /draft\.tags\.includes\("imported_character"\)[\s\S]*draft\.tags\.includes\("imported_lorebook"\)/u,
 );
-assert.match(vault, /data-ltm-memory-options/u);
 assert.match(vault, /data-ltm-memory-scope/u);
 assert.match(vault, /currentlyViewingMemoriesIn/u);
 assert.match(vault, /data-ltm-memory-scope-secondary/u);
@@ -357,7 +380,7 @@ assert.match(vault, /placeHidesMemories/u);
 // #1420: both Vault filters are the shared single-place combobox.
 assert.match(
   vault,
-  /<SourceScopeCombobox[\s\S]*testId="vault"[\s\S]*memoryGroups=\{placeMemoryGroups\}[\s\S]*<SourceScopeCombobox[\s\S]*testId="vault-secondary"/u,
+  /<SourceScopeCombobox[\s\S]*testId="vault-secondary"[\s\S]*<SourceScopeCombobox[\s\S]*testId="vault"[\s\S]*memoryGroups=\{placeMemoryGroups\}/u,
 );
 assert.doesNotMatch(vault, /<details\s+data-ltm-memory-scope/u);
 assert.doesNotMatch(vaultScreen, /VaultScopePicker|data-ltm-vault-scope/u);
@@ -435,57 +458,12 @@ assert.match(workspace, /cancelQueries\(\{ queryKey: queryKeys\.pendingDrafts \}
 assert.match(detail, /pendingDraftCount=\{pendingDrafts\.data\?\.drafts \?\? pendingDrafts\.data\?\.count\}/u);
 // An unfiltered Tidy run still names each suggestion's availability.
 assert.match(vault, /placeLabel=\{tidyPlaceLabel\}/u);
-// A save is blocked when the open memory could not be reloaded after Tidy sections.
-assert.match(vault, /staleSectionsSession\.current === editorSession\.current/u);
-// Unsaved edits keep the old sections, so only a clean editor taking a full copy lifts that block: after a reload
-// (Tidy, archive, restore), an Availability save, a story-date save, and a section rename.
-assert.match(
-  vault,
-  /function releaseStaleSections\(startedUnderRuns = tidyRuns\.current\) \{\s*if \(staleSectionsSession\.current !== editorSession\.current \|\| startedUnderRuns !== tidyRuns\.current\) return;\s*staleSectionsSession\.current = null;[^}]*const reloadFailed = reloadFailedMessage\.current;\s*setError\(\(current\) => \(current === reloadFailed \? "" : current\)\);/u,
-);
-// The block's text is kept when it is shown, so a language change cannot hide it from the release.
-assert.match(
-  vault,
-  /function showReloadFailed\(\) \{\s*reloadFailedMessage\.current = localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\);\s*setError\(reloadFailedMessage\.current\);/u,
-);
-assert.equal(vault.match(/showReloadFailed\(\);/gu)?.length, 2);
-assert.doesNotMatch(vault, /setError\(localizeUi\("ui\.longTermMemory\.tidySections\.reloadFailed"\)\)/u);
-// A save that began before the latest Tidy run cannot release the block: Availability, story date and rename remember
-// the run count they began under.
-assert.match(
-  vault,
-  /tidyRuns\.current \+= 1;\s*const session = editorSession\.current;\s*if \(!\(await refreshAfterBatch/u,
-);
-assert.equal(vault.match(/const startedUnderRuns = tidyRuns\.current;/gu)?.length, 3);
-// The count is read before the request is sent, so a response that lands after a Tidy run sees a changed count.
-assert.match(
-  vault,
-  /const startedUnderRuns = tidyRuns\.current;\s*const response = await request<NoteResponse, Pick<LtmNote, "scope" \| "modes">>/u,
-);
-assert.match(
-  vault,
-  /const startedUnderRuns = tidyRuns\.current;\s*const noteId = draft\.id;[^]*?await request<EditorMutationResponse>\(\s*`\/notes\/\$\{encodeURIComponent\(noteId\)\}\/sections\/rename`/u,
-);
-assert.equal(vault.match(/releaseStaleSections\(startedUnderRuns\)/gu)?.length, 3);
-assert.match(vault, /async function applyStoryDate\(changed: LtmNote, startedUnderRuns: number\)/u);
-assert.match(vault, /return \(changed: LtmNote\) => applyStoryDate\(changed, startedUnderRuns\);/u);
-assert.match(vaultScreen, /const onSaved = startSave\(\);\s*try \{/u);
-// Each release site keeps its dirty-draft guard, so unsaved edits never lift the block.
-assert.equal(vault.match(/releaseStaleSections\(\);/gu)?.length, 1);
-assert.equal(vault.match(/if \(!editorWasDirty\) releaseStaleSections\(\);/gu)?.length, 1);
-assert.match(vault, /if \(!editorWasDirty\) releaseStaleSections\(startedUnderRuns\);/u);
-assert.match(
-  vault,
-  /if \(!editorWasDirty && session === editorSession\.current\) releaseStaleSections\(startedUnderRuns\);/u,
-);
-assert.match(
-  vault,
-  /fingerprint\(draftRef\.current\) === submittedFingerprint\)\s*releaseStaleSections\(startedUnderRuns\);/u,
-);
-assert.doesNotMatch(
-  vault,
-  /\n\s*if \(staleSectionsSession\.current === session\) staleSectionsSession\.current = null;/u,
-);
+// Every save of a stored memory names the copy its edits started from, and a refused one is handled, so an old copy
+// never replaces a newer one.
+assert.match(vault, /expectedVersion: version,\s*expectedUpdatedAt: updatedAt/u);
+assert.equal(vault.match(/\.\.\.expectedCopy\(draft\)/gu)?.length, 2);
+assert.match(vault, /\.\.\.expectedCopy\(from\)/u);
+assert.match(vault, /code === "ltm_note_version_conflict"/u);
 assert.match(availabilityTabRail, /data-ltm-availability-target/u);
 assert.match(sourceScopeCombobox, /data-ltm-scope-picker-popup/u);
 assert.match(sourceScopeCombobox, /"data-ltm-scope-tab": kind/u);
@@ -522,39 +500,40 @@ assert.match(bulkAvailability, /if \(canApply\) onApply\(\)/u);
 assert.match(bulkAvailability, /removedTargets\.length > 0 && remainingPlaces\.length === 0 && changes/u);
 assert.match(bulkAvailability, /pressedMark/u);
 assert.match(vault, /pending=\{Boolean\(busy\)\}/u);
-assert.match(vault, /if \(busy \|\| batchPendingRef\.current\) return;\s*setAvailabilityOpen\(null\);/u);
+assert.match(vault, /if \(busy \|\| batchPendingRef\.current\) return;\s*setBulkEditOpen\(false\);/u);
 assert.match(vaultScreen, /chat:all/u);
 assert.doesNotMatch(vaultScreen, /branch:all|"branch"/u);
 assert.doesNotMatch(vault, /chooseOneAvailabilityPlace/u);
-assert.match(vaultRow, /line-clamp-2 break-words text-xs leading-5/u);
+// A row's second line is what the memory says, cut short, and how old it is.
+assert.match(vaultRow, /data-ltm-row-preview className="min-w-0 flex-1 truncate"[\s\S]*data-ltm-row-updated/u);
 assert.doesNotMatch(vaultScreen, /line-clamp-2 block/u);
 assert.doesNotMatch(vault, /typeFilter/u);
 assert.doesNotMatch(vault, /filterByType/u);
 assert.doesNotMatch(vault, /characterWithName/u);
-assert.match(vault, /data-ltm-keyword-editor/u);
-assert.match(vault, /getLtmKeywordIntent/u);
-assert.match(vault, /removeLtmKeyword/u);
-assert.match(vault, /setLtmManualKeywords/u);
-assert.match(vault, /data-ltm-keyword-input/u);
-assert.match(vault, /data-ltm-keyword-add/u);
-assert.match(vault, /ui\.longTermMemory\.memoryvault\.addKeyword/u);
-assert.match(vault, /event\.key !== "Enter"/u);
-assert.match(vault, /event\.nativeEvent\.isComposing/u);
-assert.match(vault, /manualKeywordTooLong/u);
-assert.match(vault, /manualKeywordLimit/u);
+assert.match(keywordBox, /data-ltm-keyword-editor/u);
+assert.match(keywordBox, /getLtmKeywordIntent/u);
+assert.match(keywordBox, /removeLtmKeyword/u);
+assert.match(keywordBox, /setLtmManualKeywords/u);
+assert.match(keywordBox, /data-ltm-keyword-input/u);
+assert.match(keywordBox, /ui\.longTermMemory\.memoryvault\.addKeyword/u);
+assert.match(keywordBox, /event\.key !== "Enter"/u);
+assert.match(keywordBox, /event\.nativeEvent\.isComposing/u);
+assert.match(keywordBox, /manualKeywordTooLong/u);
+assert.match(keywordBox, /manualKeywordLimit/u);
 assert.match(vault, /renameDetails/u);
-assert.match(vault, /renameDialogRef/u);
-assert.match(vault, /place-items-center bg-black\/50/u);
-assert.match(vault, /mari-editor-panel w-full max-w-md space-y-3 p-3 shadow-xl/u);
+assert.match(vault, /<ModalDialog\s+title=\{localizeUi\("ui\.longTermMemory\.memoryvault\.renameDetails"\)\}/u);
 assert.doesNotMatch(vault, /max-w-72/u);
 assert.match(vault, /details\[open\] > summary/u);
 assert.match(vault, /localizeUi\("ui\.longTermMemory\.memoryvault\.keywordsAndLinks"\)/u);
 assert.doesNotMatch(vault, /memoryvault\.(memoryOptions|memoryInfo|showMemoryInfo|hideMemoryInfo)/u);
 assert.match(
   vault,
-  /<Button\s+onClick=\{\(\) => \{\s+const next = !detailsOpen;[\s\S]*?aria-pressed=\{detailsOpen\}[\s\S]*?data-ltm-details-toggle[\s\S]*?memoryvault\.memoryDetails"\)\}\s+<\/Button>/u,
+  /<Button\s+data-ltm-details-toggle\s+aria-expanded=\{detailsOpen\}\s+aria-controls=\{detailsOpen \? "ltm-memory-info" : undefined\}[\s\S]*?memoryvault\.memoryDetails"\)\}\s+<\/Button>/u,
 );
-assert.match(vault, /label: localizeUi\("ui\.longTermMemory\.memoryvault\.memoryDetails"\)/u);
+assert.match(
+  vault,
+  /data-ltm-note-inspector\s+aria-label=\{localizeUi\("ui\.longTermMemory\.memoryvault\.memoryDetails"\)\}/u,
+);
 assert.doesNotMatch(vault, /<Braces aria-hidden="true" size="1rem" className="shrink-0" \/>/u);
 assert.doesNotMatch(vault, /<Check aria-hidden="true" size="1rem" className="shrink-0" \/>\n\s*\{saveState/u);
 assert.match(vault, /beginRename/u);
@@ -566,9 +545,8 @@ assert.match(vault, /changeNewMemoryType/u);
 assert.doesNotMatch(vault, /typeAndSubjects/u);
 assert.equal(locale["ui.longTermMemory.memoryvault.nameThisDetail"], "Name the section");
 assert.equal(locale["ui.longTermMemory.memoryvault.createNewMemoryDetail"], "Add new memory section");
-assert.equal(locale["ui.longTermMemory.memoryvault.memoryTypeValue"], "Memory type: {{type}}");
 assert.equal(locale["ui.longTermMemory.memoryvault.currentlyViewingMemoriesIn"], "Currently viewing memories in:");
-assert.equal(locale["ui.longTermMemory.memoryvault.combineWithPlace"], "Also in:");
+assert.equal(locale["ui.longTermMemory.memoryvault.combineWithPlace"], "Also in");
 assert.equal(locale["ui.longTermMemory.memoryvault.noSecondPlace"], "No second place");
 assert.equal(locale["ui.longTermMemory.memoryvault.combinedScope"], "{{first}} AND {{second}}");
 assert.equal(
@@ -585,25 +563,29 @@ assert.equal(locale["ui.longTermMemory.memoryvault.sortBy"], "Sort by");
 assert.equal(locale["ui.longTermMemory.memoryvault.editSelected"], "Edit selected…");
 assert.equal(locale["ui.longTermMemory.memoryvault.refine"], "Filters");
 assert.equal(locale["ui.longTermMemory.memoryvault.changeAvailability"], undefined);
-// The Filters toggle is a button (so the Select and Sources chips can share its line); its panel holds the status and
-// sort selects, then the second place and the chat-type filter.
+// The Filters toggle is a button beside the search; its panel holds the status and sort selects, then the second place
+// and the chat-type filter.
 assert.match(
   vault,
-  /<button\s+type="button"\s+data-ltm-refine\s+data-ltm-tab-focus\s+aria-expanded=\{refineOpen\}\s+aria-controls=\{refineOpen \? "ltm-vault-filters" : undefined\}/u,
+  /<FiltersButton\s+data-ltm-refine\s+open=\{refineOpen\}\s+active=\{activeRefinements\}\s+aria-controls=\{refineOpen \? "ltm-vault-filters" : undefined\}/u,
 );
 assert.match(
   vault,
-  /<div id="ltm-vault-filters" data-ltm-refine-panel[\s\S]*?memoryvault\.showMemories[\s\S]*?memoryvault\.sortBy[\s\S]*?data-ltm-memory-scope-secondary[\s\S]*?data-ltm-mode-filter/u,
+  /<div\s+id="ltm-vault-filters"\s+data-ltm-refine-panel[\s\S]*?memoryvault\.showMemories[\s\S]*?memoryvault\.sortBy[\s\S]*?data-ltm-memory-scope-secondary[\s\S]*?data-ltm-mode-filter/u,
 );
 assert.doesNotMatch(vault, /<details\s+data-ltm-refine/u);
 // Back up and Restore sit behind the header's "⋯" toggle, not in the controls section.
 assert.match(vault, /data-ltm-vault-more\b/u);
-assert.match(vault, /id="ltm-vault-more-menu" data-ltm-vault-more-menu/u);
+assert.match(vault, /<ActionMenu[\s\S]*?menuId="ltm-vault-more-menu"[\s\S]*?"data-ltm-vault-more-menu": true/u);
 assert.doesNotMatch(vault, /<div className="col-span-2 flex flex-wrap items-center gap-2">\{backup\.buttons\}<\/div>/u);
 assert.equal(locale["ui.longTermMemory.memoryvault.moreVaultActions"], "More vault actions");
-assert.match(vault, /useEffect\(\(\) => \{\s*if \(refineActive\) setRefineOpen\(true\);/u);
-// The closed Filters summary names a non-default status or sort, but only a second place or mode filter opens it.
-assert.match(vault, /const refineActive = Boolean\(secondaryTarget\) \|\| filterModes\.length < modes\.length;/u);
+// Every filter that is not at its default is counted on the button, open or closed, and can be cleared at once.
+assert.match(
+  vault,
+  /const activeRefinements = \[[\s\S]*?statusFilter[\s\S]*?sort !== "updated"[\s\S]*?secondaryTarget[\s\S]*?filterModes\.length < modes\.length[\s\S]*?\]\.filter\(Boolean\)/u,
+);
+assert.match(sharedControls, /aria-expanded=\{open\}[\s\S]*?memoryvault\.refineCount", \{ count: active\.length \}/u);
+assert.match(vault, /data-ltm-refine-clear/u);
 assert.match(vault, /statusFilter !== "all" \? statusLabel\(statusFilter\)/u);
 assert.match(vault, /sort !== "updated"\s*\?\s*localizeUi\("ui\.longTermMemory\.memoryvault\.refineActiveSort"/u);
 assert.equal(locale["ui.longTermMemory.memoryvault.refineActiveSort"], "Sort: {{value1}}");
@@ -626,23 +608,19 @@ assert.match(navigation, /data-ltm-tab-focus/u);
 // #2740: the settings, place-kind and source tab rows are the Engine's Tabs, which draw their own focus ring.
 for (const rail of [settings, availabilityTabRail, sourceScopeCombobox]) assert.match(rail, /<Tabs</u);
 assert.match(detail, /paddingBottom: "var\(--mari-safe-area-inset-bottom, env\(safe-area-inset-bottom\)\)"/u);
-// The prompt-template editor lost its separate select, so it no longer needs a 12rem label column.
-assert.doesNotMatch(settings, /\[data-ltm-prompt-template-grid\] \{\s*grid-template-columns: 12rem/u);
 // #1673: the panel's width decides these, so a narrow panel on a wide window keeps the compact layout.
 assert.doesNotMatch(settings, /sm:grid-cols-4/u);
-assert.equal((settings.match(/<div data-ltm-recall-grid>/gu) ?? []).length, 4);
-assert.match(settings, /\[data-ltm-recall-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u);
+assert.match(
+  settingsRows,
+  /@container ltm-memory-settings \(min-width: 48rem\) \{\s*\[data-ltm-setting-row\],\s*\[data-ltm-setting-row="side"\] \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 20rem\);/u,
+);
 assert.doesNotMatch(detail, /sm:min-h-9|sm:min-w-0|hidden sm:inline|md:flex/u);
 assert.match(detail, /\[data-ltm-add-label\],\s*\[data-ltm-no-chat-label\] \{\s*display: inline;/u);
 assert.match(detail, /\[data-ltm-surface="vault-health-pill"\] \{\s*display: flex;/u);
 assert.match(detail, /\[data-ltm-health-detail\] \{\s*display: inline;/u);
 assert.doesNotMatch(activity, /sm:grid-cols-2/u);
 assert.match(activity, /<dl data-ltm-debug-settings-grid className=/u);
-assert.match(activity, /<div data-ltm-debug-facts-grid className=/u);
-assert.match(
-  activity,
-  /@container ltm-memory-settings \(min-width: 40rem\) \{\s*\[data-ltm-debug-settings-grid\],\s*\[data-ltm-debug-facts-grid\] \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/u,
-);
+assert.match(activity, /<dl data-ltm-debug-facts-grid className=/u);
 const onboarding = readFileSync(join(dirname(ltmSourcePaths.detail), "Onboarding.tsx"), "utf8");
 // Setup is a fixed-size dialog with a 1x sprite, so it needs no window or container breakpoint.
 assert.doesNotMatch(onboarding, /@media \(min-width: 768px\)/u);
@@ -654,7 +632,7 @@ assert.match(workspaceLayout, dvhCap);
 assert.match(vault, /ltmBoundedListCss\("ltm-workspace", /u);
 assert.match(workspace, /ltmBoundedListCss\("ltm-sources", /u);
 assert.doesNotMatch(vault, /max\(20rem, calc\(100vh/u);
-assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*${dvhCap.source}`, "u"));
+assert.match(activity, new RegExp(`\\[data-ltm-debug-list\\] \\{\\s*(?:/\\*[^*]*\\*/\\s*)?${dvhCap.source}`, "u"));
 assert.doesNotMatch(activity, /maxHeight: "calc\(/u);
 // The last two window breakpoints in the settings and setup guide follow their containers too.
 assert.doesNotMatch(onboarding, /sm:p-6/u);
@@ -663,21 +641,12 @@ const promptTemplates = readFileSync(
   "utf8",
 );
 assert.doesNotMatch(promptTemplates, /sm:grid-cols-3/u);
-assert.match(promptTemplates, /<div\s+data-ltm-active-template-grid\s+className="grid gap-3"\s*>/u);
-assert.match(settings, /\[data-ltm-active-template-grid\] \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/u);
-// #1673: the last raw text-style buttons meet the 2.75rem floor instead of a ~20px target.
-assert.match(
-  fixBar,
-  /<button\s+type="button"\s+className="inline-flex min-h-11 items-center underline"\s+onClick=\{\(\) => void integrity\.refetch\(\)\}/u,
-);
-assert.match(
-  settings,
-  /className="inline-flex min-h-11 items-center underline"\s+onClick=\{\(\) => void connections\.refetch\(\)\}/u,
-);
-assert.match(
-  settings,
-  /className="inline-flex min-h-11 items-center underline"\s+onClick=\{\(\) => \{\s*void global\.refetch\(\);/u,
-);
+// Retry is the one shared button everywhere, never underlined text. The text-style buttons left keep the 2.75rem floor.
+assert.match(sharedControls, /export function RetryButton\([\s\S]*?activityview\.retry/u);
+assert.match(fixBar, /<RetryButton [^>]*onClick=\{\(\) => void integrity\.refetch\(\)\}/u);
+assert.match(settingsRows, /function TextButton[\s\S]*?className=\{`inline-flex min-h-11 items-center underline /u);
+assert.match(settings, /<RetryButton [^>]*onClick=\{\(\) => void connections\.refetch\(\)\}/u);
+assert.match(settings, /<RetryButton\s+busy=[\s\S]*?onClick=\{\(\) => \{\s*void global\.refetch\(\);/u);
 // The per-mode "Reset to default" text buttons are gone: the template dropdown lists the default.
 assert.doesNotMatch(settingsScreen, /setActive\(mode, null\)/u);
 assert.doesNotMatch(settingsScreen, /className="(?:text-\[0\.6875rem\] )?underline"/u);
@@ -700,7 +669,7 @@ assert.match(locale["ui.longTermMemory.memoryvault.unsavedNavigationDescription"
 assert.equal(locale["ui.longTermMemory.memoryvault.keepEditing"], "Keep editing");
 assert.equal(locale["ui.longTermMemory.memoryvault.discardAndContinue"], "Discard and continue");
 assert.equal(locale["ui.longTermMemory.memoryvault.saveAndContinue"], "Save and continue");
-assert.match(vault, /extractionImportance/u);
+assert.match(vault, /data-ltm-note-importance/u);
 assert.match(vault, /extractionConfidence/u);
 assert.match(vault, /data-ltm-validation-summary/u);
 assert.match(vault, /data-ltm-vault-feedback/u);
@@ -733,11 +702,9 @@ assert.equal(locale["ui.longTermMemory.memoryvault.deletePermanentlyOne"], "Dele
 assert.equal(locale["ui.longTermMemory.memoryvault.deletePermanentlyOther"], "Delete {{count}} memories permanently");
 assert.equal(locale["ui.longTermMemory.memoryvault.deleteConfirmationExcerpt"], "Excerpt");
 assert.equal(locale["ui.longTermMemory.memoryvault.deleteConfirmationMemoryId"], "Memory ID");
-// #1588: wide-panel row actions show by the workspace container query (LtmWorkspace), not a viewport class.
-assert.match(vaultRow, /data-ltm-note-actions-desktop\s+data-ltm-row-actions="inline"/u);
-assert.doesNotMatch(vaultRow, /data-ltm-note-actions-desktop[\s\S]*opacity-0/u);
-assert.doesNotMatch(vaultRow, /data-ltm-note-actions-desktop[\s\S]*pointer-events-none/u);
-assert.match(vaultRow, /data-ltm-note-actions-open/u);
+// Archive and Delete are always in view on the row, at every width: nothing appears only on hover.
+assert.match(vaultRow, /data-ltm-note-actions\b/u);
+assert.doesNotMatch(vaultRow, /opacity-0|data-ltm-note-actions-(?:desktop|open)/u);
 assert.equal(locale["ui.longTermMemory.memoryvault.undo"], "Undo");
 assert.equal(locale["ui.longTermMemory.memoryvault.archiveSuccessOne"], "{{count}} memory archived.");
 assert.equal(locale["ui.longTermMemory.memoryvault.archiveSuccessOther"], "{{count}} memories archived.");
@@ -780,11 +747,7 @@ assert.ok(
 assert.match(sharedControls, /HTMLAttributes<HTMLDivElement>/u);
 assert.match(sharedControls, /<div\s+role=\{tone === "danger" \? "alert" : "status"\}/u);
 assert.doesNotMatch(vault, /<div role="alert"><StatusSurface tone="danger">/u);
-assert.match(
-  vault,
-  /data-ltm-memory-group=\{type\}\s*>\s*<summary\s+style=\{\{ minHeight: "2\.75rem" \}\}\s+data-ltm-tab-focus/u,
-);
-assert.match(vault, /data-ltm-tab-focus\s+className="flex min-h-11 w-full[\s\S]*moreLinkTypes/u);
+assert.match(vault, /data-ltm-memory-group=\{type\}\s*>\s*<summary\s+data-ltm-tab-focus\s+data-ltm-band/u);
 assert.match(
   detail,
   /\[data-ltm-accent-border\],\s*\[data-ltm-status="success"\]:not\(\.mari-editor-panel\),\s*\[data-ltm-freshness="fresh"\] \{\s*border-color: color-mix\(in srgb, var\(--marinara-editor-accent\) 30%, transparent\);/u,
@@ -808,11 +771,12 @@ assert.doesNotMatch(
   /rounded border[^"`]*px-1\.5 py-0\.5/u,
 );
 assert.match(reviewQueue, /<Chip data-ltm-review-type=/u);
-assert.match(vault, /clearMemorySearch[\s\S]*h-11 w-11/u);
+// The search boxes are the Engine's, which brings its own clear button and clears on Escape.
+assert.match(vault, /<SearchInput[\s\S]*?memoryvault\.searchMemories/u);
 assert.match(sharedControls, /function ModeCheckboxes[\s\S]*min-h-11/u);
 assert.match(vaultScreen, /memoryvault\.chatModes[\s\S]*min-h-11/u);
 assert.match(vault, /data-ltm-note-inspector/u);
-assert.match(vault, /mari-editor-panel min-w-0 space-y-4 p-3/u);
+assert.match(vault, /data-ltm-info-boxes/u);
 assert.match(vault, /copyDiagnostics/u);
 assert.match(vault, /navigatorStates/u);
 assert.match(vault, /scrollTop/u);
@@ -826,16 +790,15 @@ assert.match(picker, /<button[\s\S]*type="button"/u);
 assert.match(sourceScopeCombobox, /aria-controls=\{listId\}/u);
 // One picker row and one set of keys serve every picker (#soup shared picker).
 assert.match(picker, /role="combobox"[\s\S]*aria-activedescendant/u);
-assert.match(picker, /ArrowDown[\s\S]*ArrowUp[\s\S]*Enter[\s\S]*Escape/u);
+assert.match(picker, /ArrowDown[\s\S]*ArrowUp[\s\S]*Enter/u);
 assert.match(sourceScopeCombobox, /pickerRowClass/u);
 assert.match(availabilityTabRail, /pickerRowClass/u);
 assert.match(vault, /<SearchPicker[\s\S]*testId="subject"/u);
-assert.match(vault, /<SearchPicker[\s\S]*testId="link"/u);
+assert.match(linkDialog, /role="listbox"[\s\S]*role="option"/u);
 assert.doesNotMatch(vault, /<datalist|TargetPicker/u);
 assert.match(sharedControls, /Escape[\s\S]*closeRef\.current\(true\)/u);
 assert.match(sharedControls, /focus\(\{ preventScroll: true \}\)/u);
 assert.match(workspaceLayout, /minmax\(17rem, clamp\(20rem, 23%, 28rem\)\)/u);
-assert.match(workspaceLayout, /minmax\(16rem, 22rem\)/u);
 assert.match(workspaceLayout, /prefers-reduced-motion/u);
 assert.match(types, /onSaveRequest\?: \(save:/u);
 assert.match(detail, /onSaveRequest=\{\(save\) =>/u);
@@ -848,8 +811,8 @@ assert.match(sharedControls, /lockedActionProps\(busy\)/u);
 assert.match(detail, /<Button \{\.\.\.lockedActionProps\(repairPending\)\}/u);
 assert.doesNotMatch(detail, /"aria-disabled": true/u);
 assert.match(detail, /finishNavigationPrompt\(decision\)/u);
-assert.match(sharedControls, /aria-modal="true"/u);
-assert.match(sharedControls, /event\.key !== "Tab"/u);
+// Every dialog is the Engine's own, which is modal and keeps Tab inside it.
+assert.match(sharedControls, /<Modal\s+open\s+title=\{title\}\s+onClose=\{onCancel\}/u);
 
 // Pending controls keep keyboard focus: aria-disabled plus a ref guard, with native `disabled`
 // kept only for permanent unavailability.
@@ -919,12 +882,12 @@ for (const file of sourceFiles) {
   }
 }
 assert.deepEqual([...usedKeys].filter((key) => !(key in locale)).sort(), []);
-// "What model to use?" sits in the extraction connection field, under its select, and opens the shared modal (Esc,
+// "What model to use?" sits in the extraction connection row, under its select, and opens the shared modal (Esc,
 // focus trap, focus return); each score's number is its spoken text, the stars are hidden from screen readers.
 const whatModel = readFileSync(join(ltmClientRoot, "settings/WhatModelDialog.tsx"), "utf8");
 assert.match(
   settings,
-  /<Field[^>]*data-ltm-connection-field[\s\S]*?label=\{localizeUi\("ui\.longTermMemory\.memorysettings\.extractionConnection"\)\}[\s\S]*?<Select[\s\S]*?\/>\s*<div className="flex flex-wrap items-center gap-2">\s*<WhatModelButton \/>/u,
+  /<SelectRow\s+data-ltm-connection-field[\s\S]*?label=\{ui\("extractionConnection"\)\}[\s\S]*?\n +>\s*<WhatModelButton \/>/u,
 );
 assert.match(whatModel, /<ModalDialog[\s\S]*initialFocus="\[data-ltm-what-model-close\]"/u);
 assert.match(whatModel, /<span aria-hidden="true"[^>]*>\s*\{scoreStars\(score\)\}/u);
@@ -995,7 +958,7 @@ assert.match(
 assert.match(workspaceScreen, /\{result \? \(\s*<div data-ltm-source-operation-result=\{operation\}/u);
 assert.doesNotMatch(workspaceScreen, /<LiveResult/u);
 assert.match(workspaceScreen, /<Select<LtmMode \| "all">/u);
-assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 accent-/u);
+assert.match(workspaceScreen, /const sourceCheckboxClass = "h-4 w-4 shrink-0 cursor-pointer accent-/u);
 assert.match(workspaceScreen, /linked\.isError[\s\S]*linkedMemoriesCouldNotLoad/u);
 assert.match(workspaceScreen, /!linked\.data \|\| linked\.isError \|\| !previewed/u);
 assert.match(workspace, /tone === "danger"[\s\S]*var\(--destructive\)/u);
@@ -1083,7 +1046,7 @@ assert.match(reviewQueue, /row\.disposition !== "new"/u);
 assert.match(reviewQueue, /reviewContextReady/u);
 assert.match(reviewQueue, /reviewContextFailed/u);
 assert.match(reviewQueue, /memoryContextUnavailable/u);
-assert.match(reviewQueue, /data-ltm-review-rejected-count/);
+assert.match(reviewQueue, /data-ltm-skipped-toggle/);
 assert.match(reviewQueue, /onSaveRequest/);
 assert.match(reviewQueue, /buildPersistedReviewState/);
 assert.match(reviewQueue, /window\.setTimeout/);
@@ -1119,7 +1082,7 @@ assert.match(reviewQueue, /preflightBlocked/u);
 assert.match(reviewQueue, /preflightSummary/u);
 assert.match(
   reviewQueue,
-  /const acceptDisabled = !eligibleIds\.has\(row\.mutation\.id\) \|\| !valid \|\| preflightBlocked/u,
+  /const acceptDisabled = !eligibleIds\.has\(rowId\) \|\| !valid \|\| preflightBlocked \|\| conflicts\.length > 0/u,
 );
 assert.match(reviewQueue, /aria-disabled=\{acceptDisabled \|\| runBusy \|\| undefined\}/u);
 assert.match(reviewQueue, /if \(!runBusy && !acceptDisabled\) void runBatch\("accept", \[row\]\)/u);
@@ -1133,12 +1096,16 @@ assert.match(reviewQueue, /editChangeForTitle/u);
 assert.match(reviewQueue, /data-ltm-review-edit/u);
 assert.match(reviewQueue, /applyChangeForTitle/u);
 assert.match(reviewQueueScreen, /noteById\.get\(mutation\.link\.target\)\?\.title/u);
-assert.match(reviewQueue, /data-ltm-review-summary/u);
-assert.match(reviewQueue, /data-ltm-review-evidence-summary/u);
+// The text and its evidence are on the page; only the rarely needed facts wait behind Details.
+assert.match(reviewQueue, /data-ltm-review-evidence[\s=>]/u);
+assert.match(reviewQueue, /data-ltm-review-details/u);
 assert.match(reviewQueue, /confirmDiscard/u);
 assert.match(reviewQueue, /discardDependentWarning/u);
 assert.match(reviewQueue, /reviewQueueEmpty/u);
-assert.match(reviewQueue, /className=\{workspaceUnavailable \|\| reviewDataUnavailable \? "hidden" : ""\}/u);
+assert.match(
+  reviewQueue,
+  /className=\{workspaceUnavailable \|\| reviewDataUnavailable \? "hidden" : "mari-editor-panel"\}/u,
+);
 assert.equal(locale["ui.longTermMemory.reviewqueue.retryFailed"], "Retry failed actions");
 assert.equal(locale["ui.longTermMemory.reviewqueue.editChangeForTitle"], "Edit {{title}}");
 assert.equal(locale["ui.longTermMemory.reviewqueue.applyChangeForTitle"], "Add {{title}} to memory");
@@ -1161,7 +1128,7 @@ assert.match(locale["ui.longTermMemory.reviewqueue.codeSourceContextUnbound"], /
 assert.match(displayLabels, /catchAllReviewCodes[\s\S]*preflight_blocked[\s\S]*projection_failed/u);
 // Rows follow the run's own mutation ids, a missing source is only claimed once the notes context is ready, and
 // a failed request stays a danger beside ready rows.
-assert.match(reviewQueue, /runMutationIds\.has\(row\.mutation\.id\)/u);
+assert.match(reviewQueue, /runMutationIds\.has\(rowId\)/u);
 assert.match(reviewQueue, /reviewContextReady\s*\?[^;]*missingSourceTitle/u);
 assert.match(reviewQueue, /result\.failed \|\| result\.indexRebuildFailures\.length[\s\S]{0,80}danger/u);
 assert.match(reviewQueue, /humanizeText\(diagnostic\.message\)/u);
@@ -1275,7 +1242,7 @@ assert.match(activity, /settingSemanticMatching/u);
 assert.match(activity, /rejectedCandidatesUpTo/u);
 assert.equal(
   locale["ui.longTermMemory.activityview.rejectedCandidatesUpTo"],
-  "Recorded rejected candidates — up to {{limit}}",
+  "Not added lists up to {{limit}} memories.",
 );
 assert.equal(locale["ui.longTermMemory.activityview.settingSemanticMatching"], "Meaning match");
 assert.equal(locale["ui.longTermMemory.activityview.settingIndex"], "Index");
@@ -1412,12 +1379,12 @@ assert.deepEqual(
   [],
 );
 assert.equal(
-  (reviewQueue.match(/lockedActionProps\(identityLocked, identityLockReasonId\)/gu) ?? []).length,
-  2,
-  "the source select and the rejected-count button share the identity lock reason",
+  (reviewQueue.match(/identityLocked \? identityLockReasonId : undefined/gu) ?? []).length,
+  3,
+  "every Re-extract and Clear rejected control shares the identity lock reason",
 );
 assert.match(reviewQueue, /id=\{identityLockReasonId\}/u);
-assert.ok((reviewQueue.match(/if \(identityLocked\) return;/gu) ?? []).length >= 2);
+assert.ok((reviewQueue.match(/\|\| identityLocked\) return;/gu) ?? []).length >= 2);
 assert.match(reviewQueue, /const acceptReason = !valid[\s\S]*?acceptRowNotEligible/u);
 assert.doesNotMatch(availabilityWorkbench, /(?<!aria-)disabled=\{busy\}/u);
 assert.match(availabilityWorkbench, /\{\.\.\.lockedActionProps\(busy\)\}/u);
@@ -1445,8 +1412,9 @@ assert.doesNotMatch(vault, /if \(!archiveUndo\) setNotice/u);
 assert.match(vault, /import \{ toast \} from "sonner";/u);
 assert.match(
   vault,
-  /toast\.success\(message, \{\s+action: \{\s+label: localizeUi\("ui\.longTermMemory\.memoryvault\.undo"\),\s+onClick: \(event\) => \{[^}]*if \(undoLocked\(\)\) event\.preventDefault\(\);\s+else void undoArchive\(archiveUndoNotes\);\s+\},\s+\},\s+duration: 10_000,\s+\}\)/u,
+  /const undo = \{\s+label: localizeUi\("ui\.longTermMemory\.memoryvault\.undo"\),\s+onClick: \(event: \{ preventDefault: \(\) => void \}\) => \{[^}]*if \(undoLocked\(\)\) event\.preventDefault\(\);\s+else void undoArchive\(archiveUndoNotes\);\s+\},\s+\};/u,
 );
+assert.match(vault, /toast\.success\(message, \{ action: undo, duration: 10_000 \}\)/u);
 assert.doesNotMatch(vault, /data-ltm-archive-undo-caption|\barchiveUndo\b/u);
 assert.doesNotMatch(vault, /<LiveResult/u);
 // A memory that is already global is blocked under its own reason, not under a last place it never had.
@@ -1473,10 +1441,10 @@ assert.doesNotMatch(vault, /error: (?:response|result)\.rebuild\.error \?\? ""/u
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStale", \{ error \}/gu)?.length, 1);
 assert.equal(vault.match(/"ui\.longTermMemory\.memoryvault\.savedButRecallIsStaleNoError"/gu)?.length, 1);
 assert.equal(vault.match(/warnRecallStale\(localizeUi, (?:response|result)\.rebuild\.error\)/gu)?.length, 3);
-// #1636: the open row uses the documented primary wash plus a start-edge bar and aria-current, not an accent tint.
-assert.match(vaultRow, /selected \? "bg-\[var\(--primary\)\]\/10" : ""/u);
+// The open row uses the shared primary tint and outline, a bold title and aria-current, not an accent tint.
+assert.match(vaultRow, /style=\{openRowStyle\(selected\)\}/u);
 assert.doesNotMatch(vaultRow, /bg-\[var\(--accent\)\]\/50/u);
-assert.match(vaultRow, /\{selected \? \(\s*<span\s+aria-hidden="true"\s+data-ltm-note-open-bar/u);
+assert.match(vaultRow, /selected \? "font-bold" : "font-medium"/u);
 assert.match(vaultRow, /aria-current=\{selected \? "true" : undefined\}/u);
 // #1659: the source write and the list reload no longer share a name. The write says what it overwrites, and its
 // description joins the destination reason instead of replacing it.
@@ -1685,7 +1653,10 @@ assert.equal(clampOf(2.5, 10, false).shown, "2.5", "other NumberFields keep deci
 // the score threshold, the four recall weights and the temperature stay decimal.
 const numberFieldOf = (source, value) =>
   source.match(
-    new RegExp(`<NumberField(?:(?!<NumberField)[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`, "u"),
+    new RegExp(
+      `<Number(?:Field|Row)(?:(?!<Number(?:Field|Row))[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`,
+      "u",
+    ),
   )?.[0] ?? "";
 for (const [source, values] of [
   [
@@ -1703,22 +1674,12 @@ for (const [source, values] of [
     assert.match(numberFieldOf(source, value), /^\s*integer$/mu, `${value} rounds a typed decimal`);
   }
 }
-// The score threshold and the four recall weights are sliders (decimal steps), the temperature a number field.
-const sliderFieldOf = (source, value) =>
-  source.match(
-    new RegExp(`<SliderField(?:(?!<SliderField)[\\s\\S])*?value=\\{${value.replace(".", "\\.")}\\}[\\s\\S]*?/>`, "u"),
-  )?.[0] ?? "";
-for (const value of [
-  "globalForm.longTermMemoryScoreThreshold",
-  "globalForm.longTermMemorySemanticWeight",
-  "globalForm.longTermMemoryLexicalWeight",
-  "globalForm.longTermMemoryGraphWeight",
-  "globalForm.longTermMemoryKeywordWeight",
-]) {
-  const field = sliderFieldOf(settings, value);
-  assert.ok(field.includes(`value={${value}}`), `${value} field found`);
-  assert.doesNotMatch(field, /^\s*integer$/mu, `${value} keeps decimals`);
-}
+assert.match(settingsRows, /<NumberInput[\s\S]*?integer=\{integer\}/u, "a settings row passes the rounding on");
+// The score threshold and the four recall weights are sliders with decimal steps, the temperature a number field.
+const sliderSteps = [...settings.matchAll(/<SliderRow[\s\S]*?\/>/gu)].map(
+  ([row]) => row.match(/step=\{([^}]+)\}/u)?.[1],
+);
+assert.deepEqual(sliderSteps, ["0.005", "0.01"], "the sliders keep decimals");
 {
   const field = numberFieldOf(settings, "extractionFormState.temperature");
   assert.ok(field.includes("value={extractionFormState.temperature}"), "temperature field found");
@@ -1751,14 +1712,13 @@ assert.equal(
   "the source and regular editor headers show the chip",
 );
 assert.equal(locale["ui.longTermMemory.memoryvault.originSlurp"], "Slurp");
-assert.equal(locale["ui.longTermMemory.memoryvault.originAdvancedMemory"], "Advanced Memory");
+assert.equal(locale["ui.longTermMemory.memoryvault.originAdvancedMemory"], "Advanced memory");
 
 // soup/confirm: one confirm and one unsaved-changes dialog live in shared-controls; no caller keeps its own copy.
 const settingsShared = readFileSync(join(dirname(ltmSourcePaths.settings), "settings-shared.tsx"), "utf8");
 assert.match(sharedControls, /export async function confirm\(/u);
 assert.match(sharedControls, /export function UnsavedChangesDialog\(/u);
-assert.match(sharedControls, /onCancel=\{\(event\) => \{\s*event\.preventDefault\(\);\s*onCancel\(\);/u);
-assert.match(sharedControls, /opener\.focus\(/u);
+assert.match(sharedControls, /restoreFocusRef=\{openerRef\}/u);
 assert.doesNotMatch(settingsShared, /confirm/u);
 const clientRoot = join(dirname(ltmSourcePaths.reviewQueue), "..");
 const clientSources = (folder) =>

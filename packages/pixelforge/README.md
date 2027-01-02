@@ -1,6 +1,6 @@
 # Pixelforge
 
-A downloadable Game Mode **Experience** (capability package, `game-surface` slot): a walkable
+A downloadable Game mode **Experience** (capability package, `game-surface` slot): a walkable
 top-down pixel village in the spirit of pre-3D Harvest Moon / Stardew Valley, rendered by a
 package-owned Canvas2D engine. NPC dialogue flows into the normal GM turn loop, World Maps
 (hierarchical spatial context) is read and written as you move, and combat hands off to the
@@ -17,7 +17,7 @@ planned designs, is subject to change.
 
 ## How to play
 
-Install Pixelforge from the agent catalog, create a **Game Mode** chat, and choose **Pixelforge**
+Install Pixelforge from the agent catalog, create a **Game mode** chat, and choose **Pixelforge**
 in the Experience chooser. Walk with the arrow keys / WASD or the on-screen D-pad, talk to NPCs to
 drive the story, and let the GM narrate. The world saves into the chat (debounced), so reloading
 resumes where you left off.
@@ -39,7 +39,7 @@ never 30). The brief is validated, repaired, and floored (`src/18-brief.js`, spe
 then sealed into chat metadata; the compiled zones carry the prose the GM sees, metered so it
 never taxes more than one turn.
 
-**Since 0.16.8, setup uses the Engine's own Game Mode wizard.** Turn Pixelforge on in
+**Since 0.16.8, setup uses the Engine's own Game mode wizard.** Turn Pixelforge on in
 Experiences, then edit or randomize its inline seed. Choose the party, Setting, tone, difficulty,
 rating and goals in the normal steps. There is no separate Pixelforge form, settlement-name field
 or generation checkbox: enabling the Experience requests world and content preparation (**two
@@ -48,9 +48,11 @@ model calls**). The settlement is named from your Setting, selected lore, or the
 The visual kit is resolved from your Setting text when preparation starts. The model can choose a
 supported `artTheme` in the existing world call; the final kit is sealed in `pixelforgeBrief.theme`
 with the world, so editing the Setting later does not repaint a saved game. Existing explicit theme
-selections and older saved worlds remain readable. World-writing preferences retain their existing
-**7,800-character** limit; the content call uses the remaining space after its world digest, within
-the Engine's 8,000-character request limit. The full Setting remains in the Engine setup for later turns.
+selections and older saved worlds remain readable. Both calls send your **whole Setting**, however
+long it is. If the Engine refuses the request because it is too long (older Engines take 8,000
+characters), or the prompt does not fit the model's context window, Pixelforge sends that call once
+more with a shortened Setting: 7,800 characters for the world, and the space left after the world
+digest for the content. The full Setting always remains in the Engine setup for later turns.
 
 **Lorebook entries are selected on the Engine's Lorebooks step.** The package reads
 `gameSetupConfig.activeLorebookEntryIds` first, including an explicitly empty selection; older

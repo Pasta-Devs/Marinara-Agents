@@ -117,6 +117,18 @@ for (const key of ["carryoverHours", "carryoverMaxItems"]) {
   assert.match(engineLinkPanel, new RegExp(`<NumberSetting\\s+stepper[^>]*?value=\\{settings\\.${key}\\}`, "su"));
 }
 
+// How many entries a Life details list takes: one number, 6 to 30, on the page the editor links to.
+assert.match(
+  panels.publishing,
+  /settingKey="lifeDetailsMax"[\s\S]*?<NumberSetting\s+stepper\s+value=\{settings\.lifeDetailsMax\}\s+min=\{6\}\s+max=\{30\}/u,
+);
+assert.match(
+  slurp2Source("packages/slurp2/src/engine/packages/server/src/slp/modules/settings/slp-settings.ts"),
+  /lifeDetailsMax: z\.number\(\)\.int\(\)\.min\(SLURP_LIFE_DETAILS_DEFAULT\)\.max\(SLURP_LIFE_DETAILS_LIMIT\)/u,
+  "the server accepts the same range (6 and 30, checked in the character essentials regression)",
+);
+assert.ok(en["ui.slurp.settings.lifeDetailsMaxDetail"]!.includes(`“${en["ui.slurp.canonAnchors.reread"]}”`));
+
 // Each main page shows its current settings as chips; a chip jumps to its control.
 assert.match(inputs, /onClick=\{\(\) => focusSettingAnchor\(item\.settingKey!\)\}/u);
 const prompts = slurp2Source(`${root}features/settings/SlpPromptsPanel.tsx`);

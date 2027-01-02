@@ -47,7 +47,6 @@ import {
   matchLegacyCharacter,
   matchRelationship,
   publicIdentityMatchBasis,
-  sortSubjects,
   subjectEntryKey,
   type SubjectMatch,
   subjectRefKey,
@@ -55,6 +54,7 @@ import {
   type TrustedLtmSubjectCatalogEntry,
   uniqueSubjectPairs,
 } from "./subject-matching.js";
+import { sortSubjects } from "../../../../../shared/src/features/agents/long-term-memory/utils.js";
 
 type RosterSubjectInput = {
   kind: LtmSubjectReference["kind"];
@@ -127,10 +127,10 @@ export async function loadTrustedLtmSubjectCatalog(
   const resources = getPackageResources();
   const chatIds = getLtmScopeChatIds(scope);
   const groupIds = getLtmScopeGroupIds(scope);
-  const [explicitChats, allChats] = await Promise.all([
-    Promise.all(chatIds.map((id) => persistence.getChat(id))),
-    groupIds.length ? persistence.listChats() : Promise.resolve([]),
-  ]);
+  // One read of the list instead of one read per chat: a catalog for every chat names more than a thousand of them.
+  const allChats = groupIds.length || chatIds.length > 1 ? await persistence.listChats() : [];
+  const listed = new Map(allChats.map((chat) => [chat.id, chat]));
+  const explicitChats = await Promise.all(chatIds.map((id) => listed.get(id) ?? persistence.getChat(id)));
   const chats = [
     ...new Map(
       [
@@ -315,26 +315,30 @@ export function buildTrustedLtmSubjectCatalog({
   // target do not depend on which note was visited first. Variants of one name (short form,
   // first name, full name) collapse to a single canonical source identity instead of each
   // forking its own local character and target.
+  const related = relatedIdentityLookup(mutable.values());
   for (const familyId of [...sourceNamesByFamily.keys()].sort()) {
     const { scope, names, noteIds } = sourceNamesByFamily.get(familyId)!;
+    const provenance = `source_note:${[...noteIds].sort()[0]}`;
     for (const name of uniqueStrings([...names.values()])) {
       // A name already covered by a trusted roster, note, or earlier source identity must not
       // create a competing duplicate. Resolution canonicalizes it to that identity, or fails
       // closed with the competing records when more than one trusted identity matches.
-      if (mutableHasRelatedIdentity(mutable, name, familyId)) continue;
+      if (related.has(name, familyId)) continue;
       const subject = localCharacterSubjectForName(scope, name);
       if (!subject) continue;
       const key = subject.key;
       if (mutable.has(key)) continue;
-      mutable.set(key, {
+      const entry = {
         subject,
         name,
-        aliases: new Set(),
+        aliases: new Set<string>(),
         canonicalSlug: normalizeSubjectName(name) || "subject",
         familyId,
-        provenance: `source_note:${[...noteIds].sort()[0]}`,
-        sourceScope: "local_source",
-      });
+        provenance,
+        sourceScope: "local_source" as const,
+      };
+      mutable.set(key, entry);
+      related.add(entry);
     }
   }
 
@@ -555,28 +559,44 @@ type MutableCatalogIdentity = {
   sourceScope?: "direct" | "group" | "local_note" | "local_source";
 };
 
-function mutableHasRelatedIdentity(mutable: Map<string, MutableCatalogIdentity>, name: string, familyId: string) {
-  const slug = normalizeSubjectName(name);
-  if (!slug) return false;
-  return [...mutable.values()].some((entry) => {
-    if (entry.familyId && entry.familyId !== familyId) return false;
-    if ([...entry.aliases].some((alias) => normalizeSubjectName(alias) === slug)) return true;
-    if (normalizeSubjectName(entry.name) === slug) return true;
-    // A shorter or longer source form must not seed a local identity when a trusted character/persona
-    // name relates to it. Resolution then routes the name to review instead.
-    if (entry.subject && isTrustedCharacterOrPersonaSubject(entry.subject) && trustedNameRelated(name, entry.name)) {
-      return true;
-    }
-    // A saved note of LTM's own character in this chat relates the same way extracted names do.
-    // Other source names don't: every capitalized run is one ("When Preston Farraday").
-    return Boolean(
-      entry.sourceScope === "local_note" &&
-      entry.familyId === familyId &&
+// Long sources hold thousands of names, so taken names are looked up instead of comparing each name with every entry.
+function relatedIdentityLookup(entries: Iterable<MutableCatalogIdentity>) {
+  const slugs = new Map<string, Set<string>>();
+  const byTokens: MutableCatalogIdentity[] = [];
+  const add = (entry: MutableCatalogIdentity) => {
+    const taken = slugs.get(entry.familyId ?? "") ?? new Set<string>();
+    for (const name of [entry.name, ...entry.aliases]) taken.add(normalizeSubjectName(name));
+    slugs.set(entry.familyId ?? "", taken);
+    if (
       entry.subject &&
-      isLocalCharacterSubject(entry.subject) &&
-      nameTokensRelated(name, entry.name),
-    );
-  });
+      (isTrustedCharacterOrPersonaSubject(entry.subject) ||
+        (entry.sourceScope === "local_note" && isLocalCharacterSubject(entry.subject)))
+    )
+      byTokens.push(entry);
+  };
+  for (const entry of entries) add(entry);
+  return {
+    add,
+    has(name: string, familyId: string) {
+      const slug = normalizeSubjectName(name);
+      if (!slug) return false;
+      if (slugs.get("")?.has(slug) || slugs.get(familyId)?.has(slug)) return true;
+      return byTokens.some((entry) => {
+        if (entry.familyId && entry.familyId !== familyId) return false;
+        // A shorter or longer source form must not seed a local identity when a trusted character/persona
+        // name relates to it. Resolution then routes the name to review instead.
+        if (isTrustedCharacterOrPersonaSubject(entry.subject) && trustedNameRelated(name, entry.name)) return true;
+        // A saved note of LTM's own character in this chat relates the same way extracted names do.
+        // Other source names don't: every capitalized run is one ("When Preston Farraday").
+        return (
+          entry.sourceScope === "local_note" &&
+          entry.familyId === familyId &&
+          isLocalCharacterSubject(entry.subject!) &&
+          nameTokensRelated(name, entry.name)
+        );
+      });
+    },
+  };
 }
 
 export function inferLegacyBindings(catalog: TrustedLtmSubjectCatalog, index: CatalogIndex) {

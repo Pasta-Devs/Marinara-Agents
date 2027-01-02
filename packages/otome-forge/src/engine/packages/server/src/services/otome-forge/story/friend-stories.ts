@@ -28,6 +28,7 @@ import type {
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   type FriendBible,
+  type FriendState,
   FRIEND_MAX_LEVEL,
   friendHeld,
   friendLevelOf,
@@ -36,10 +37,10 @@ import {
   hangoutKey,
 } from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { generateJson, readOrGenerate, saveBackgroundPlan } from "../generation.js";
+import { generateJson, readOrGenerate, saveBackgroundPlan, sideStoryLane } from "../generation.js";
 import { notFound, locked, badRequest, conflict } from "../http.js";
 import { chapterId, runDocTarget } from "../ids.js";
-import { friendPlanMessages, type FriendPlanFor } from "../prompts.js";
+import { childrenOfStory, childWorld, friendPlanMessages, type FriendPlanFor } from "../prompts.js";
 import { readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeChapter } from "../schemas/story.js";
 import { mendOpen } from "../state/friends.js";
@@ -48,6 +49,7 @@ import { readChapter, recallAtPlaces, recallText, type RecallTextOptions } from 
 import { dressed } from "./scene-looks.js";
 import { BASE_LOOK } from "../../../../../client/src/features/otome-forge/shared/wardrobe.js";
 import { friendCards } from "./friends.js";
+import { assertStillOpen, type SideStoryOptions } from "./side-story-plan.js";
 
 /** How many scenes each kind of friend story has. */
 export const FRIEND_STORY_NODES = { rank: 3, mend: 2, hangout: 3, epilogue: 3 } as const;
@@ -71,9 +73,26 @@ export const hangoutPlanLane = (runId: string) => `${runId}#hangout-plan`;
 interface FriendPlanOptions {
   debugMode: boolean;
   signal?: AbortSignal;
-  /** Recheck a background hangout in the run's save queue, after the player has been free to play. */
+  /** Recheck a background plan in the run's save queue, after the player has been free to play. */
   beforeBackgroundSave?: (planned: RunDocuments) => Promise<void>;
+  /** The background plan's lane: the hangouts' unless said otherwise. */
+  lane?: string;
 }
+
+/** #3107: `options` for a friend's story or the epilogue, checked again by `check` when planned in the background. */
+export const sideStoryPlanOptions = (
+  deps: Pick<ChapterDeps, "store">,
+  runId: string,
+  { background, ...options }: SideStoryOptions,
+  check?: (run: RunDocuments) => void,
+): FriendPlanOptions =>
+  background
+    ? {
+        ...options,
+        lane: sideStoryLane(runId),
+        beforeBackgroundSave: (planned) => assertStillOpen(deps.store, runId, planned.world, check),
+      }
+    : options;
 
 /** The reply as a chapter's plan, or the first rule it breaks. */
 export function normalizeFriendPlan(
@@ -161,10 +180,10 @@ export async function planFriendChapter(
     story: Pick<Chapter, "friendStory" | "ending">;
     look?: boolean;
   },
-  { debugMode, signal, beforeBackgroundSave }: FriendPlanOptions,
+  { debugMode, signal, beforeBackgroundSave, lane = hangoutPlanLane(runId) }: FriendPlanOptions,
 ): Promise<Chapter> {
   const read = () => deps.store.readDoc(chapterId(runId, key), normalizeChapter);
-  return readOrGenerate(beforeBackgroundSave ? hangoutPlanLane(runId) : runId, read, async () => {
+  return readOrGenerate(beforeBackgroundSave ? lane : runId, read, async () => {
     signal?.throwIfAborted();
     const reader = story.friendStory?.friends ?? [];
     const ownFriend = story.friendStory && story.friendStory.kind !== "hangout" ? reader[0] : undefined;
@@ -177,6 +196,8 @@ export async function planFriendChapter(
       // #2615, long-term recall (S/story/canon.ts): a friend's story's earlier chapters, among those every scene of it
       // may know (shared, or the friend's own), saved below for its scenes; the epilogue's, among the shared alone.
       recallFor: reader[0] ? { li: reader[0] } : {},
+      // #3124: a hangout's, the earlier stories and hangouts with every friend who comes.
+      ...(story.friendStory?.kind === "hangout" ? { friends: reader } : {}),
       chooseBy: chooseFriendBy(
         planFor,
         run.units.filter((unit) => cast.includes(unit.id)).map((unit) => unit.name),
@@ -184,15 +205,18 @@ export async function planFriendChapter(
       signal,
       debugMode,
     };
-    const memory = await recallText(deps, runId, recallOptions);
-    const context = { world: run.world, nodes, cast, look };
+    // #3124: a hangout's picked place is known before its plan, so the plan recalls by it too.
+    const memory = await recallText(deps, runId, { ...recallOptions, places: [story.friendStory?.place] });
+    // #3150: a child friend's own story is planned without Heat, as it is written (S/prompts.ts friendPlanMessages).
+    const childStory = planFor.kind !== "epilogue" && childrenOfStory(story, run.friends).length > 0;
+    const context = { world: childStory ? childWorld(run.world) : run.world, nodes, cast, look };
     const { value, connectionId } = await generateJson(deps, {
       runId,
       job: "narration",
       label: `friend-plan/${key}`,
       messages: friendPlanMessages({
         world: run.world,
-        // #2509: in the look picked for a hangout, else her everyday one (the story never reads her Home look).
+        // #2509: in the look picked for a hangout, else her everyday one (the plan never reads her Home look).
         player: dressed(run.player, story.friendStory?.herLook ?? BASE_LOOK),
         units: run.units,
         for: planFor,
@@ -279,10 +303,13 @@ export async function openRankStory(
   deps: ChapterDeps,
   runId: string,
   id: LiId,
-  options: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
   const { run, unit, state } = await friendRun(deps, runId, id);
-  if (friendHeld(state)) throw locked(`${unit.name} needs you to make it right first.`);
+  const assertOpen = (friend: FriendState | undefined) => {
+    if (friendHeld(friend)) throw locked(`${unit.name} needs you to make it right first.`);
+  };
+  assertOpen(state);
   const level = waitingRank(run.state, id);
   if (!level) throw locked(`No rank story waits with ${unit.name} yet.`);
   const card = friendCards(run, "story", true)?.find((entry) => entry.unit.id === id);
@@ -299,7 +326,7 @@ export async function openRankStory(
       story: { friendStory: { kind: "rank", friends: [id], level } },
       look: level === FRIEND_MAX_LEVEL,
     },
-    options,
+    sideStoryPlanOptions(deps, runId, options, (latest) => assertOpen(latest.state.friends[id])),
   );
 }
 
@@ -308,13 +335,16 @@ export async function openMendStory(
   deps: ChapterDeps,
   runId: string,
   id: LiId,
-  options: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
   const { run, unit, state } = await friendRun(deps, runId, id);
+  const assertOpen = (friend: FriendState | undefined) => {
+    if (!mendOpen(friend)) throw locked(`${unit.name} needs some space before you can make it right.`);
+  };
   const saved = await savedKeys(deps, runId, `story-friend-mend-${id}-`);
   const open = saved.find((chapter) => !run.state.chapters[chapter.key]?.completed);
   if (open) return open;
-  if (!mendOpen(state)) throw locked(`${unit.name} needs some space before you can make it right.`);
+  assertOpen(state);
   const card = friendCards(run, "story", true)?.find((entry) => entry.unit.id === id);
   if (!card) throw notFound("friend");
   return planFriendChapter(
@@ -328,7 +358,7 @@ export async function openMendStory(
       cast: [],
       story: { friendStory: { kind: "mend", friends: [id] } },
     },
-    options,
+    sideStoryPlanOptions(deps, runId, options, (latest) => assertOpen(latest.state.friends[id])),
   );
 }
 

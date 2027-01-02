@@ -7,6 +7,7 @@
 import type { DB } from "../../../db/connection.js";
 import { logger } from "../../../lib/logger.js";
 import { newId } from "../../../utils/id-generator.js";
+import { listSlurpCreatorsToPick } from "../../data/creators/slp-persona-identity-storage.js";
 import { readSlurpCreatorSteering } from "../../data/creators/slp-steering-storage.js";
 import { SLP_POLY_CARD_WORDS } from "../../../../../shared/src/slp/slp-creator-steering.js";
 import { createSlurpStorage } from "../../data/slp-storage.js";
@@ -86,7 +87,7 @@ export const slurpRunsItself = (account: { kind: string; sourceKind?: string | n
 /** Every Creator as the tie rules see them: fit text from the card, tags, reach. Shared couple pages are not Creators here. */
 export async function loadSlurpTieCreators(db: DB, at = slurpWorldNow()): Promise<SlurpTieCreator[]> {
   const storage = createSlurpStorage(db);
-  const [all, settings] = await Promise.all([storage.listNoodlerAccounts(), storage.getSettings()]);
+  const [all, settings] = await Promise.all([listSlurpCreatorsToPick(db), storage.getSettings()]);
   const accounts = all.filter((account: Account) => !slurpIsCouplePage(account));
   const followers = await createSlurpPopulationStorage(db).countFollowersForCreators(
     accounts.map((account) => account.id),

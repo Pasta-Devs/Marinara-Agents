@@ -1,5 +1,14 @@
 # Pixelforge release notes
 
+## 0.16.12 — 2026-12-30
+
+- A long Setting now reaches the model whole, both for the world and for its people's lines and quests. It used to be cut at 7,800 characters or less.
+- If your Marinara Engine still refuses more than 8,000 characters, or the text does not fit your model's context window, Pixelforge asks once more with a shortened Setting.
+
+## 0.16.11 — 2026-12-29
+
+- The description writes the mode's name as Marinara does now: "Game mode". Nothing else changes.
+
 ## 0.16.10 — 2026-12-15
 
 - Maintenance release: source comments tidied and two unused helpers removed. Nothing changes in play.

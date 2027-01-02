@@ -552,6 +552,17 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
       createdAt: at,
     },
     {
+      id: "his-wardrobe-2-f",
+      kind: "his-look5",
+      banner: "his-wardrobe-2",
+      li: KAI,
+      title: "Home Robe",
+      look: { name: "Home Robe", outfitLine: "robe" },
+      art: { state: "ready", at, url: "/api/global-gallery/file/robe.png" },
+      story: null,
+      createdAt: at,
+    },
+    {
       id: costumeItemId("underwear", KAI),
       kind: "his-look4",
       banner: "shop",
@@ -569,6 +580,11 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
   await t.store.updateDoc(runDocTarget("state", stateId(t.runId)), normalizeState, (state) => ({
     ...state,
     owned: { ...state.owned, items: [...state.owned.items, ...extraLooks.map((item) => item.id)] },
+  }));
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    outfits: [...unit.outfits, { id: "his-wardrobe-2-f", name: "Home Robe", outfitLine: "robe", url: "/r.png", at }],
+    wornOutfit: "his-wardrobe-2-f",
   }));
   const testChapter: Chapter = {
     key: "main-99",
@@ -592,7 +608,7 @@ test("#2646: AI-created alternate forms start spoilered in Wardrobe, stay offere
   assert.equal(
     storedChapter.wardrobe.offered[KAI]!.length,
     SCENE_OFFERED_MAX,
-    "everyday + 3/2/1 + underwear + alternate form",
+    "everyday + 3/2/1 + the look worn at home + underwear + alternate form",
   );
   assert.ok(storedChapter.wardrobe.offered[KAI]!.includes(altFormItemId(KAI)), "alternate form always included");
   assert.ok(

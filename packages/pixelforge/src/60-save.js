@@ -2216,9 +2216,9 @@ PF.save = {
           // rather than the preferences on purpose: the server resolves the ids
           // itself — macros, scope exclusions, the eligibility gates, the
           // before/depth/after ordering — and appends the result to the system
-          // message, so the entries never compete with the player's own
-          // preferences against that field's 8,000-character cap. Empty is the
-          // ordinary case and sends no key at all.
+          // message, so an older Engine's 8,000-character limit on the
+          // preferences never counts them. Empty is the ordinary case and sends
+          // no key at all.
           lorebookEntryIds: this._configLoreEntryIds(meta),
           onFailure: (kind, detail) => {
             failure = kind;

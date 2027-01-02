@@ -64,7 +64,7 @@ export function AgeGateDialog({ onDone }: AgeGateDialogProps) {
         </>
       }
     >
-      <p className="of-body">{t("ui.otomeForge.gate.intro")}</p>
+      <p className="of-body">{t("ui.otomeForge.gate.introRatings")}</p>
       <blockquote className="of-gate-statement">{t("ui.otomeForge.gate.statement")}</blockquote>
       <p className="of-hint">{t("ui.otomeForge.gate.selfReported")}</p>
       {error ? (

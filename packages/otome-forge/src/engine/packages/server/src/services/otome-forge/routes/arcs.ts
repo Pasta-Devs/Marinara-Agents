@@ -20,23 +20,28 @@
 //                                                                  rememberedBy}
 // All six are idempotent: the chapter a key has is returned as it is, and a stance already taken returns what it
 // did (another stance for that round is a 409 `locked`). A Closer (#1938) takes its answers (reassure, tease,
-// mirror, ask) on the same route; a move of the other game is a 400 that saves nothing. Planning runs in the run's Cancel scope and may fail as any
-// plan does (503 `no-connection`, 422 `declined`, 502 `bad-format`). GET /runs/:run/story carries each love
-// interest's `routes` entry, the `repairs` on offer and the `hisSides` waiting (S/story/chapters.ts).
+// mirror, ask) on the same route; a move of the other game is a 400 that saves nothing. Planning runs in the run's
+// Cancel scope and may fail as any plan does (503 `no-connection`, 422 `declined`, 502 `bad-format`). #3107: with
+// `background`, a route, repair, bond or extra story is planned while the player goes on ({plan},
+// S/routes/background-plans.ts sideStoryPlanner; 409 `conflict` while another is), GET /story carries it as `sideStory`,
+// and POST /runs/:run/side-stories/cancel {id} | {ask} stops it, or forgets that it failed (S/routes/dates.ts says which).
+// GET /runs/:run/story carries each love interest's `routes` entry, the `repairs` on offer and the `hisSides` waiting
+// (S/story/chapters.ts).
 import { z } from "zod";
 import { ALL_CLIMAX_MOVES, CONFRONTATION_ROUNDS } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
+import { sideStoryLane } from "../generation.js";
 import { debugModeOf, liParam, parseBody, reviewModeOf, runParam, type RegisterRoutes } from "../http.js";
 import { ensurePrestigeStory } from "../items/prestige.js";
 import { ensureBondStory } from "../story/bond.js";
 import { setUpset } from "../phone/upset.js";
 import { ARCS_MAX } from "../schemas/story-arc.js";
 import { toChapterView } from "../schemas/story.js";
-import { cancellable, chooseStance } from "../story/beats.js";
+import { chooseStance } from "../story/beats.js";
 import { ensureHisSide } from "../story/his-side.js";
 import { planRepairChapter, planRouteChapter } from "../story/routes-plan.js";
+import { registerBackgroundPlans, sideStoriesOf, sideStoryPlanner } from "./background-plans.js";
 import { beatParams } from "./story.js";
 
-const NoFields = z.object({});
 const UpsetBody = z.object({ upset: z.boolean() });
 const SideBody = z.object({ arc: z.number().int().min(0).max(ARCS_MAX) });
 const StanceBody = z.object({
@@ -46,60 +51,38 @@ const StanceBody = z.object({
 
 export const registerArcRoutes: RegisterRoutes = (router, deps) => {
   const { handle } = deps;
+  const planSideStory = sideStoryPlanner(deps);
+  registerBackgroundPlans(router, deps, "/runs/:run/side-stories/cancel", sideStoriesOf(deps), sideStoryLane);
 
   router.post(
     "/runs/:run/routes/:li/next",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const li = liParam(request);
-      const debugMode = debugModeOf(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        planRouteChapter(deps, runId, li, { debugMode, signal }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "route", li, (runId, options) => planRouteChapter(deps, runId, li, options));
     }),
   );
 
   router.post(
     "/runs/:run/repairs/:li",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const li = liParam(request);
-      const debugMode = debugModeOf(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        planRepairChapter(deps, runId, li, { debugMode, signal }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "repair", li, (runId, options) => planRepairChapter(deps, runId, li, options));
     }),
   );
 
   router.post(
     "/runs/:run/bond/:li",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const li = liParam(request);
-      const debugMode = debugModeOf(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        ensureBondStory(deps, runId, li, { debugMode, signal }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "bond", li, (runId, options) => ensureBondStory(deps, runId, li, options));
     }),
   );
 
   router.post(
     "/runs/:run/prestige/:li",
-    handle(async (request) => {
-      parseBody(NoFields, request.body);
-      const { runId } = runParam(request);
+    handle((request) => {
       const li = liParam(request);
-      const debugMode = debugModeOf(request);
-      const chapter = await cancellable(deps, runId, (signal) =>
-        ensurePrestigeStory(deps, runId, li, { debugMode, signal }),
-      );
-      return { chapter: toChapterView(chapter) };
+      return planSideStory(request, "prestige", li, (runId, options) => ensurePrestigeStory(deps, runId, li, options));
     }),
   );
 

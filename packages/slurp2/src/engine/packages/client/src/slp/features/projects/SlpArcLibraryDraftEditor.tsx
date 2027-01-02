@@ -171,7 +171,7 @@ export function ArcLibraryDraftEditor({
         <Field
           label={t("ui.slurp.settings.arcLibrary.tone")}
           detail={t("ui.slurp.settings.arcLibrary.toneDetail", {
-            defaultValue: "The feeling the Creator should bring to posts.",
+            defaultValue: "The feeling the creator should bring to posts.",
           })}
         >
           <input

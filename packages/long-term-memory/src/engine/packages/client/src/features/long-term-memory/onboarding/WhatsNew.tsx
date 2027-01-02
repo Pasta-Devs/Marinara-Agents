@@ -117,7 +117,6 @@ export function WhatsNew({
   onAction: (action: LtmWhatsNewAction) => void;
 }) {
   const { t: localizeUi } = useLtmTranslation();
-  const titleId = useId();
   const descriptionId = useId();
   const [reduceMotion] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
   const [frame, setFrame] = useState(reduceMotion ? LAST_FRAME : 0);
@@ -140,11 +139,11 @@ export function WhatsNew({
   };
   return (
     <ModalDialog
-      titleId={titleId}
+      title={localizeUi(open ? open[2] : "ui.longTermMemory.whatsnew.title")}
       descriptionId={descriptionId}
       initialFocus="[data-ltm-whats-new-close]"
       onCancel={leave(onClose)}
-      panelClassName="max-w-lg max-h-full overflow-y-auto"
+      panelClassName="max-w-lg"
       data-ltm-whats-new
     >
       <style>{STYLE}</style>
@@ -171,9 +170,6 @@ export function WhatsNew({
           </button>
         </div>
       )}
-      <h2 id={titleId} className="text-base font-semibold text-[var(--foreground)]">
-        {localizeUi(open ? open[2] : "ui.longTermMemory.whatsnew.title")}
-      </h2>
       <p id={descriptionId} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi(open ? open[3] : "ui.longTermMemory.whatsnew.intro")}
       </p>

@@ -1897,8 +1897,8 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
     );
   };
   const profileDisplayName = canEditViewedProfile
-    ? profileName.trim() || viewedProfileAccount?.displayName || "Noodle Account"
-    : viewedProfileAccount?.displayName || "Noodle Account";
+    ? profileName.trim() || viewedProfileAccount?.displayName || "Noodle account"
+    : viewedProfileAccount?.displayName || "Noodle account";
   const profileDisplayHandle = canEditViewedProfile
     ? normalizedProfileHandle
     : (viewedProfileAccount?.handle ?? "noodle");
@@ -4593,7 +4593,7 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
               disabled={!item.actorAccount}
               className="font-bold transition-colors enabled:hover:text-[var(--noodle-accent)] disabled:cursor-default"
             >
-              {actor?.displayName ?? "Noodle User"}
+              {actor?.displayName ?? "Noodle user"}
             </button>
             <span className="text-xs text-[var(--muted-foreground)]">@{actor?.handle ?? "noodle"}</span>
             <span className="text-xs text-[var(--muted-foreground)]">
@@ -4659,7 +4659,7 @@ export function NoodleHome({ navigation, onNavigate, focusPostId, onFocusPostHan
           }
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-bold">{actor?.displayName ?? "Noodle User"}</span>
+            <span className="font-bold">{actor?.displayName ?? "Noodle user"}</span>
             <span className="text-xs text-[var(--muted-foreground)]">@{actor?.handle ?? "noodle"}</span>
             <span className="text-xs text-[var(--muted-foreground)]">{formatTime(item.createdAt, i18n.language)}</span>
           </div>

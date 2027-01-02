@@ -182,7 +182,7 @@ export async function generateLineWithModel(options: {
     // The card is read fresh, so an edit to it shows in the next line; the house caretaker has none.
     const [record] = await runtime.resources.listCharacters([options.profile.characterId]);
     const persona = record ? cardPersona(record) : { who: "", talk: "" };
-    const prompt = [
+    const prompt = (talk = "", who = "") => [
       {
         role: "system" as const,
         content: [
@@ -194,8 +194,8 @@ export async function generateLineWithModel(options: {
             : checkIn || hello
               ? "Say 1 or 2 spoken sentences."
               : "Say one short spoken line.",
-          persona.who ? `Who ${name} is, from their character card:\n${persona.who}` : "",
-          persona.talk ? `How ${name} talks in their card (match the voice, not the situation):\n${persona.talk}` : "",
+          who ? `Who ${name} is, from their character card:\n${who}` : "",
+          talk ? `How ${name} talks in their card (match the voice, not the situation):\n${talk}` : "",
           voice.speechStyle ? `How ${name} talks: ${voice.speechStyle}` : "",
           voice.petNickname && own(`${name} calls the pet "${voice.petNickname}".`),
           voice.feedingStyle && own(`At mealtimes ${name} ${voice.feedingStyle}.`),
@@ -268,7 +268,7 @@ export async function generateLineWithModel(options: {
         }),
       },
     ];
-    const parsed = (await askJson(prompt, options.settings.connectionId, {
+    const parsed = (await askJson(prompt, [persona.talk, persona.who], options.settings.connectionId, {
       maxTokens: scene ? 220 : 110,
       temperature: 0.7,
       timeoutMs: LINE_TIMEOUT_MS,

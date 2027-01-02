@@ -1,16 +1,22 @@
 # Slurp
 
-Slurp is the local Creator and fan roleplay feed. Create local Creator profiles from Engine characters or personas, publish public or locked Slurp posts, and simulate subscriptions, unlocks, replies, and audience activity.
+Slurp is the local creator and fan roleplay feed. Create local creator profiles from Engine characters or personas, publish public or locked Slurp posts, and simulate subscriptions, unlocks, replies, and audience activity.
 
 If an image service says a failed request must not be repeated, Slurp stops automatic retries and keeps the prompt. You can still deliberately retry the picture.
 
-The shipped default guidance is adult-first. It can produce flirty, suggestive, sensual, and explicit posts when they fit the Creator. Review generated content and edit the guidance for a different balance.
+The shipped default guidance is adult-first. It can produce flirty, suggestive, sensual, and explicit posts when they fit the creator. Review generated content and edit the guidance for a different balance.
 
-Find the package in **Agents -> Download Agents**. After installation and an Engine restart, Slurp appears as its own tab in **Home**. Slurp starts with empty package-owned state.
+Find the package in **Agents → Agent organizer**. After installation and an Engine restart, Slurp appears as its own tab in **Home**. Slurp starts with empty package-owned state.
 
 Slurp uses direct Engine source references. It does not import Noodle account identifiers or Noodle storage. Viewer state is scoped to an Engine persona. A deleted source pauses its Slurp profile and posts.
 
 All profiles, posts, subscriptions, unlocks, and audience actions are local roleplay state. Prices are fictional. They do not represent real payments, identity, or access control.
+
+## Life details
+
+Open a creator's settings and choose **Memory** to see what Slurp took from their card: what is always true about them, and the people, places, work, things, habits and running jokes that post ideas start from. You can correct every list, and your edits stay when the card changes.
+
+Each list holds up to 6 entries. For a creator with a larger circle, raise **Life details: entries per list** under **Backstage → Basic → How busy**, up to 30. You can then add entries yourself, or press **Read card again** to have the longer lists filled from the card. That button also clears your edits. Lowering the number later deletes nothing that is saved. More **Always true** facts make every AI request longer, because each request carries all of them.
 
 ## Wardrobe
 
@@ -20,12 +26,12 @@ Slurp 0.7.0 needs Capability API 1.868, which comes with the first Marinara Engi
 
 ## Image styles
 
-Choose the style for Slurp's pictures under **Backstage → Basic → Pictures → Image style**, or a different one for a single Creator under **Creator settings → Images → Image style**. The list holds Marinara Engine's style profiles from **Settings → Generation**, plus two of Slurp's own for Pony-family SDXL models:
+Choose the style for Slurp's pictures under **Backstage → Basic → Pictures → Image style**, or a different one for a single creator under **Creator settings → Images → Image style**. The list holds Marinara Engine's style profiles from **Settings → Generation**, plus two of Slurp's own for Pony-family SDXL models:
 
 - **Pony** starts the prompt with `score_9, score_8_up, score_7_up, masterpiece, best quality, absurdres`. Its negative prompt holds `score_5` to `score_1` and the usual quality tags, such as `worst quality`, `lowres` and `bad composition`.
 - **Pony (AutismMix)** starts with the same score tags. Its negative prompt holds only `text, watermark, logo, signature`, because AutismMix's author says generic quality negatives make its pictures worse.
 
-A chosen style replaces the image connection's own prompt prefixes. For a tag model, the style's tags stay at the front of the prompt, ahead of a drawn Creator's art style.
+A chosen style replaces the image connection's own prompt prefixes. For a tag model, the style's tags stay at the front of the prompt, ahead of a drawn creator's art style.
 
 ## Lorebook pictures
 
@@ -40,6 +46,8 @@ In **Backstage → Publishing**, open **Generation & prompts** and turn on **Bac
 ## Autopurge
 
 Open **Slurp Settings → Autopurge** to remove old Slurp media before it fills local storage. Autopurge is off by default with a four-week retention window. It keeps posts, prompts, comments, and message history by default; you can instead remove complete old posts and optionally include old direct-message media.
+
+When Marinara Engine converts Slurp's tables to grouped files, it keeps the old rows in archives named `tables/<table>.json.pre-v14` in its storage folder. Autopurge does not change these archives, so posts and messages from before the conversion stay in them after you delete them in Slurp.
 
 Use **Purge now** for a confirmed one-time cleanup, or turn on **Schedule automatic purges** and choose the next run date and time. If Marinara Engine is offline when a purge is due, Slurp runs it when the package next starts.
 

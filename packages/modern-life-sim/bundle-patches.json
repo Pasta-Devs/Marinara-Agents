@@ -1,6 +1,57 @@
 {
-  "note": "server.mjs is a pre-built esbuild bundle whose source tree lives outside this repository. base is the bundle last contributed from that tree (by the commit named); patches are the hand edits made here on top of it, in order, replayed by scripts/build-modern-life-sim-package.mjs through Gacha Forge's scripts/gacha-forge-bundle-patches.mjs. Each find occurs exactly once when its edit is applied, and each replace exactly once right after. Mirror these edits into the package source; once a new bundle carrying them is contributed, make it the base and empty its patches.",
+  "note": "client.js and server.mjs are pre-built esbuild bundles whose source tree lives outside this repository. base is the bundle last contributed from that tree (by the commit named); patches are the hand edits made here on top of it, in order, replayed by scripts/build-modern-life-sim-package.mjs through Gacha Forge's scripts/gacha-forge-bundle-patches.mjs. Each find occurs exactly once when its edit is applied, and each replace exactly once right after. Mirror these edits into the package source; once a new bundle carrying them is contributed, make it the base and empty its patches.",
   "files": {
+    "client.js": {
+      "base": {
+        "version": "0.3.2",
+        "commit": "7d6979c2f8577060b3311ecc1d106e1e2b3c4ebf",
+        "sha256": "185ca87725f6d3e588c63ff6c756b4b00d6b791155b9f18a4c7aba56283fbac4",
+        "bytes": 960211
+      },
+      "patches": [
+        {
+          "version": "0.3.5",
+          "commits": [],
+          "edits": [
+            {
+              "find": "const openOnServer=e=>call(",
+              "replace": "const NO_ANSWER=\"Marinara isn't answering. Check that it's running, then try again.\",plainError=(e,t)=>!t&&e>=502&&e<=504?NO_ANSWER:e===403&&/admin.secret/i.test(t)?\"This device needs Marinara's admin secret. Enter it in Settings \\u2192 Advanced \\u2192 Server & updates \\u2192 Admin access, then try again. No secret yet? Make it in the same place on the computer that runs Marinara. With Docker, set ADMIN_SECRET in the server's .env file.\":e===404&&/^(Not Found|Capability routes are not active)$/.test(t)?\"Modern Life Sim's server part isn't running. Restart Marinara, then try again.\":t;const openOnServer=e=>call(",
+              "reason": "The Engine's answers about access and a missing route, in words a player can act on"
+            },
+            {
+              "find": "headers:{accept:\"application/json\",...s?{\"content-type\":\"application/json\"}:{},...adminHeaders()},body:s?JSON.stringify(s):void 0}),o=await n.json().catch(()=>({}));if(!n.ok)throw Object.assign(new Error(o.error||`${t} ${e} \\u2192 ${n.status}`)",
+              "replace": "headers:{accept:\"application/json\",\"x-marinara-csrf\":\"1\",...s?{\"content-type\":\"application/json\"}:{},...adminHeaders()},body:s?JSON.stringify(s):void 0}).catch(i=>{throw i?.name===\"AbortError\"?i:new Error(NO_ANSWER)}),o=await n.json().catch(()=>({}));if(!n.ok)throw Object.assign(new Error(plainError(n.status,o.error)||`${t} ${e} \\u2192 ${n.status}`)",
+              "reason": "Admin access saved in the browser counts only on a request that carries this header, reads included. Without it every read from another device was refused and the game stayed on its logo"
+            },
+            {
+              "find": "const loadTitle=()=>act(async()=>{saveDraftNow(),await playSend(),await call(\"/title\",{method:\"POST\",body:{}}).catch(()=>{});const[e,t,s,a]=await Promise.all([call(\"/health\"),call(\"/lives\"),call(\"/changelog\").catch(",
+              "replace": "const loadTitle=()=>act(async()=>{const n={signal:AbortSignal.timeout(6e4)};saveDraftNow(),await playSend(),await call(\"/title\",{method:\"POST\",body:{},...n}).catch(()=>{});const[e,t,s,a]=await Promise.all([call(\"/health\",n),call(\"/lives\",n),call(\"/changelog\",n).catch(",
+              "reason": "A server that never answers ends in an error after a minute, not in an endless logo"
+            },
+            {
+              "find": "call(\"/welcome\").catch(()=>({welcome:null}))]);S.health=e",
+              "replace": "call(\"/welcome\",n).catch(()=>({welcome:null}))]);if(!Array.isArray(t.lives))throw new Error(\"Marinara sent something else instead of your lives. Reload the page, then try again.\");S.health=e",
+              "reason": "The same limit, and a sign-in page sent in place of the answer is an error too"
+            },
+            {
+              "find": "<span class=\"l2\">LIFE SIM</span></div></div>';return}if(S.view===\"title\")",
+              "replace": "<span class=\"l2\">LIFE SIM</span></div>'+(S.error?`<div class=\"err\">${escape(S.error)}</div><button class=\"mls-drop\" data-do=\"title\">TRY AGAIN</button>`:\"\")+\"</div>\";return}if(S.view===\"title\")",
+              "reason": "The loading screen says why the game could not load and lets the player try again"
+            },
+            {
+              "find": "<span>Alpha version.</span>",
+              "replace": "<span>Abandonware for now.</span>",
+              "reason": "The title screen says where the app stands"
+            },
+            {
+              "find": "<div class=\"alpha\"><b class=\"tag\">ALPHA</b>",
+              "replace": "<div class=\"alpha\"><b class=\"tag\">ABANDONWARE</b>",
+              "reason": "The welcome says where the app stands"
+            }
+          ]
+        }
+      ]
+    },
     "server.mjs": {
       "base": {
         "version": "0.3.2",
@@ -39,6 +90,42 @@
               "find": "seeRequest({port:T?.localPort,",
               "replace": "seeRequest({port:Number.parseInt(process.env.PORT,10)||7860,",
               "reason": "The port the Engine listens on, read as the Engine reads it: on a phone a request's socket names another one"
+            }
+          ]
+        },
+        {
+          "version": "0.3.5",
+          "commits": [],
+          "edits": [
+            {
+              "find": "np=\"0.3.2\",",
+              "replace": "np=\"0.3.5\",",
+              "reason": "The version on the title screen, in What's new and in saves; 0.3.3 and 0.3.4 left it at 0.3.2"
+            },
+            {
+              "find": "var $6=[{version:\"0.3.2\",",
+              "replace": "var $6=[{version:\"0.3.5\",date:\"2026-12-30\",lines:[{text:\"Modern Life Sim is back.\",items:[\"Everyone can install it again.\",\"It's abandonware for now: it won't get updates until its maintainer is back or someone else picks it up.\"]},{text:\"Playing from another device.\",items:[\"If Marinara runs on another computer or in Docker, the game no longer stays on its logo.\",\"When the game can't load, it tells you why and gives you a TRY AGAIN button.\"]}]},{version:\"0.3.2\",",
+              "reason": "What's new for 0.3.5"
+            },
+            {
+              "find": "alpha:\"Heads up: it's an alpha. Stuff will break, some screens are still rough, and your saves might not work after a future update.\",dev:[\"I'm making this in the open. You can already play from your first day in town all the way to your wedding, but there's a lot left to do, and things will keep changing between updates.\",",
+              "replace": "alpha:\"Heads up: this app is abandonware for now. It won't get updates until its maintainer is back or someone else picks it up. Some screens are still rough, and if it does get an update one day, your saves might not work after it.\",dev:[",
+              "reason": "The welcome no longer promises more updates"
+            },
+            {
+              "find": "report:\"Found a bug, or have feedback? Tell us on the {official Discord}: Pasta Testers channel, Modern Life Sim thread.\"",
+              "replace": "report:\"Want to pick this app up? Tell us on the {official Discord}.\"",
+              "reason": "Nobody works on reports for now"
+            },
+            {
+              "find": "check:\"Got it: it's an alpha, and my saves might not carry over.\"",
+              "replace": "check:\"Got it: no updates for now, and my saves might not carry over.\"",
+              "reason": "The box the player ticks says the same as the note"
+            },
+            {
+              "find": "It's an alpha: a life from an older version may not load after an update.",
+              "replace": "A life from an older version may not load after an update.",
+              "reason": "The guide no longer calls the app an alpha"
             }
           ]
         }

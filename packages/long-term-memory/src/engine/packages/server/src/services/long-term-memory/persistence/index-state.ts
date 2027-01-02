@@ -5,7 +5,7 @@ import {
   type LtmNote,
 } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
 import { readJsonFile, writeJsonAtomic } from "./atomic-json.js";
-import { readFolder, readText } from "./package-files.js";
+import { readFolder, readText, removePath } from "./package-files.js";
 import { quarantineLtmIndexArtifact } from "./index-quarantine.js";
 import { nowIso } from "../ltm-utils.js";
 import { getLongTermMemoryDirectories, LTM_VAULT_FOLDERS, safeJoin } from "./paths.js";
@@ -98,6 +98,10 @@ export async function writeLtmNoteSummary(root: string, notes: LtmNote[]) {
   for (const note of notes) addNote(summary, note, 1);
   await writeJsonAtomic(noteSummaryPath(root), summary);
   return summary;
+}
+/** The next read counts the memories again. */
+export function forgetLtmNoteSummary(root: string) {
+  return removePath(noteSummaryPath(root));
 }
 export async function readLtmNoteSummary(root: string) {
   const summary = await readJsonFile<unknown>(noteSummaryPath(root), null);

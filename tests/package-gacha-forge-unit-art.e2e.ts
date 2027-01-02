@@ -116,6 +116,7 @@ async function openForge(page: Page, testInfo: TestInfo, theme: string) {
           state: {
             theme,
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,

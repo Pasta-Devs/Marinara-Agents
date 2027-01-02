@@ -60,6 +60,8 @@ export interface ChapterPlanReply {
     resolves?: string[] | null;
     /** #2046: P5 only, and only while one may come (S/story/chapters.ts sideWithOpen). */
     sideWith?: boolean | null;
+    /** #3169: P5 only, on the node that carries the chapter's animated scene. Only literal true counts. */
+    animated?: unknown;
     /** Explicit Heat or the hand-off asks for this scene cue. Only literal true counts (planNodes). */
     sex?: unknown;
   }>;
@@ -105,6 +107,7 @@ export const ChapterPlanSchema: ZodType<ChapterPlanReply> = z.object({
         cg: z.boolean().nullable().optional(),
         resolves: z.array(text(80)).max(6).nullable().optional(),
         sideWith: z.boolean().nullable().optional(),
+        animated: z.unknown().optional(),
         sex: z.unknown().optional(),
       }),
     )

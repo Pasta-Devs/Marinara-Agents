@@ -49,6 +49,7 @@ import {
   normalizeSet,
   readHimId,
   readHimMemorySources,
+  recalledLine,
   shuffleRound,
   type ReadHimReply,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/minigames/read-him.ts";
@@ -200,6 +201,14 @@ async function answerAll(
     assert.equal(answered.status, 200);
   }
 }
+
+test("the one memory his set is written with goes whole, however long (#3146)", async () => {
+  const content = `Kai walked Ines home.${" The lamps were out along the quay.".repeat(60)} RECALLED-END`;
+  const memory = {
+    recall: async () => ({ status: { phase: "ready" }, recalls: [{ content, tag: "[After chapter 2]" }] }),
+  } as unknown as Parameters<typeof recalledLine>[0];
+  assert.equal(await recalledLine(memory, "r-one", { id: KAI, name: "Kai" }, false), `[After chapter 2] ${content}`);
+});
 
 test("P25's reply holds exactly one true reading a round, and the readings are shuffled with the truth", () => {
   const check = checkReadHimReply(TELLS.length);
@@ -461,7 +470,7 @@ test("the tells read right reach the next scene card and the next prompt; a move
   assert.doesNotMatch(otomeSceneCard({ ...unit, bible: edited }, { stage: 1, tellsLearned: [0, 4] }), /polishes/);
 });
 
-test("the first Read Him goes on his Love Timeline once", async () => {
+test("the first Read Him goes on his Love timeline once", async () => {
   const t = await readHimWorld("r-readhim5-aaaaaa", model(setReply("A"), setReply("B")));
   for (let set = 0; set < 2; set += 1) {
     const view = (await t.start()).body as ReadHimSetView;

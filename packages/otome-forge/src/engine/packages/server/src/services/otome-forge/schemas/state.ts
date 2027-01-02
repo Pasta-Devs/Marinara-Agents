@@ -134,7 +134,11 @@ import {
   type PityCounter,
 } from "../../../../../client/src/features/otome-forge/shared/wish.js";
 import { LIS_MAX } from "../../../../../client/src/features/otome-forge/shared/cast.js";
-import { friendLevelOf, friendProgressOf } from "../../../../../client/src/features/otome-forge/shared/friends.js";
+import {
+  friendLevelOf,
+  friendProgressOf,
+  isChildAge,
+} from "../../../../../client/src/features/otome-forge/shared/friends.js";
 import {
   arcId,
   isChapterKey,
@@ -237,6 +241,7 @@ const AlbumCgSchema: ZodType<AlbumCg> = z.object({
   ref: short(200),
   at: z.string(),
   li: z.string().optional(),
+  film: z.object({ url: z.string().max(2000), seconds: z.number().positive() }).optional(),
 });
 
 const ClawPlayerSchema = z.enum(["me", "partner"]);
@@ -1046,6 +1051,7 @@ export function toRunView(
               level: friendLevelOf(friend.points),
               affectionProgress: friendProgressOf(friend.points),
               arc: friend.arc,
+              ...(unit.friend && isChildAge(unit.friend.age) ? { child: true as const } : {}),
             },
           ]
         : [];

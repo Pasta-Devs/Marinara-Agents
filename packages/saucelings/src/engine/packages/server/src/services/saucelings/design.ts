@@ -121,7 +121,7 @@ export async function generateDesign(options: {
     const card = extractReducedCard(record);
     const stageExample =
       '"egg":"what its egg looks like","hatchling":"tiny and round","juvenile":"...","adult":"...","elder":"..."';
-    const prompt = [
+    const prompt = (summary = "") => [
       {
         role: "system" as const,
         content: [
@@ -136,10 +136,10 @@ export async function generateDesign(options: {
           `{"kind":"ink moth","look":"one or two sentences","colours":["c1","c2","c3"],"traits":["t1","t2","t3"],"quirk":"one short sentence","stages":{${stageExample}}}`,
         ].join("\n"),
       },
-      { role: "user" as const, content: card.summaryText },
+      { role: "user" as const, content: summary },
     ];
     return normalizeDesign(
-      await askJson(prompt, options.connectionId, {
+      await askJson(prompt, [card.summaryText], options.connectionId, {
         maxTokens: DESIGN_MAX_TOKENS,
         temperature: 0.8,
         timeoutMs: DESIGN_TIMEOUT_MS,
@@ -152,10 +152,10 @@ export async function generateDesign(options: {
   }
 }
 
-/** What the caretaker's card says about who they are, cut to size; empty when the card is gone. */
+/** What the caretaker's card says about who they are; empty when the card is gone. */
 async function caretakerWho(pet: SaucelingPet): Promise<string> {
   const [record] = await getSaucelingsRuntime().resources.listCharacters([pet.caretakerId]);
-  return record ? cardPersona(record).who.slice(0, 600) : "";
+  return record ? cardPersona(record).who : "";
 }
 
 /** Asks the writing connection for a place that suits the nook's sauceling, as the start of a prompt for a
@@ -164,11 +164,11 @@ async function caretakerWho(pet: SaucelingPet): Promise<string> {
 export async function suggestScene(pet: SaucelingPet, connectionId: string | null): Promise<string | null> {
   try {
     const kind = petKind(pet);
-    const who = await caretakerWho(pet);
-    const caretaker = `Its caretaker is ${pet.careProfile.characterName}.${who ? `\nWho they are:\n${who}` : ""}`;
-    const facts =
+    const caretaker = (who: string) =>
+      `Its caretaker is ${pet.careProfile.characterName}.${who ? `\nWho they are:\n${who}` : ""}`;
+    const facts = (who = "") =>
       pet.stage === "egg"
-        ? `An egg${pet.design?.stages.egg ? `: ${pet.design.stages.egg}` : "."} What hatches from it is a surprise, so do not guess or name it. ${caretaker}`
+        ? `An egg${pet.design?.stages.egg ? `: ${pet.design.stages.egg}` : "."} What hatches from it is a surprise, so do not guess or name it. ${caretaker(who)}`
         : [
             `${pet.name}, ${withArticle(kind.name)} at its ${pet.lockedStage ?? pet.stage} stage.`,
             `Look: ${kind.look}`,
@@ -176,11 +176,11 @@ export async function suggestScene(pet: SaucelingPet, connectionId: string | nul
             `Traits: ${pet.traits.join(", ")}.`,
             `Quirk: ${pet.quirk}`,
             temperamentOf(pet) ? `Temperament: ${temperamentOf(pet)!.readsAs}.` : "",
-            caretaker,
+            caretaker(who),
           ]
             .filter(Boolean)
             .join(" ");
-    const prompt = [
+    const prompt = (who = "") => [
       {
         role: "system" as const,
         content: [
@@ -190,9 +190,9 @@ export async function suggestScene(pet: SaucelingPet, connectionId: string | nul
           '{"scene":"a ..."}',
         ].join("\n"),
       },
-      { role: "user" as const, content: facts },
+      { role: "user" as const, content: facts(who) },
     ];
-    const answer = await askJson(prompt, connectionId, {
+    const answer = await askJson(prompt, [await caretakerWho(pet)], connectionId, {
       maxTokens: SCENE_MAX_TOKENS,
       temperature: 0.9,
       timeoutMs: DESIGN_TIMEOUT_MS,
@@ -313,8 +313,7 @@ export async function generateEvolutions(
     const kind = petKind(pet);
     const temper = temperamentOf(pet);
     const caretaker = pet.careProfile.characterName;
-    const who = await caretakerWho(pet);
-    const prompt = [
+    const prompt = (who = "") => [
       {
         role: "system" as const,
         content: [
@@ -345,7 +344,7 @@ export async function generateEvolutions(
       },
     ];
     looks = normalizeEvolutions(
-      await askJson(prompt, connectionId, {
+      await askJson(prompt, [await caretakerWho(pet)], connectionId, {
         maxTokens: EVOLVE_MAX_TOKENS,
         temperature: 0.9,
         timeoutMs: DESIGN_TIMEOUT_MS,
@@ -426,7 +425,7 @@ export async function generateNature(options: {
       'readsAs: three short words or phrases in lowercase for how it acts, like "watchful, prickly, slow to trust" or "bouncy, clingy, always underfoot".',
       `Only what a small animal does: how it moves, plays, eats, sleeps and treats you. No jokes, words, opinions or skills. Use your own words, not ones from ${after}'s card, and leave out its quirk. No pasta, sauce or food words.`,
     ].join(" ");
-    const prompt = [
+    const prompt = (summary = "") => [
       {
         role: "system" as const,
         content: [
@@ -455,14 +454,14 @@ export async function generateNature(options: {
           `It is ${withArticle(kind.name)}: ${kind.look}`,
           pet.design ? `Colours: ${pet.design.colours.join(", ")}.` : "",
           `Traits: ${pet.traits.join(", ")}. Quirk: ${pet.quirk}`,
-          temperament ? `${after}:\n${record ? extractReducedCard(record).summaryText : after}` : "",
+          temperament ? `${after}:\n${summary || after}` : "",
         ]
           .filter(Boolean)
           .join("\n"),
       },
     ];
     return normalizeNature(
-      await askJson(prompt, options.connectionId, {
+      await askJson(prompt, [record ? extractReducedCard(record).summaryText : ""], options.connectionId, {
         maxTokens: NATURE_MAX_TOKENS,
         temperature: 0.9,
         timeoutMs: DESIGN_TIMEOUT_MS,

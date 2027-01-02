@@ -1,6 +1,5 @@
 import type { SlpRouter } from "../../base/host/slp-web-routes.js";
 import { resolveCreatorCharacterCanon } from "../../data/creators/slp-source-resolve.js";
-import { SLP_CANON_READING_SCALE } from "../../base/prompting/slp-prompt-safety.js";
 import { slpCreatorPublicIdentityFor } from "./slp-public-identity.js";
 import { slurpAccountPageAbout } from "./slp-post-beat-service.js";
 import { normalizeSlurpCanonAnchors } from "../../modules/feed/slp-post-brief.js";
@@ -24,7 +23,7 @@ export async function slpCanonAnchorRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     if (!account) return null;
     const source = await noodle.resolveAccountSource(account);
     const mode = account.settings.privacy.identityDisclosure ?? "open";
-    const card = await resolveCreatorCharacterCanon(app.db, source, mode, SLP_CANON_READING_SCALE);
+    const card = await resolveCreatorCharacterCanon(app.db, source, mode);
     if (!card) return card;
     // The same text a post reads and keys the cache by (bio and stage voice beside the card).
     const identity = await slpCreatorPublicIdentityFor(app.db, source);
@@ -43,7 +42,8 @@ export async function slpCanonAnchorRoutes(app: SlpRouter, deps: SlpRouteDeps) {
     const canonText = await canonTextFor(id);
     if (canonText === null) return reply.code(404).send({ error: "Creator account not found" });
     if (!req.body || typeof req.body !== "object") return reply.code(400).send({ error: "Send the anchors." });
-    // The same bounds as an extraction; empty lists mean "no anchors", and Beats stay classic.
+    // The hard list limit, not the player's setting: a lowered setting must not cut what is saved here.
+    // Empty lists mean "no anchors", and Beats stay classic.
     await saveSlurpCanonAnchors(app.db, id, normalizeSlurpCanonAnchors(req.body));
     return { ...(await readSlurpCanonAnchorState(app.db, id, canonText)), hasCard: Boolean(canonText.trim()) };
   });

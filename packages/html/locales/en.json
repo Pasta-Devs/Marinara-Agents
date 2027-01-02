@@ -6,7 +6,7 @@
   },
   "package": {
     "name": "Immersive HTML",
-    "description": "Adds HTML/CSS/JS visual effects to AI messages. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode."
+    "description": "Adds HTML/CSS/JS visual effects to AI messages. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode."
   },
   "agents": {
     "html": {

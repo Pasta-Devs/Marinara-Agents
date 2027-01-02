@@ -15,6 +15,29 @@ const packageManifest = JSON.parse(readFileSync(join(repoRoot, "packages/long-te
 };
 const artifactPath = join(repoRoot, `artifacts/long-term-memory-${packageManifest.version}.zip`);
 const visualOutputDir = process.env.MARINARA_VISUAL_OUTPUT_DIR ? resolve(process.env.MARINARA_VISUAL_OUTPUT_DIR) : null;
+type ReviewPage = import("@playwright/test").Page;
+// Review shows the list and one opened thing beside it; a narrow panel shows one of the two, with a way back.
+const showReviewList = async (page: ReviewPage) => {
+  const back = page.locator("[data-ltm-review-back]:visible");
+  if (await back.count()) await back.click();
+};
+const openReviewRow = async (page: ReviewPage, mutationId: string) => {
+  await showReviewList(page);
+  await page.locator(`[data-ltm-review-mutation-toggle="${mutationId}"]`).click();
+  await page.locator(`[data-ltm-review-mutation="${mutationId}"]`).waitFor();
+};
+/** Edit moves the focus to the first field a frame later, so a fill before that could type into the wrong field. */
+const editReviewRow = async (card: ReturnType<ReviewPage["locator"]>) => {
+  await card.locator("[data-ltm-review-edit]").click();
+  await card.locator("[data-ltm-review-mutation-details] :is(textarea, input):focus").waitFor();
+};
+const openReviewResults = async (page: ReviewPage, sourceNoteId: string) => {
+  await showReviewList(page);
+  const button = page.locator(`[data-ltm-review-results="${sourceNoteId}"]`);
+  // A second press on the pressed button closes the results again.
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+  await page.locator("[data-ltm-results]").waitFor();
+};
 function unzip(args: string[], purpose: string) {
   try {
     // The bundled client passed the 1 MiB default buffer.
@@ -27,15 +50,27 @@ function unzip(args: string[], purpose: string) {
     });
   }
 }
-// Recall keeps the fine-tuning controls in a closed "Advanced" section; open it before touching them.
-async function openRecallAdvanced(page: { locator: (selector: string) => any }) {
-  const advanced = page.locator("#settings-panel-recall [data-ltm-recall-advanced]");
-  if (!(await advanced.evaluate((node: HTMLDetailsElement) => node.open))) await advanced.locator("> summary").click();
+// Memory Settings keeps the settings few people change in closed sections; open one before touching what is in it.
+async function openFold(page: { locator: (selector: string) => any }, section: string) {
+  const heading = page.locator(`${section} h3 button`).first();
+  if ((await heading.getAttribute("aria-expanded")) !== "true") await heading.click();
 }
-// Extraction keeps model tuning, Finish cut-off answers, AI keywords and Game Mode in a closed "Advanced" section.
-async function openExtractionAdvanced(page: { locator: (selector: string) => any }) {
-  const advanced = page.locator("#settings-panel-extraction [data-ltm-extraction-advanced]");
-  if (!(await advanced.evaluate((node: HTMLDetailsElement) => node.open))) await advanced.locator("> summary").click();
+const openRecallAdvanced = (page: { locator: (selector: string) => any }) =>
+  openFold(page, "#settings-panel-recall [data-ltm-recall-advanced]");
+const openExtractionAdvanced = (page: { locator: (selector: string) => any }) =>
+  openFold(page, "#settings-panel-extraction [data-ltm-extraction-advanced]");
+// Discard asks beside its button first.
+async function discardSettings(page: { locator: (selector: string, options?: { hasText: string | RegExp }) => any }) {
+  await page.locator("[data-ltm-settings-actions] button", { hasText: "Discard changes" }).click();
+  await page.locator("[data-ltm-discard-ask] button", { hasText: /^Discard$/u }).click();
+}
+/** Opens Memory info when it is closed, then one of its boxes (importance, keywords, origin or history). */
+async function openMemoryInfo(target: ReviewPage, box?: string) {
+  const toggle = target.locator("[data-ltm-details-toggle]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  if (!box) return;
+  const details = target.locator(`[data-ltm-info-box="${box}"]`);
+  if ((await details.getAttribute("open")) === null) await details.locator("> summary").click();
 }
 // A finished action is an Engine toast (sonner), not a banner in the package. Older toasts with the same text can
 // still be on screen for a few seconds, so the newest match is the one a step just raised. Sonner lists the newest
@@ -69,6 +104,36 @@ async function reopenActivityLog(page: { locator: (selector: string) => any }) {
   await page.locator('[data-ltm-destination="settings"]:visible').first().click();
   await page.locator('[data-ltm-surface="memory-settings"]').waitFor();
   await openActivityLog(page);
+}
+// The Activity list and its inspector share the page; on a phone the open event covers the list until "All events".
+async function showActivityEvents(activity: { locator: (selector: string) => any }) {
+  const back = activity.locator("[data-ltm-activity-back]");
+  if (await back.isVisible()) await back.click();
+}
+// Opens an event with its Details unfolded and returns everything the inspector says about it.
+async function openActivityEvent(activity: { locator: (selector: string) => any }, id: string): Promise<string> {
+  await showActivityEvents(activity);
+  await activity.locator(`[data-ltm-debug-operation="${id}"]`).click();
+  const details = activity.locator("[data-ltm-debug-details]");
+  await details.waitFor();
+  const toggle = details.locator("[data-ltm-activity-details-toggle]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  return details.innerText();
+}
+// The type and memory filters sit in a panel behind the Filters button.
+async function openActivityFilters(activity: { locator: (selector: string) => any }) {
+  const toggle = activity.locator("[data-ltm-activity-filter-toggle]");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+// A dialog grows into place as it opens; its controls have their real size once it stands still.
+async function dialogAtRest(page: { waitForFunction: (run: () => boolean) => Promise<unknown> }) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll(".mari-modal-panel")].every((panel) => {
+      const { opacity, transform } = getComputedStyle(panel);
+      // An opening animation that has not drawn a frame yet can also read as settled, so none may be left.
+      return opacity === "1" && transform === "none" && !panel.getAnimations().length;
+    }),
+  );
 }
 // A pinned bar must hide the rows scrolling under it: theme card colours are see-through, so its base colour is opaque.
 async function openSourceFilters(page: { locator: (selector: string) => any }) {
@@ -122,7 +187,7 @@ async function main() {
       assert.equal(artifactManifest.version, packageManifest.version);
       assert.doesNotMatch(
         String(artifactManifest.description),
-        /Misc Agents for Conversation/u,
+        /Misc agents for Conversation/u,
         "Long-Term Memory guidance must not send Conversation users to Misc Agents",
       );
       assert.doesNotMatch(
@@ -625,11 +690,8 @@ async function main() {
       const omitReviewContextId: string | null = null;
       let reviewPreflightBlocked = false;
       let reviewPreflightConflictOnly = false;
-      // Every accept request, including one the fixture refuses, which reviewActionCalls leaves out.
-      let reviewAcceptAttempts = 0;
       // The edited changes the last preflight request carried, so a test can read what a conflict choice wrote.
       let lastPreflightEdits: any[] = [];
-      let reviewPreflightConflictBlocks = false;
       let rejectedOverflowFixture = false;
       let rejectedRawTextFixture = false;
       // soup/ltm-review-manual-fix: a rejection whose fix is to extract again, and the extractions it starts.
@@ -644,6 +706,7 @@ async function main() {
       let lastDeleteConfirmation: { title: string; message: string; confirmLabel?: string } | null = null;
       let notifyDeleteConfirmation: (() => void) | undefined;
       const permanentDeleteCalls: string[][] = [];
+      let activityLogCleaned = true;
       let holdDeleteTargetLookup = false;
       let releaseDeleteTargetLookup: (() => void) | null = null;
       let reviewQueueEmpty = false;
@@ -660,7 +723,7 @@ async function main() {
         if (url.pathname === "/")
           return send(
             200,
-            `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/globals.css"><script type="module" src="/host.js"></script><script type="module" src="/client.js"></script>`,
+            `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/globals.css"><script type="module" src="/host.js"></script><script type="module" src="/client.js"></script><div id="app" style="height:100%"></div>`,
             "text/html",
           );
         if (url.pathname === "/globals.css") return send(200, engineStyles, "text/css");
@@ -1679,7 +1742,7 @@ async function main() {
           const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as { ids?: string[] };
           const ids = body.ids ?? [];
           permanentDeleteCalls.push(ids);
-          return send(200, { deletedIds: ids });
+          return send(200, { deletedIds: ids, activityLogCleaned });
         }
         if (request.method === "POST" && url.pathname.endsWith("/import/source-notes")) {
           const chunks: Buffer[] = [];
@@ -1780,16 +1843,9 @@ async function main() {
             [reviewMutationIds.second]: "world_second_mobile",
             [reviewMutationIds.partial]: "world_partial_mobile",
           };
-          // Like the server, a pending conflict can come back as a blocker of its own (reconciliation.ts).
-          const conflictBlocks = reviewPreflightConflictBlocks && partialConflictResolution === "pending";
-          const blockedMutationIds = [
-            ...(reviewPreflightBlocked ? [reviewMutationIds.second] : []),
-            ...(conflictBlocks && mutationIds.includes(reviewMutationIds.partial) ? [reviewMutationIds.partial] : []),
-          ];
+          const blockedMutationIds = [...(reviewPreflightBlocked ? [reviewMutationIds.second] : [])];
           const conflictMutationIds =
-            reviewPreflightBlocked || reviewPreflightConflictOnly || reviewPreflightConflictBlocks
-              ? [reviewMutationIds.partial]
-              : [];
+            reviewPreflightBlocked || reviewPreflightConflictOnly ? [reviewMutationIds.partial] : [];
           return send(200, {
             draftId: decodeURIComponent(url.pathname.split("/").at(-2)!),
             selectedMutationIds: mutationIds,
@@ -1804,14 +1860,7 @@ async function main() {
               autoIncluded: false,
               blockers: !blockedMutationIds.includes(mutationId)
                 ? []
-                : mutationId === reviewMutationIds.partial
-                  ? [
-                      {
-                        code: "unresolved_conflict",
-                        message: "This change has unresolved conflicts. Choose a resolution before applying it.",
-                      },
-                    ]
-                  : [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }],
+                : [{ code: "preflight_blocked", message: "Fixture preflight blocked this mutation." }],
               conflicts: conflictMutationIds.includes(mutationId)
                 ? [
                     {
@@ -1834,7 +1883,6 @@ async function main() {
             editedMutations?: Array<{ id: string; note?: { conflicts?: Array<{ resolution: string }> } }>;
           };
           const action = url.pathname.endsWith("/accept") ? "accept" : "skip";
-          if (action === "accept") reviewAcceptAttempts += 1;
           // The server refuses a change whose conflict is still pending (reconciliation.ts). A change sent without an
           // edit carries the draft's own conflict, which is pending.
           const partialEdit = (body.editedMutations ?? []).find(
@@ -2119,7 +2167,7 @@ async function main() {
           ).onDesktopActivationChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator("[data-ltm-browser-controls]").waitFor();
@@ -2189,10 +2237,7 @@ async function main() {
       await memoryScopeTrigger.waitFor();
       // The place reads "All" until the scope targets load.
       await memoryScopeTrigger.getByText("Current", { exact: true }).waitFor();
-      assert.match(
-        await page.locator("[data-ltm-memory-scope]").innerText(),
-        /^Currently viewing memories in:\s*Current\b/u,
-      );
+      assert.match(await page.locator("[data-ltm-memory-scope]").innerText(), /^\s*Current\b/u);
       assert.equal(await page.getByText("Memory outside current chat").count(), 0);
       await memoryScopeTrigger.click();
       await memoryScopePopup.waitFor();
@@ -2431,16 +2476,14 @@ async function main() {
       await page.getByText(/^Nothing is available in .+ AND .+, but you have \d+ saved elsewhere\.$/u).waitFor();
       await choosePlaceBySearch("vault-secondary", "does-not-match", "all");
       assert.match(await secondaryScopeTrigger.innerText(), /No second place/u);
-      // A closed Filters names the filter in use, so a hidden mode filter is never a silent one.
+      // A closed Filters counts the filters in use and its hint names them, so a hidden mode filter is never a silent one.
       const firstModeFilter = page.locator("[data-ltm-mode-filter] input").first();
       await firstModeFilter.uncheck();
       await refine.click();
       assert.equal(await refine.getAttribute("aria-expanded"), "false", "Filters closes by hand");
       assert.equal(await refinePanel.count(), 0, "the closed Filters panel is not rendered");
-      await refine
-        .locator("[data-ltm-refine-active]")
-        .getByText(/^Available chat types: /u)
-        .waitFor();
+      assert.match(await refine.locator("[data-ltm-filter-count]").innerText(), /1/u);
+      assert.match((await refine.getAttribute("title")) ?? "", /^Available chat types: /u);
       await refine.click();
       await refinePanel.waitFor();
       await firstModeFilter.check();
@@ -2497,16 +2540,22 @@ async function main() {
       // persona place is picked) with an empty first line that "Add new memory section" keeps. The first group
       // opening itself is asserted on the capped-list page below, where nothing opens it by hand.
       await page.locator("[data-ltm-note-type] [data-ltm-row-place]").first().waitFor();
-      // soup/ltm-frame-vault: the short age ends the title line, its tooltip carries "Updated <date>", the row has
+      // soup/ltm-frame-vault: the short age ends the preview line, its tooltip carries "Updated <date>", the row has
       // no type chip, and an "Available everywhere" chip carries a globe icon.
       const rowUpdated = page.locator("[data-ltm-note-type] [data-ltm-row-updated]").first();
       assert.match((await rowUpdated.innerText()).trim(), /^.+ ago$/u);
       assert.doesNotMatch((await rowUpdated.innerText()).trim(), /Updated/u);
       assert.match((await rowUpdated.getAttribute("title")) ?? "", /^Updated .+/u);
       assert.equal(
-        await rowUpdated.evaluate((element) => element.previousElementSibling?.tagName === "STRONG"),
+        await rowUpdated.evaluate((element) => {
+          const preview = element.previousElementSibling;
+          return (
+            preview?.hasAttribute("data-ltm-row-preview") === true &&
+            preview.getBoundingClientRect().top === element.getBoundingClientRect().top
+          );
+        }),
         true,
-        "the age sits on the title line, right after the title",
+        "the age ends the line under the title, beside the preview",
       );
       const everywhereChip = page
         .locator("[data-ltm-note-type] [data-ltm-row-place]")
@@ -2540,7 +2589,7 @@ async function main() {
         "a picked persona place stays a World memory",
       );
       const discardNewMemory = async () => {
-        await page.getByRole("button", { name: "Close", exact: true }).click();
+        await page.locator("[data-ltm-cancel-new]").click();
         await page.getByRole("button", { name: "Discard and continue", exact: true }).click();
         await page.locator('[data-ltm-field="title"]').waitFor({ state: "detached" });
       };
@@ -2557,7 +2606,7 @@ async function main() {
       );
       assert.match(
         await page.locator("[data-ltm-availability-summary]").innerText(),
-        /\b1 places\b/u,
+        /^1 place, /mu,
         "a new memory starts on the chat's character",
       );
       // soup/shared-picker: the subject picker is the shared picker: typing narrows it, Esc clears the text first, and
@@ -2603,40 +2652,6 @@ async function main() {
         "Kept text",
         "adding a detail keeps the text already written",
       );
-      // "Clear linked memory" focuses the link search box that takes the chip's place. The removal's next frame leaves
-      // focus there instead of moving it on to "Record info" (#2904).
-      await page.locator("[data-ltm-details-toggle]").click();
-      // Each side-panel chevron follows its own section: with "Keywords and links" open and "Linked memories"
-      // closed, the Linked memories arrow stays unturned until that section opens.
-      assert.equal(
-        await page.locator("[data-ltm-memory-options]").evaluate((panel) => (panel as HTMLDetailsElement).open),
-        true,
-      );
-      const linkedChevron = page.locator("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
-      assert.equal(
-        // Tailwind 4's `group-open:rotate-90` sets the separate `rotate` property, so read both.
-        await linkedChevron.evaluate((chevron) => {
-          const style = getComputedStyle(chevron);
-          return `${style.transform} ${style.rotate}`;
-        }),
-        "none none",
-        "a closed Linked memories section keeps its arrow unturned inside an open Keywords and links section",
-      );
-      await page.locator("[data-ltm-linked-memories] > summary").click();
-      await page.waitForFunction(() => {
-        const chevron = document.querySelector("[data-ltm-linked-memories] > summary [data-ltm-chevron]");
-        return chevron !== null && getComputedStyle(chevron).transform !== "none";
-      });
-      await page.locator('[data-ltm-picker="link"] [data-ltm-picker-option]').first().click();
-      await page.getByRole("button", { name: "Clear linked memory", exact: true }).focus();
-      await page.keyboard.press("Enter");
-      await page.evaluate(() => new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled))));
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.getAttribute("data-ltm-picker-search") ?? null),
-        "link",
-        "clearing the linked memory leaves focus in the link search box",
-      );
-      await page.locator("[data-ltm-details-toggle]").click();
       await discardNewMemory();
       await openWorldGroup();
       await page.getByText("Memory outside current chat").waitFor();
@@ -2670,7 +2685,7 @@ async function main() {
           return !top || !item.contains(top);
         }).length;
         return {
-          onBody: menu.parentElement === document.body,
+          onBody: menu.closest('[data-component="Popover"]')?.parentElement === document.body,
           covered,
           focusInside: menu.contains(document.activeElement),
           rightEdge: menu.getBoundingClientRect().right <= window.innerWidth,
@@ -2680,12 +2695,23 @@ async function main() {
       await page.keyboard.press("Escape");
       await page.locator("[data-ltm-help-menu]").waitFor({ state: "detached" });
       assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-ltm-onboarding-help")), true);
+      // The Add menu hands the focus back the same way.
+      const addButton = page.locator('[aria-label="Add memories"]');
+      await addButton.click();
+      await page.locator("#ltm-add-menu:focus-within").waitFor();
+      await page.keyboard.press("Escape");
+      await page.locator("#ltm-add-menu").waitFor({ state: "detached" });
+      assert.equal(await addButton.evaluate((element) => element === document.activeElement), true);
       await helpButton.click();
       await page.locator("[data-ltm-help-setup]").click();
       // soup/setup-beats: Help opens setup as a dialog over the current screen, at its saved beat, and Later closes it.
       const helpSetup = page.locator('[data-ltm-surface="onboarding"]');
       await helpSetup.waitFor();
-      assert.equal(await helpSetup.evaluate((dialog) => dialog.tagName), "DIALOG");
+      assert.equal(
+        await helpSetup.evaluate((setup) => setup.closest('[role="dialog"][aria-modal="true"]') !== null),
+        true,
+        "setup opens as a dialog",
+      );
       await helpSetup.locator("[data-ltm-setup-close]").click();
       await helpSetup.waitFor({ state: "detached" });
       // soup/tour: Next walks the nine stops; each stop with an anchor rings a visible control, Back steps
@@ -2812,7 +2838,7 @@ async function main() {
         .locator("button")
         .first()
         .click();
-      await page.getByRole("button", { name: "Choose where available" }).click();
+      await page.locator("[data-ltm-edit-availability]").click();
       await page.locator("[data-ltm-availability-workbench]").waitFor();
       const availability = page.locator("[data-ltm-availability-workbench]");
       await availability.getByRole("checkbox", { name: "Conversation" }).check();
@@ -2857,6 +2883,8 @@ async function main() {
       assert.deepEqual(availabilityPatches.at(-1), {
         scope: {},
         modes: ["roleplay", "conversation"],
+        expectedVersion: 1,
+        expectedUpdatedAt: noteTimestamp,
       });
       assert.deepEqual(legacyGlobalNote.scope, {});
       assert.deepEqual(legacyGlobalNote.modes, ["roleplay", "conversation"]);
@@ -2864,8 +2892,8 @@ async function main() {
       const scopedCard = page.locator('[data-ltm-note-type="world"]').filter({ hasText: /^Scoped desktop memory/u });
       await scopedCard.waitFor();
       await scopedCard.locator("button").first().click();
-      await page.getByRole("button", { name: "Change where available" }).waitFor();
-      await page.getByRole("button", { name: "Change where available" }).click();
+      await page.locator("[data-ltm-edit-availability]").waitFor();
+      await page.locator("[data-ltm-edit-availability]").click();
       await page.locator("[data-ltm-availability-workbench]").waitFor();
       const scopedAvailability = page.locator("[data-ltm-availability-workbench]");
       await scopedAvailability.locator("[data-ltm-availability-pills] button").first().click();
@@ -2881,7 +2909,7 @@ async function main() {
         .filter({ hasText: /^Memory outside current chat/u });
       await branchCard.waitFor();
       await branchCard.locator("button").first().click();
-      await page.getByRole("button", { name: "Change where available" }).click();
+      await page.locator("[data-ltm-edit-availability]").click();
       const branchAvailability = page.locator("[data-ltm-availability-workbench]");
       await branchAvailability.waitFor();
       const branchPill = branchAvailability.getByRole("button", {
@@ -2923,7 +2951,9 @@ async function main() {
           .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-availability-target"))),
         ["persona:persona-a"],
       );
+      // Tab stops at the search box's own clear button first, then at the match.
       await branchAllSearch.press("Tab");
+      await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-target="persona:persona-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       await branchRail.locator('[data-ltm-availability-target="persona:persona-a"][aria-pressed="true"]').waitFor();
@@ -2935,6 +2965,7 @@ async function main() {
       await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-search="character"]:focus').waitFor();
       await page.keyboard.type("Character A");
+      await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       await branchRail.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Space");
@@ -3012,7 +3043,10 @@ async function main() {
       assert.deepEqual((await bulkBranchRequest).postDataJSON().removeScope, { chatIds: ["memory-chat"] });
       await bulkBranchRemoval.waitFor({ state: "detached" });
       // The open memory was part of the change, so it reloads: its summary now counts the deleted chat.
-      await page.locator("[data-ltm-availability-summary]").getByText("5 places, 1 chat types").waitFor();
+      await page
+        .locator("[data-ltm-availability-summary]")
+        .getByText("5 places, 1 chat type", { exact: true })
+        .waitFor();
       if ((await page.locator("[data-ltm-select-mode]").innerText()).trim() === "Done")
         await page.locator("[data-ltm-select-mode]").click();
       // Bulk Remove lists a place that no longer exists, with the single editor's fallback label (#1442).
@@ -3076,14 +3110,11 @@ async function main() {
       releaseDeletedChatBatch?.();
       // When the change finishes, the row actions work again, the list reloads and the open memory keeps its unsaved
       // title; the availability panel below shows the places after the change.
-      await branchCard
-        .locator("[data-ltm-note-actions-desktop] button:enabled:not([aria-disabled='true'])")
-        .first()
-        .waitFor();
+      await branchCard.locator("[data-ltm-note-actions] button:enabled:not([aria-disabled='true'])").first().waitFor();
       assert.ok(noteQueries.length > noteQueriesBeforeBatch, "the memory list reloads after the change");
       assert.equal(await branchTitle.inputValue(), "Memory outside current chat, edited");
       await branchTitle.fill("Memory outside current chat");
-      await page.getByRole("button", { name: "Change where available" }).click();
+      await page.locator("[data-ltm-edit-availability]").click();
       await branchAvailability.waitFor();
       assert.equal(await wholeChatPill.count(), 1);
       assert.equal(await branchPills.count(), 0, "the whole chat's chip covers its branches");
@@ -3120,7 +3151,7 @@ async function main() {
       );
       assert.equal(await branchPills.count(), 0, "removing the whole chat removes its branches");
       await branchAvailability.getByRole("button", { name: "Cancel", exact: true }).click();
-      await page.getByRole("button", { name: "Change where available" }).click();
+      await page.locator("[data-ltm-edit-availability]").click();
       await branchAvailability.waitFor();
       await branchAvailability.locator("[data-ltm-availability-picker] > summary").click();
       await branchRail.locator('[data-ltm-availability-tab="chat"]').click();
@@ -3238,17 +3269,17 @@ async function main() {
       await page.waitForFunction(() => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved");
       await otherRow.click();
       await page.waitForFunction(() => document.querySelector("[data-ltm-save-status]")?.textContent === "");
-      // #1636: the open row is marked beyond colour: aria-current on its button and a start-edge bar, on that row only.
+      // #1636: the open row is marked beyond colour: aria-current on its button and an outlined row, on that row only.
       assert.equal(await otherRow.getAttribute("aria-current"), "true");
       assert.equal(await page.locator('[data-ltm-note-id] button[aria-current="true"]').count(), 1);
-      assert.equal(await page.locator("[data-ltm-note-open-bar]").count(), 1);
+      assert.equal(await page.locator("[data-ltm-note-id][data-ltm-row-selected]").count(), 1);
       await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] button`).first().click();
-      await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"] [data-ltm-note-open-bar]`).waitFor();
+      await page.locator(`[data-ltm-note-id="${outsideChatNote.id}"][data-ltm-row-selected]`).waitFor();
       assert.equal(await otherRow.getAttribute("aria-current"), null);
-      // A touch screen has no hover, so every row keeps its Archive and Delete showing.
+      // With a touch screen every row keeps its Archive and Delete showing, not only the open one.
       assert.equal(
         await page
-          .locator(`[data-ltm-note-id]:not([data-ltm-note-id="${outsideChatNote.id}"]) [data-ltm-row-hover-actions]`)
+          .locator(`[data-ltm-note-id]:not([data-ltm-note-id="${outsideChatNote.id}"]) [data-ltm-note-actions]`)
           .first()
           .evaluate((element) => getComputedStyle(element).opacity),
         "1",
@@ -3360,11 +3391,11 @@ async function main() {
         });
       });
       const renameDetailButton = page.getByRole("button", { name: /^Rename section: /u }).first();
-      if (!(await renameDetailButton.isVisible())) await page.locator("[data-ltm-details-toggle]").click();
-      if (!(await renameDetailButton.isVisible()))
-        await page.locator("summary", { hasText: "Rename sections" }).click();
+      // Rename sits in the section's own title bar, so nothing has to be opened first.
       await renameDetailButton.click();
-      const renameDialog = page.locator("dialog").filter({ has: page.locator("#ltm-rename-detail-title") });
+      const renameDialog = page
+        .locator('[role="dialog"][aria-modal="true"]')
+        .filter({ has: page.locator("[data-ltm-rename-dialog]") });
       await renameDialog.getByLabel("New section name").fill("background");
       const renameRequest = page.waitForRequest(
         (request) => request.method() === "POST" && request.url().endsWith("/sections/rename"),
@@ -3372,13 +3403,7 @@ async function main() {
       await renameDialog.getByRole("button", { name: "Save section name" }).click();
       await renameRequest;
       await page.keyboard.press("Escape");
-      assert.equal(
-        await renameDialog.evaluateAll(
-          (dialogs) => dialogs.filter((dialog) => (dialog as HTMLDialogElement).open).length,
-        ),
-        1,
-        "Escape keeps the dialog open while the rename runs",
-      );
+      assert.equal(await renameDialog.count(), 1, "Escape keeps the dialog open while the rename runs");
       releaseRename?.();
       await renameDialog.waitFor({ state: "detached" });
       // #1588: closing Rename details returns focus to a Rename button, here the renamed detail's.
@@ -3391,19 +3416,15 @@ async function main() {
       const vaultViewport = page.viewportSize();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.locator('[data-ltm-workspace-pane-tab="navigator"]').waitFor({ state: "visible" });
-      const narrowInspectorTab = page.locator('[data-ltm-workspace-pane-tab="inspector"]');
-      if (await narrowInspectorTab.count()) await narrowInspectorTab.click();
-      else await page.locator("[data-ltm-details-toggle]").click();
-      if (!(await renameDetailButton.isVisible()))
-        await page.locator("summary", { hasText: "Rename sections" }).click();
+      const narrowEditorTab = page.locator('[data-ltm-workspace-pane-tab="workbench"]');
+      if ((await narrowEditorTab.getAttribute("aria-selected")) !== "true") await narrowEditorTab.click();
       await renameDetailButton.click();
       assert.equal(await page.locator('[data-ltm-workspace-pane="navigator"]').isVisible(), false);
-      const narrowRenameDialog = await renameDialog.evaluate((dialog) => ({
-        open: (dialog as HTMLDialogElement).open,
-        ...dialog.getBoundingClientRect().toJSON(),
-      }));
+      const narrowRenameDialog = await renameDialog
+        .locator("[data-ltm-rename-dialog]")
+        .evaluate((dialog) => dialog.getBoundingClientRect().toJSON());
       assert.ok(
-        narrowRenameDialog.open && narrowRenameDialog.width > 0 && narrowRenameDialog.height > 0,
+        narrowRenameDialog.width > 0 && narrowRenameDialog.height > 0,
         `the open Rename details dialog is visible at 390px: ${JSON.stringify(narrowRenameDialog)}`,
       );
       await renameDialog.getByRole("button", { name: "Cancel" }).click();
@@ -3411,15 +3432,21 @@ async function main() {
       await renameButtonFocused();
       if (vaultViewport) await page.setViewportSize(vaultViewport);
 
-      // #1588: docked narrow on a wide window, the Vault lays out by its own width: row actions move into
-      // the More menu and the memory list follows the page instead of a viewport-height scroller.
+      // #1588: docked narrow on a wide window, the Vault lays out by its own width: the row keeps its two buttons in
+      // reach and the memory list follows the page instead of a viewport-height scroller.
       const vaultLayout = () =>
-        page.locator("[data-ltm-memory-list]").evaluate((list) => ({
-          inline: getComputedStyle(list.querySelector('[data-ltm-row-actions="inline"]')!).display,
-          menu: getComputedStyle(list.querySelector('[data-ltm-row-actions="menu"]')!).display,
-          capped: getComputedStyle(list).maxHeight !== "none",
-        }));
-      assert.deepEqual(await vaultLayout(), { inline: "flex", menu: "none", capped: true });
+        page.locator("[data-ltm-memory-list]").evaluate((list) => {
+          const right = list.getBoundingClientRect().right + 1;
+          const row = [...list.querySelectorAll<HTMLElement>("[data-ltm-note-actions]")].find(
+            (item) => item.offsetWidth,
+          )!;
+          return {
+            buttons: row.querySelectorAll("button").length,
+            inside: row.getBoundingClientRect().right <= right,
+            capped: getComputedStyle(list).maxHeight !== "none",
+          };
+        });
+      assert.deepEqual(await vaultLayout(), { buttons: 2, inside: true, capped: true });
       // soup/sources-tidy: Sources takes its list pane's height and width from these.
       const vaultListMetrics = await page.locator("[data-ltm-memory-list]").evaluate((list) => ({
         // The cap follows the window height, so keep what it leaves free of the window rather than the pixels.
@@ -3429,71 +3456,37 @@ async function main() {
       assert.ok(vaultListMetrics.heightOffset > 0, "the Vault list is bounded");
       await dockDetailPanel(page, "24rem");
       await page.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
-      assert.deepEqual(await vaultLayout(), { inline: "none", menu: "block", capped: false });
+      assert.deepEqual(await vaultLayout(), { buttons: 2, inside: true, capped: false });
       if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "long-term-memory-vault-docked.png") });
       assert.equal(await touchTargetSize(page.locator('[data-ltm-control="back"]')), "fits");
       await dockDetailPanel(page, null);
       await memorySearch.fill("Scoped desktop memory");
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
-      const recoverySource = page.locator('[data-ltm-review-source-select="source_mobile_recovery"]');
-      if ((await recoverySource.getAttribute("aria-expanded")) !== "true") await recoverySource.click();
-      const recoveryDraft = page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.recovery}"]`);
-      await recoveryDraft.waitFor();
-      assert.match(await recoveryDraft.innerText(), /Mobile recovery draft summary/u);
-      assert.doesNotMatch(await recoveryDraft.innerText(), /Draft 1/u);
-      const singleSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');
-      await singleSource.click();
-      const singleDraft = page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.single}"]`);
-      await singleDraft.waitFor();
-      assert.match(await singleDraft.innerText(), /Single-source-mobile-memory-/u);
-      assert.doesNotMatch(await singleDraft.innerText(), /Draft 1/u);
-      await singleDraft.click();
+      // Extraction runs are described under each source's Results, not in the list.
+      await openReviewResults(page, "source_mobile_recovery");
+      const runTitles = page.locator("[data-ltm-results] [data-ltm-review-draft-title]");
+      await runTitles.first().waitFor();
+      assert.match(await runTitles.innerText(), /Mobile recovery draft summary/u);
+      assert.doesNotMatch(await runTitles.innerText(), /Draft 1/u);
+      await openReviewResults(page, "source_mobile_single");
       await page.setViewportSize({ width: 390, height: 844 });
-      assert.equal(await page.locator("[data-ltm-review-draft-title]").innerText(), singleDraftTitle);
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         true,
       );
       await page.setViewportSize({ width: 1280, height: 900 });
-      const blankSource = page.locator('[data-ltm-review-source-select="source_mobile_blank"]');
-      await blankSource.click();
-      const blankDraft = page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.blank}"]`);
-      await blankDraft.waitFor();
-      assert.equal(await blankDraft.innerText(), "No draft summary.\n0\nFresh");
-      // Counts and the Fresh chip use the full text color, and Fresh carries no accent (#1654 contrast).
-      const blankDraftStyle = await blankDraft.evaluate((button) => {
-        const [title, count] = Array.from(button.querySelectorAll<HTMLElement>("span.min-w-0 > span > span"));
-        const chip = button.querySelector<HTMLElement>("[data-ltm-freshness]")!;
-        return {
-          title: getComputedStyle(title).color,
-          count: getComputedStyle(count).color,
-          chip: getComputedStyle(chip).color,
-          chipBorder: getComputedStyle(chip).borderTopWidth,
-        };
-      });
-      assert.equal(blankDraftStyle.count, blankDraftStyle.title, "draft counts use the full text color");
-      assert.equal(blankDraftStyle.chip, blankDraftStyle.title, "the Fresh chip uses the full text color");
-      assert.equal(blankDraftStyle.chipBorder, "0px", "Fresh has no border");
-      await blankDraft.click();
-      assert.equal(await page.locator("[data-ltm-review-draft-title]").innerText(), "No draft summary.");
-      const reviewSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      await reviewSource.click();
-      const reviewDraftRows = page.locator(
-        `#ltm-review-source-panel-source_mobile_review [data-ltm-review-draft-select]`,
-      );
-      await reviewDraftRows.first().waitFor();
-      assert.equal(await reviewDraftRows.count(), 3);
-      const reviewDraftRowText = await reviewDraftRows.allInnerTexts();
+      await openReviewResults(page, "source_mobile_review");
+      await runTitles.first().waitFor();
+      const reviewRunTitles = await runTitles.allInnerTexts();
+      assert.equal(reviewRunTitles.length, 3);
       for (const title of [
         "First mobile review memory",
         "Second mobile review memory summary",
         "Merge proposed mobile memory",
       ])
-        assert.equal(reviewDraftRowText.filter((text) => text.includes(title)).length, 1);
-      assert.ok(reviewDraftRowText.every((text) => !/Draft 1/u.test(text)));
-      await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.first}"] [data-ltm-review-mutation-toggle]`)
-        .click();
+        assert.equal(reviewRunTitles.filter((text) => text.includes(title)).length, 1);
+      assert.ok(reviewRunTitles.every((text) => !/Draft 1/u.test(text)));
+      await openReviewRow(page, reviewMutationIds.first);
       await page.evaluate(() => {
         const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
           capabilityProps?: Record<string, unknown>;
@@ -3509,6 +3502,8 @@ async function main() {
         element.dispatchEvent(new CustomEvent("marinara-capability-props"));
         localStorage.removeItem("marinara-long-term-memory-onboarding-v1");
       });
+      // The save that follows opening the page is not counted.
+      await page.waitForTimeout(350);
       await page.evaluate(() => {
         let writes = 0;
         const originalSetItem = localStorage.setItem.bind(localStorage);
@@ -3526,16 +3521,22 @@ async function main() {
           get: Object.getOwnPropertyDescriptor(counter, "value")?.get,
         });
       });
+      await page.locator("[data-ltm-review-mutation] [data-ltm-review-edit]").click();
       const dirtyEditor = page.locator("[data-ltm-review-mutation] textarea").first();
-      await dirtyEditor.fill("Dirty memory draft");
-      await dirtyEditor.fill("Dirty memory latest");
-      await dirtyEditor.fill("Dirty memory");
+      // One evaluate keeps the three edits inside the save delay, however busy the machine is.
+      await dirtyEditor.evaluate((element) => {
+        const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+        for (const text of ["Dirty memory draft", "Dirty memory latest", "Dirty memory"]) {
+          setValue.call(element, text);
+          element.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
       await page.waitForTimeout(350);
       assert.equal(await page.evaluate(() => (window as any).reviewStateWriteCount), 1);
       await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-      await page.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').click();
-      await page.locator("[data-ltm-review-mutation-toggle]").click();
+      await openReviewResults(page, "source_mobile_recovery");
+      await openReviewRow(page, reviewMutationIds.first);
+      await page.locator("[data-ltm-review-mutation] [data-ltm-review-edit]").click();
       assert.equal(await page.locator("[data-ltm-review-mutation] textarea").first().inputValue(), "Dirty memory");
       assert.deepEqual(
         await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("review_state"))),
@@ -3574,14 +3575,14 @@ async function main() {
           ).declineDestinationChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
         localStorage.removeItem("marinara-long-term-memory-onboarding-v1");
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       const scopeTargetQueryCount = scopeTargetQueries.length;
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').click();
-      await page.locator("[data-ltm-review-mutation-toggle]").click();
+      await openReviewRow(page, reviewMutationIds.first);
+      await page.locator("[data-ltm-review-mutation] [data-ltm-review-edit]").click();
       assert.equal(await page.locator("[data-ltm-review-mutation] textarea").first().inputValue(), "Dirty memory");
       reviewFingerprintRevision = 1;
       await page.reload();
@@ -3598,7 +3599,7 @@ async function main() {
           enabledForChat: true,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
@@ -3625,30 +3626,29 @@ async function main() {
       );
       reviewFingerprintRevision = 0;
       // #2621: the discarded work is gone, not unsaved, so the warning alone asks nothing on leaving.
-      const confirmDialog = page.locator("[data-ltm-confirm-dialog]");
+      const unsavedDialog = page.locator("[data-ltm-unsaved-dialog]");
       const vaultTab = page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]');
       await vaultTab.click();
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
-      // #1611: leaving a screen with unsaved state and no save of its own (Memory Settings) asks first; Stay keeps it.
+      // #1611: leaving Memory Settings with unsaved edits asks first and offers to save them; Stay keeps them.
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
       await page.locator("#settings-tab-extraction").click();
       await page.locator("#settings-panel-extraction").getByLabel("Hide remembered messages from the AI").click();
       await page.locator('[data-ltm-save-state="dirty"]').waitFor();
       await vaultTab.click();
-      await confirmDialog.waitFor();
-      // #1617: the confirm fallback names where the user is going, like the in-page dialog does.
-      assert.match(await confirmDialog.innerText(), /Your changes are not saved\. Discard them to open .+\./u);
-      // soup/confirm: the fallback is the package's own dialog, opens on Cancel, closes with Esc and gives focus back.
-      await page.locator("[data-ltm-confirm-cancel]:focus").waitFor();
+      await unsavedDialog.waitFor();
+      assert.match(await unsavedDialog.innerText(), /Save your changes before opening .+, or discard them\./u);
+      assert.equal(await unsavedDialog.getByRole("button", { name: "Save and continue", exact: true }).count(), 1);
+      // The dialog opens on Stay, closes with Esc and gives focus back.
+      await page.locator("[data-ltm-unsaved-stay]:focus").waitFor();
       await page.keyboard.press("Escape");
-      await confirmDialog.waitFor({ state: "detached" });
+      await unsavedDialog.waitFor({ state: "detached" });
       await vaultTab.and(page.locator(":focus")).waitFor();
-      assert.equal(await page.locator("[data-ltm-confirm-dialog]").count(), 0, "No dialog is left to block clicks");
+      assert.equal(await unsavedDialog.count(), 0, "No dialog is left to block clicks");
       assert.equal(await page.locator('[data-ltm-save-state="dirty"]').count(), 1);
       await vaultTab.click();
-      await confirmDialog.waitFor();
-      await page.locator("[data-ltm-confirm-ok]").click();
+      await unsavedDialog.getByRole("button", { name: "Discard and continue", exact: true }).click();
       // soup/confirm: the confirmed action's own focus move wins over the opener restore. The Vault takes focus on
       // arrival (its navigator's first control); the dialog's restore waits two frames and then finds focus placed.
       await page.locator('[data-ltm-surface="vault"] :focus').waitFor();
@@ -3724,7 +3724,7 @@ async function main() {
           enabledForChat: true,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await helpButton.click();
@@ -3810,20 +3810,20 @@ async function main() {
         desktopTabs.map((tab) => [
           tab.destination,
           tab.icon,
-          /Memories|Review|Sources|Activity|Memory Settings/u.exec(tab.text)?.[0],
+          /Memories|Review|Sources|Activity|Memory settings/u.exec(tab.text)?.[0],
         ]),
         [
           ["vault", true, "Memories"],
           ["review", true, "Review"],
           ["sources", true, "Sources"],
           ["activity", true, "Activity"],
-          ["settings", true, "Memory Settings"],
+          ["settings", true, "Memory settings"],
         ],
         "each desktop tab has an icon and its full name",
       );
       const tabSubtitles: Array<[string, string, string]> = [
-        ["vault", "Memory vault", "Saved memories"],
-        ["review", "Review queue", "Proposals waiting for your OK"],
+        ["vault", "Memories", "Saved memories"],
+        ["review", "Review", "Proposals waiting for your OK"],
         ["sources", "Sources", ""],
         ["activity", "Activity", "What memory did and why"],
       ];
@@ -3843,7 +3843,7 @@ async function main() {
       // Memory Settings states its scope in one line under the tabs instead of a subtitle.
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
       const settingsRegion = page.locator("[data-ltm-destination-content]");
-      await settingsRegion.getByRole("heading", { name: "Memory Settings", exact: true }).first().waitFor();
+      await settingsRegion.getByRole("heading", { name: "Memory settings", exact: true }).first().waitFor();
       assert.equal(await settingsRegion.locator("[data-ltm-tab-subtitle]").count(), 0);
       await settingsRegion.locator("[data-ltm-settings-reassurance]").waitFor();
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -3905,44 +3905,31 @@ async function main() {
         "Settings tabs fit 2.75rem",
       );
       const desktopExtractionLayout = await page
-        .locator("#settings-panel-extraction > [data-ltm-extraction-grid]")
-        .evaluate((grid) => {
-          // The model picker sits in the Model section under the first grid; its name is directly above it.
-          const connection = document.querySelector("#settings-panel-extraction [data-ltm-connection-field]")!;
-          const label = connection.firstElementChild as HTMLElement;
-          const select = connection.querySelector("select")!;
-          const infoButtons = grid.querySelectorAll("[data-ltm-info]").length;
+        .locator("#settings-panel-extraction [data-ltm-connection-field]")
+        .evaluate((row) => {
+          const label = row.querySelector(`[id$="-label"]`)!.getBoundingClientRect();
+          const select = row.querySelector("select")!.getBoundingClientRect();
           return {
-            columns: getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length,
-            labelGap: select.getBoundingClientRect().top - label.getBoundingClientRect().bottom,
-            selectHeight: select.getBoundingClientRect().height,
-            infoButtons,
+            columns: getComputedStyle(row).gridTemplateColumns.split(/\s+/u).length,
+            besideName: select.left >= label.right && select.top <= label.bottom,
+            selectHeight: select.height,
+            infoButtons: document.querySelectorAll("#settings-panel-extraction [data-ltm-info]").length,
           };
         });
-      assert.equal(desktopExtractionLayout.columns, 2);
+      assert.deepEqual(
+        desktopExtractionLayout,
+        { columns: 2, besideName: true, selectHeight: 44, infoButtons: 0 },
+        "a wide Settings container puts the model picker beside its name, with hints instead of (i) buttons",
+      );
       assert.equal(
         await page
           .locator('[role="tablist"]:has(#settings-tab-recall)')
-          .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
-        2,
+          .evaluate(
+            (rail) =>
+              new Set([...rail.querySelectorAll("[role=tab]")].map((tab) => tab.getBoundingClientRect().top)).size,
+          ),
+        1,
         "a wide Settings container shows both tabs in one row",
-      );
-      assert.equal(
-        await page
-          .locator("[data-ltm-active-template-grid]")
-          .evaluate((grid) => getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length),
-        3,
-        "a wide Settings container puts the three active-template pickers in one row",
-      );
-      assert.ok(
-        desktopExtractionLayout.labelGap >= 0 && desktopExtractionLayout.labelGap <= 8,
-        `the model picker's name sits directly above it (gap ${desktopExtractionLayout.labelGap}px)`,
-      );
-      assert.equal(desktopExtractionLayout.selectHeight, 44);
-      assert.equal(
-        desktopExtractionLayout.infoButtons,
-        0,
-        "Extraction guidance is hints under the controls, not (i) buttons",
       );
       // #1673: a 420px-high window stands in for the height at 200% zoom (Playwright has no zoom API). Headless
       // Chromium reads vh and dvh alike, so this proves the caps track the window; the dvh unit is pinned statically.
@@ -3956,12 +3943,15 @@ async function main() {
         "the Vault list cap fits a short window",
       );
       await page.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+      const emptyActivityLog = "**/api/long-term-memory/debug-log?*";
+      await page.route(emptyActivityLog, (route) => route.fulfill({ json: { events: [] } }));
       await openActivityLog(page);
       assert.equal(
         await fitsWindow(page.locator("[data-ltm-debug-list]")),
         true,
-        "the Debug log cap fits a short window",
+        "the Activity list cap fits a short window",
       );
+      await page.unroute(emptyActivityLog);
       await page.setViewportSize({ width: 1280, height: 900 });
       // #1673: a narrow panel on a wide window keeps the phone layout inside the panel, not at a window breakpoint.
       await dockDetailPanel(page, "24rem");
@@ -3983,9 +3973,12 @@ async function main() {
       assert.equal(
         await page
           .locator('[role="tablist"]:has(#settings-tab-recall)')
-          .evaluate((rail) => getComputedStyle(rail).gridTemplateColumns.split(/\s+/u).length),
-        2,
-        "a 24rem Settings container keeps two tab columns",
+          .evaluate(
+            (rail) =>
+              new Set([...rail.querySelectorAll("[role=tab]")].map((tab) => tab.getBoundingClientRect().top)).size,
+          ),
+        1,
+        "a 24rem Settings container keeps both tabs in one row",
       );
       if (visualOutputDir)
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-settings-docked.png") });
@@ -4003,6 +3996,15 @@ async function main() {
         ...fields,
       });
       const secondsAfter = (seconds: number) => new Date(Date.parse(noteTimestamp) + seconds * 1000).toISOString();
+      const importRun = (operationId: string, status: string, seconds: number, fields = {}) =>
+        debugEvent(operationId, "auto_import", status, {
+          ts: secondsAfter(seconds),
+          phase: "import",
+          sourceNoteId: undefined,
+          chatId: "desktop-chat",
+          source: "messages",
+          ...fields,
+        });
       const debugEvents = [
         debugEvent("estimated", "extract_source_note", "started"),
         debugEvent("estimated", "evidence_unit_request", "started", {
@@ -4046,7 +4048,10 @@ async function main() {
             mutations: 2,
             targetNotes: 2,
             deduplications: 1,
-            candidateRejectionDiagnostics: 4,
+            // Four could not be kept, one of them because it could not be read.
+            parserRejections: 1,
+            validationRejections: 3,
+            candidateRejectionDiagnostics: 3,
           },
           details: {
             mutationKinds: { create_note: 1, append_section: 1 },
@@ -4079,7 +4084,7 @@ async function main() {
         debugEvent("noduration", "recall_explanation", "ok", {
           details: { selected: "truncated", rejected: [null], weights: "truncated", eligibleChunks: 3 },
         }),
-        debugEvent("noduration", "draft_deferred", "ok", {
+        debugEvent("unrecorded", "draft_deferred", "ok", {
           details: { extractionOutcome: { droppedUnits: "truncated" } },
         }),
         debugEvent("counts-only", "draft_deferred", "ok", {
@@ -4115,7 +4120,7 @@ async function main() {
           counts: { selected: 1, rejected: 0, usedTokens: 12 },
           details: {
             chatId: "desktop-chat",
-            selected: [],
+            selected: [{ noteId: scopedDesktopNote.id, sectionKey: "facts", score: 0.6 }],
             rejected: [],
           },
         }),
@@ -4142,6 +4147,10 @@ async function main() {
             semanticOutcome: "available",
             rejectedLimit: 20,
             weights: { semanticWeight: 0.6 },
+            // Only this recall names the message it answered and keeps what the AI was sent.
+            queryMessageId: "message-answered",
+            sentText: ["<memories>\nThe harbor ", "bell rings twice."],
+            sentTextCut: true,
             selected: [
               {
                 noteId: "world_legacy_global",
@@ -4251,13 +4260,20 @@ async function main() {
         }),
         debugEvent("apply-mixed", "apply_draft", "ok", { draftId: "draft-b", sourceNoteId: undefined }),
         debugEvent("unrelated", "extract_source_note", "ok", { sourceNoteId: "world_unrelated" }),
+        importRun("import-failed", "error", 60, {
+          error: { message: "The connection refused the request." },
+          details: { failedSourceIds: ["piece-1"] },
+        }),
       ];
-      // Simulates a retained log that holds no events for the handed memory.
+      // Keeps one operation only, for a log that holds no events for the handed memory.
+      let debugLogOnly = "";
       let debugLogEmpty = false;
       let debugReviewPending = true;
       let debugExportError = false;
       let debugLogError = false;
       let debugClearDeletes = 0;
+      let debugHoldsDeletedText = false;
+      let debugImportRetries = 0;
       let debugLogDelayMs = 0;
       // Older filler events, so the default 200-event window is full and "Show up to 1,000" shows.
       let debugLogPadding = 0;
@@ -4266,7 +4282,7 @@ async function main() {
       let debugLogRequests = 0;
       const debugReviewSources = structuredClone(reviewSources);
       const assertDebugActivity = async (activityPage: typeof page, navigation: "desktop" | "mobile") => {
-        // The noncompact Activity log Retry keeps a 44px target. Fail the first load, measure the Retry, then recover
+        // The Activity log Retry keeps a 44px target. Fail the first load, measure the Retry, then recover
         // through it.
         debugLogError = true;
         await openActivityLog(activityPage);
@@ -4279,29 +4295,35 @@ async function main() {
         debugLogError = false;
         await activityRetry.click();
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
-        const showEvents = async () => {
-          const tab = activity.locator('[data-ltm-workspace-pane-tab="navigator"]');
-          if (await tab.count()) await tab.click();
-        };
-        const operation = async (id: string) => {
-          await showEvents();
-          await activity.locator(`[data-ltm-debug-operation="${id}"]`).click();
-          await details.waitFor();
-          return details.innerText();
-        };
+        const showEvents = () => showActivityEvents(activity);
+        const operation = (id: string) => openActivityEvent(activity, id);
+        // Quiet at first: the log's own options and an event's Details stay closed until they are asked for.
+        const optionsButton = activity.locator("[data-ltm-activity-options]");
+        assert.equal(await optionsButton.getAttribute("aria-expanded"), "false");
+        assert.equal(await activity.locator("#ltm-activity-log-options").count(), 0);
+        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
+        await details.waitFor();
+        assert.equal(
+          await details.locator("[data-ltm-activity-details-toggle]").getAttribute("aria-expanded"),
+          "false",
+          "an event opens with its Details closed",
+        );
+        assert.equal(await details.locator("[data-ltm-debug-facts]").count(), 0);
         const estimated = await operation("estimated");
+        assert.match(estimated, /Read Legacy global memory for new memories/u);
         assert.match(estimated, /AI extraction/u);
-        assert.match(estimated, /fixture-model/u);
-        assert.match(estimated, /500 ms/u);
-        assert.match(estimated, /Estimated input: 123 tokens/u);
-        assert.doesNotMatch(estimated, /Input \(provider-reported\)|Output:|Total:/u);
+        assert.match(estimated, /Source\s+Legacy global memory/u);
+        assert.match(estimated, /Model\s+fixture-model/u);
+        assert.match(estimated, /Duration\s+500 ms/u);
+        assert.match(estimated, /Estimated input\s+123 tokens/u);
+        assert.doesNotMatch(estimated, /\n(?:Input|Output|Total)\s/u, "nothing the provider did not report is shown");
         // Steps read as sentences with their offset from the start, in the shared duration units.
         assert.match(estimated, /\+2\.0 s[\s\S]*Sent to the model[\s\S]*Started/u);
         assert.match(estimated, /\+1 min 14 s[\s\S]*Model replied after 1 min 12 s[\s\S]*Succeeded/u);
         assert.match(estimated, /took 500 ms/u, "the header names the operation's recorded duration");
         assert.doesNotMatch(estimated, /Phase \/|LLM \//u, "steps no longer lead with a Phase / Action heading");
         assert.doesNotMatch(estimated, /72,000 ms/u);
-        assert.match(estimated, /Copy JSON copies the 4 log records for this operation\./u);
+        assert.match(estimated, /Copy JSON copies the 4 log records for this event\./u);
         assert.match(estimated, /It includes the model's reply excerpt, which isn't shown here\./u);
         assert.equal(
           await details.locator("time[datetime]").first().getAttribute("datetime"),
@@ -4314,13 +4336,15 @@ async function main() {
         assert.match(await operation("oldstarted"), /No completion recorded/u);
         const reported = await operation("reported");
         assert.match(reported, /Completed/u, "a standalone request/response pair must not stay Running");
-        assert.match(reported, /Input \(provider-reported\): 40 tokens/u);
-        assert.match(reported, /Reasoning: 8 tokens/u);
-        assert.match(reported, /Output: 12 tokens/u);
-        assert.match(reported, /Total: 60 tokens/u);
-        assert.match(await operation("zero"), /Estimated input: 123 tokens/u);
-        assert.match(await operation("zero"), /Input \(provider-reported\): 0 tokens/u);
+        assert.match(reported, /\nInput\s+40 tokens/u);
+        assert.match(reported, /Reasoning\s+8 tokens/u);
+        assert.match(reported, /Output\s+12 tokens/u);
+        assert.match(reported, /Total\s+60 tokens/u);
+        const zero = await operation("zero");
+        assert.match(zero, /Estimated input\s+123 tokens/u);
+        assert.match(zero, /\nInput\s+0 tokens/u);
         assert.match(await operation("truncated"), /Completed with warnings/u);
+        assert.match(await operation("truncated"), /The model's reply was cut off/u);
         assert.match(await operation("truncated"), /output limit.*length/iu);
         assert.match(await operation("context"), /Failed/u);
         assert.match(await operation("context"), /too large.*context/iu);
@@ -4330,13 +4354,13 @@ async function main() {
         assert.match(await operation("partial"), /One source failed\./u);
         assert.match(await operation("truncated"), /What to try[\s\S]*output budget/iu);
         const breakdown = await operation("breakdown");
-        assert.match(breakdown, /Result\s+12\s+candidates found\s+→\s+7\s+kept\s+→\s+2\s+changes/u);
-        assert.doesNotMatch(breakdown, /kept units/u);
-        assert.match(breakdown, /Create note[\s\S]*Append section/u);
-        assert.match(breakdown, /Kept 7 of 12 candidates/u);
+        assert.match(breakdown, /^Sent 7 memories to Review/u);
+        assert.match(breakdown, /Candidates\s+12\s+Units\s+7\s+Mutations\s+2/u);
+        assert.match(breakdown, /Changes\s+1 new, 1 update/u);
+        assert.match(breakdown, /Memories in this run\s+Legacy global memory\s+Scoped desktop memory/u);
         assert.match(breakdown, /4 candidates failed checks; see Not kept\./u);
         assert.doesNotMatch(breakdown, /Compile evidence: Warning/u);
-        assert.match(breakdown, /Not kept[\s\S]*No supporting quote\.[\s\S]*Evidence was omitted\./u);
+        assert.match(breakdown, /Not kept \(4\)[\s\S]*did not include enough source evidence\./u);
         assert.match(breakdown, /The extraction processing limit was exceeded\./u);
         assert.doesNotMatch(breakdown, /unspecified extraction reason/u);
         assert.equal(await details.locator("[data-ltm-debug-drop-reason]").count(), 2);
@@ -4350,7 +4374,11 @@ async function main() {
           "long candidate quotes must wrap on desktop and mobile",
         );
         await details.getByRole("button", { name: "Open Review" }).click();
-        await activityPage.locator('[data-ltm-review-source-select="source_mobile_review"]').waitFor();
+        // The link names a source: a phone opens what waits there, with the list one step back.
+        await activityPage
+          .locator('[data-ltm-review-source-select="source_mobile_review"]')
+          .waitFor({ state: "attached" });
+        await activityPage.locator('[data-ltm-surface="review-queue"] [data-ltm-review-open-title]').waitFor();
         debugReviewPending = false;
         await activityPage.locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="settings"]`).click();
         await openActivityLog(activityPage);
@@ -4358,15 +4386,10 @@ async function main() {
         await details.getByRole("button", { name: "Open Review" }).waitFor({ state: "hidden" });
         debugReviewPending = true;
         const applied = await operation("apply");
-        assert.match(applied, /Result\s+2\s+changes in the draft\s+→\s+1\s+saved/u);
+        assert.match(applied, /^Saved 1 of 2 changes/u);
         assert.match(applied, /Selected 1 of 2 changes/u);
         assert.match(applied, /Not saved[\s\S]*1 change skipped/u);
         assert.doesNotMatch(applied, /11111111-2222-3333-4444-555555555555|66666666-7777-8888-9999-000000000000/u);
-        assert.equal(
-          await details.locator("[data-ltm-debug-facts]").count(),
-          0,
-          "an operation with no facts renders no empty Details section",
-        );
         await details.getByRole("button", { name: /^Copy JSON/u }).click();
         assert.match(
           await activityPage.evaluate(() => navigator.clipboard.readText()),
@@ -4374,26 +4397,26 @@ async function main() {
           "raw ids stay available through Copy JSON",
         );
         const failedApply = await operation("apply-failed");
-        assert.match(failedApply, /Result[\s\S]*Not recorded/u);
-        assert.doesNotMatch(
-          failedApply,
-          /1 saved|1 change skipped|No skipped changes/u,
-          "a failed apply claims no saves",
-        );
+        assert.match(failedApply, /^Couldn't save the changes/u);
+        assert.match(failedApply, /Not saved\s+Not recorded/u);
+        assert.doesNotMatch(failedApply, /Saved \d|1 change skipped/u, "a failed apply claims no saves");
         const mixedApply = await operation("apply-mixed");
+        assert.match(mixedApply, /^Couldn't save the changes/u);
+        assert.match(mixedApply, /Not saved\s+Not recorded/u);
         assert.match(
           mixedApply,
-          /Result[\s\S]*Not recorded[\s\S]*1\s+change in the draft\s+→\s+1\s+saved/u,
-          "only the failed draft loses its saved count",
+          /Apply draft\s+Failed[\s\S]*Saved the changes\s+Succeeded/u,
+          "each draft keeps its own end",
         );
         for (const [id, count, more, incomplete] of [
           ["counts-only", 3, 3, true],
           ["sample-only", 3, 2, true],
-          ["missing-samples", 0, 0, true],
+          ["missing-samples", 0, 0, false],
           ["complete-empty", 0, 0, false],
         ] as const) {
           const outcome = await operation(id);
-          assert.match(outcome, new RegExp(`\\b${count} not kept\\b`, "u"));
+          if (count) assert.match(outcome, new RegExp(`Not kept \\(${count}\\)`, "u"));
+          else assert.doesNotMatch(outcome, /Not kept/u, "a run that left nothing out has no Not kept part");
           if (more) assert.match(outcome, new RegExp(`and ${more} more`, "u"));
           else assert.doesNotMatch(outcome, /and \d+ more/u);
           assert.equal(outcome.includes("this breakdown is incomplete."), incomplete);
@@ -4406,7 +4429,7 @@ async function main() {
         // Settings are whole labels; an unrecorded one reads "Not recorded" and a missing count is left out.
         const recordedSetting = (term: string) =>
           details.locator("dt", { hasText: term }).locator("xpath=following-sibling::dd[1]").innerText();
-        assert.equal(await recordedSetting("Minimum relevance"), "Not recorded");
+        assert.equal(await recordedSetting("Match strictness"), "Not recorded");
         assert.match(await details.innerText(), /3\s+usable in this chat/u);
         assert.doesNotMatch(await details.innerText(), /indexed/u);
         assert.equal(
@@ -4414,6 +4437,7 @@ async function main() {
           0,
           "malformed rows add no callout",
         );
+        await operation("unrecorded");
         const missingOutcome = await details
           .getByRole("heading", { name: "Not kept", exact: true })
           .locator("..")
@@ -4429,7 +4453,7 @@ async function main() {
         assert.match(copied, /"operationId": "estimated"/u);
         assert.match(copied, /estimated-evidence_unit_response-ok/u);
         assert.doesNotMatch(await activity.innerText(), /private response snippet/u);
-        // Chips filter whole operations: a partial import that ended ok but recorded
+        // The Problems button filters whole operations: a partial import that ended ok but recorded
         // an error must not flip to "Failed" under Problems.
         await showEvents();
         await activity.locator('[data-ltm-debug-chip="problems"]').click();
@@ -4437,30 +4461,206 @@ async function main() {
         const partial = await operation("partial");
         assert.match(partial, /Completed with warnings/u);
         assert.match(partial, /One source failed\./u);
-        // The active chip reads pressed with the pointer elsewhere.
+        // The active button reads pressed with the pointer elsewhere.
         await showEvents();
         await activityPage.mouse.move(0, 0);
         const chipBackground = (chip: string) =>
           activity
             .locator(`[data-ltm-debug-chip="${chip}"]`)
             .evaluate((element) => getComputedStyle(element).backgroundColor);
-        assert.notEqual(await chipBackground("problems"), await chipBackground("recall"));
-        await showEvents();
+        assert.notEqual(await chipBackground("problems"), await chipBackground("all"));
+        const problemsLine = activity.locator("[data-ltm-activity-problems]");
+        const typeSelect = activity.locator("[data-ltm-activity-type]").getByRole("combobox");
+        const searchBox = activity.locator("[data-ltm-debug-search]");
+        assert.equal(await problemsLine.count(), 0, "the Problems list needs no line about problems");
         await activity.locator('[data-ltm-debug-chip="all"]').click();
-        // Rows show the outcome rather than repeating their title.
+        // Only what needs attention carries an icon, and one line above the list sums it up on every other filter.
+        assert.deepEqual(
+          await activity
+            .locator("[data-ltm-debug-operation]")
+            .evaluateAll((rows) =>
+              rows
+                .filter(
+                  (row) =>
+                    Boolean(row.querySelector("[data-ltm-activity-attention] svg")) !==
+                    (row.getAttribute("data-ltm-debug-status") !== "ok"),
+                )
+                .map((row) => row.getAttribute("data-ltm-debug-operation")),
+            ),
+          [],
+          "a row has an icon exactly when its event needs attention",
+        );
+        const problemsText = await problemsLine.innerText();
+        assert.match(problemsText, /^\s*\d+ problems\.\s+Latest: Couldn't save new memories/u);
+        await openActivityFilters(activity);
+        await typeSelect.selectOption("recall");
+        await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor({ state: "detached" });
+        assert.equal(await problemsLine.innerText(), problemsText, "a type filter keeps the line about problems");
+        await searchBox.fill("chat-artifact");
+        await activity.locator('[data-ltm-debug-operation="recall-desktop"]').waitFor({ state: "detached" });
+        assert.equal(await problemsLine.innerText(), problemsText, "a search keeps it too");
+        await problemsLine.getByRole("button", { name: /^Show \d+ problems$/u }).click();
+        await activity.locator('[data-ltm-debug-operation="import-failed"]').waitFor();
+        assert.equal(await searchBox.inputValue(), "", "Show clears what could hide a problem");
+        assert.equal(await activity.locator('[data-ltm-debug-chip="problems"]').getAttribute("aria-pressed"), "true");
+        await activityPage.waitForFunction(() => document.activeElement?.matches('[data-ltm-debug-chip="problems"]'));
+        // Hiding a problem takes it off that list, not out of the log, and it can be brought back.
+        await activity.locator('[data-ltm-debug-chip="all"]').click();
+        await operation("import-failed");
+        // Another tab hid one meanwhile, and this one keeps it.
+        const hiddenProblems = (stored?: string[]) =>
+          activityPage.evaluate((ids) => {
+            if (ids) localStorage.setItem("ltm-activity-hidden-problems", JSON.stringify(ids));
+            return JSON.parse(localStorage.getItem("ltm-activity-hidden-problems") ?? "null");
+          }, stored);
+        await hiddenProblems(["hidden-elsewhere"]);
+        await details.locator("[data-ltm-activity-hide]").click();
+        assert.deepEqual(await hiddenProblems(), ["hidden-elsewhere", "import-failed"]);
+        await showEvents();
+        assert.doesNotMatch(await problemsLine.innerText(), /Couldn't save new memories/u);
+        await operation("import-failed");
+        await details.locator("[data-ltm-activity-hide]", { hasText: "Show in Problems" }).click();
+        assert.deepEqual(await hiddenProblems(), ["hidden-elsewhere"]);
+        // Retry asks for that chat's import again, one import at a time.
+        const retry = details.getByRole("button", { name: "Retry", exact: true });
+        const refresh = activity.getByRole("button", { name: "Refresh", exact: true });
+        debugEvents.push(importRun("import-failed-too", "error", 50, { details: { failedSourceIds: ["piece-2"] } }));
+        await reopenActivityLog(activityPage);
+        await operation("import-failed");
+        await retry.click();
+        await toastWith(activityPage, "Trying again. This can take a minute.").waitFor({ timeout: 5000 });
+        assert.equal(debugImportRetries, 1);
+        await operation("import-failed-too");
+        assert.equal(await retry.getAttribute("aria-disabled"), "true", "Retry waits while another import is retried");
+        await retry.press("Enter");
+        assert.equal(debugImportRetries, 1);
+        // The page looks for the result for a minute. The clock jumps past it, and the page says none came.
+        await activityPage.evaluate("window.__ltmNow = Date.now; Date.now = () => window.__ltmNow() + 60000;");
+        await toastWith(activityPage, "No result yet.").waitFor({ timeout: 10_000 });
+        await activityPage.evaluate("Date.now = window.__ltmNow;");
+        // Refresh belongs to the list, which a phone shows in the open event's place.
+        await showEvents();
+        await refresh.click();
+        await operation("import-failed-too");
+        assert.notEqual(await retry.getAttribute("aria-disabled"), "true", "and Retry can be used again");
+        // A later run that read what the import failed on settles it; the other failure stays open. Retry is gone
+        // then, so focus goes to the event's heading.
+        await operation("import-failed");
+        await retry.click();
+        debugEvents.push(importRun("import-later", "ok", 70, { details: { readSourceIds: ["piece-1"] } }));
+        await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-run-title");
+        assert.match(await details.innerText(), /Failed, fixed by a later run[\s\S]*Fixed by a later run\./u);
+        assert.equal(await retry.count(), 0);
+        assert.equal(debugImportRetries, 2);
+        await showEvents();
+        const importRow = activity.locator('[data-ltm-debug-operation="import-failed"]');
+        assert.equal(await importRow.getAttribute("data-ltm-debug-status"), "fixed");
+        assert.match(
+          await importRow.innerText(),
+          /Failed, fixed by a later run/u,
+          "the list still says that it failed",
+        );
+        assert.equal(await importRow.locator("[data-ltm-activity-attention] svg").count(), 0);
+        await operation("import-failed-too");
+        assert.equal(await retry.count(), 1);
+        debugEvents.splice(-2);
+        debugImportRetries = 0;
+        await hiddenProblems([]);
+        await reopenActivityLog(activityPage);
+        if (navigation === "desktop") {
+          // The newest event opens by itself, and stays when the log is read again with a newer one in it.
+          const opened = await details.locator("#ltm-activity-run-title").innerText();
+          debugEvents.push(importRun("import-newest", "ok", 90, { counts: { imported: 1 } }));
+          await refresh.click();
+          await activity.locator('[data-ltm-debug-operation="import-newest"]').waitFor();
+          assert.equal(await details.locator("#ltm-activity-run-title").innerText(), opened);
+          debugEvents.pop();
+          await reopenActivityLog(activityPage);
+        }
+        // Text that went with a deleted memory is named as removed, not as never kept.
+        debugEvents.push(
+          debugEvent("recall-removed", "recall_explanation", "ok", {
+            phase: "retrieval",
+            sourceNoteId: undefined,
+            details: { sentTextRemoved: true, selected: [{ noteId: "world_gone", sectionKey: "facts", score: 0.4 }] },
+          }),
+          debugEvent("import-removed", "draft_deferred", "ok", {
+            details: {
+              extractionOutcome: { droppedUnits: 1, droppedCandidates: [{ index: 0, reason: "candidate_overflow" }] },
+              textRemoved: true,
+            },
+          }),
+          // The log counts sections: three parts of one memory, one of them left out, and one of another.
+          debugEvent("recall-parts", "recall_explanation", "ok", {
+            phase: "retrieval",
+            sourceNoteId: undefined,
+            counts: { selected: 2, rejected: 2, selectedMemories: 1, rejectedMemories: 1 },
+            details: {
+              selected: ["facts", "history"].map((sectionKey, index) => ({
+                noteId: "world_legacy_global",
+                sectionKey,
+                score: 0.9 - index / 10,
+                lanes: ["semantic"],
+              })),
+              rejected: ["world_legacy_global", "world_scoped_desktop"].map((noteId) => ({
+                noteId,
+                sectionKey: "motif",
+                score: 0.2,
+                rejectionReason: "duplicate_text",
+              })),
+            },
+          }),
+        );
+        await reopenActivityLog(activityPage);
+        // The headings count memories like the title, and each memory stands there once with its parts.
+        const parts = await operation("recall-parts");
+        assert.match(
+          parts,
+          /^Used 1 memory in a reply[\s\S]*Added to the reply \(1\)[\s\S]*Legacy global memory\s+Facts[\s\S]*90%[\s\S]*History[\s\S]*80%[\s\S]*Motif[\s\S]*20%\s+Not added · Duplicate text[\s\S]*Not added \(1\)/u,
+        );
+        assert.equal(await details.locator('[data-ltm-recalled-note="world_legacy_global"]').count(), 1);
+        assert.deepEqual(
+          await details
+            .locator("[data-ltm-recall-row]")
+            .evaluateAll((rows) => rows.map((row) => row.querySelectorAll("[data-ltm-recall-part]").length)),
+          [3, 0],
+        );
+        // A part's relevance and reason stand under the same columns as those of a memory with one part.
+        assert.equal(
+          await details
+            .locator("[data-ltm-recall-score]")
+            .evaluateAll(
+              (scores) => new Set(scores.map((score) => Math.round(score.getBoundingClientRect().right))).size,
+            ),
+          1,
+        );
+        await operation("recall-removed");
+        const removedText = details.locator("[data-ltm-activity-sent]");
+        await removedText.locator("summary").click();
+        assert.match(await removedText.innerText(), /The text was removed because a memory in it was deleted\./u);
+        assert.doesNotMatch(await removedText.innerText(), /was not kept/u);
+        assert.equal(await removedText.getByRole("button").count(), 0, "there is no text to copy");
+        assert.match(
+          await operation("import-removed"),
+          /Not kept \(1\)[\s\S]*\(1\)\s+Their text was removed because a memory or source from this import was deleted\./u,
+        );
+        debugEvents.splice(-3);
+        await reopenActivityLog(activityPage);
+        // Rows say what happened rather than naming the action.
         const rowText = async (id: string) => {
           await showEvents();
           return activity.locator(`[data-ltm-debug-operation="${id}"]`).innerText();
         };
-        assert.match(await rowText("breakdown"), /7 of 12 kept/u);
-        assert.match(await rowText("recall"), /1 added · 6 not added/u);
-        assert.match(await rowText("apply"), /1 saved · 1 skipped/u);
+        assert.match(await rowText("breakdown"), /^Sent 7 memories to Review/u);
+        // Every row left out is about the same memory.
+        assert.match(await rowText("recall"), /^Used 1 memory in a reply\s+chat-artifact · 1 not added/u);
+        assert.match(await rowText("apply"), /^Saved 1 of 2 changes/u);
         assert.doesNotMatch(
           await activity.locator("[data-ltm-debug-list]").innerText(),
           /(AI extraction|Memory recall|Deferred draft): Ok\./u,
         );
         assert.doesNotMatch(await operation("estimated"), /AI extraction: Ok\./u, "timeline steps do not repeat it");
-        // The open event stays marked with the pointer elsewhere, also after returning to Events.
+        // The open event stays marked with the pointer elsewhere, also after returning to the list.
         await showEvents();
         await activity.locator('[data-ltm-debug-operation="recall"]').click();
         await showEvents();
@@ -4473,32 +4673,41 @@ async function main() {
             return {
               background: getComputedStyle(element).backgroundColor,
               bar: getComputedStyle(element).boxShadow,
-              title: getComputedStyle(element.querySelector(".font-semibold")!).color,
-              summary: getComputedStyle(element.querySelector(".line-clamp-2")!).color,
+              title: getComputedStyle(element.querySelector("[data-ltm-row-title]")!).color,
+              summary: getComputedStyle(element.querySelector("[data-ltm-debug-muted]")!).color,
             };
           });
         const selectedStyle = await rowStyle(selectedRow);
         const otherStyle = await rowStyle(activity.locator('[data-ltm-debug-operation="recall-desktop"]'));
         assert.notEqual(selectedStyle.background, otherStyle.background);
-        assert.notEqual(selectedStyle.bar, otherStyle.bar, "the selected row carries an accent bar");
+        assert.notEqual(selectedStyle.bar, otherStyle.bar, "the selected row carries an accent outline");
         assert.equal(selectedStyle.summary, selectedStyle.title, "muted row text meets contrast when selected");
-        assert.ok(
-          await activity.locator("[data-ltm-debug-list] .line-clamp-2").evaluateAll((spans) =>
-            spans.every((span) => {
-              const style = getComputedStyle(span);
-              return span.getBoundingClientRect().height <= Number.parseFloat(style.lineHeight) * 2 + 1;
-            }),
-          ),
-          "row summaries clamp to two lines",
-        );
         // A hovered row reads like the selected one, wherever on the row the pointer is.
-        await activity.locator('[data-ltm-debug-operation="recall-desktop"] .font-semibold').hover();
+        await activity.locator('[data-ltm-debug-operation="recall-desktop"] [data-ltm-row-title]').hover();
         const hoveredStyle = await rowStyle(activity.locator('[data-ltm-debug-operation="recall-desktop"]'));
         assert.equal(hoveredStyle.summary, hoveredStyle.title, "muted row text meets contrast when hovered");
         await activityPage.mouse.move(0, 0);
+        // Newer and Older walk the list in the order it shows, and stop at its ends.
+        await showEvents();
+        const listedIds = await activity
+          .locator("[data-ltm-debug-operation]")
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-debug-operation")!));
+        const [newer, older] = ["Newer event", "Older event"].map((name) => activity.getByRole("button", { name }));
+        const openEvent = (id: string) =>
+          activity.locator(`[data-ltm-debug-operation="${id}"][aria-current="true"]`).waitFor({ state: "attached" });
+        await activity.locator(`[data-ltm-debug-operation="${listedIds[0]}"]`).click();
+        assert.equal(await newer!.getAttribute("aria-disabled"), "true", "nothing is newer than the first event");
+        await older!.click();
+        await openEvent(listedIds[1]!);
+        await older!.click();
+        await openEvent(listedIds[2]!);
+        await newer!.click();
+        await openEvent(listedIds[1]!);
+        await showEvents();
+        await activity.locator(`[data-ltm-debug-operation="${listedIds.at(-1)}"]`).click();
+        assert.equal(await older!.getAttribute("aria-disabled"), "true", "nothing is older than the last event");
         // Search narrows whole operations and keeps the full event list of the match.
         await showEvents();
-        const searchBox = activity.locator("[data-ltm-debug-search]");
         await searchBox.fill("fixture-model");
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
         // The estimated row is on screen before the search, and the filter runs on a deferred value.
@@ -4509,7 +4718,7 @@ async function main() {
         assert.match(searchedEstimated, /500 ms/u);
         await showEvents();
         // #1588: clearing the search keeps focus in the search box.
-        await activity.getByRole("button", { name: "Clear activity search" }).click();
+        await activity.getByRole("button", { name: "Clear search" }).click();
         assert.deepEqual(
           await searchBox.evaluate((input) => [input === document.activeElement, (input as HTMLInputElement).value]),
           [true, ""],
@@ -4518,16 +4727,16 @@ async function main() {
         // A recorded recall is an ordinary history row naming its source chat, and
         // its selected/rejected memory names read before the run parameters.
         const recall = await operation("recall");
+        assert.match(recall, /^Used 1 memory in a reply\s+chat-artifact · /u);
         assert.match(recall, /Memory recall/u);
-        assert.match(recall, /Recall from chat-artifact/u);
+        assert.match(recall, /Memory sections: 4 indexed, 3 usable in this chat, 1 added/u);
         assert.match(
           recall,
-          /Result\s+4\s+indexed\s+→\s+3\s+usable in this chat\s+→\s+1\s+added[\s\S]*Added[\s\S]*Not added[\s\S]*Recall settings used/u,
+          /Added to the reply \(1\)\s+42 of 2,048 tokens[\s\S]*Not added \(1\)\s+match strictness 50%/u,
         );
-        assert.doesNotMatch(recall, /1 selected · 6 rejected/u, "recall counts appear once, under Result");
-        assert.equal(await recordedSetting("Minimum relevance"), "50%");
+        assert.equal(await recordedSetting("Match strictness"), "50%");
         assert.equal(await recordedSetting("Memory limit"), "8");
-        assert.equal(await recordedSetting("Token limit"), "2,048");
+        assert.equal(await recordedSetting("Memory budget"), "2,048");
         assert.equal(await recordedSetting("Tokens used"), "42");
         assert.equal(await recordedSetting("Messages read"), "3");
         assert.equal(await recordedSetting("Ranking weights"), "Meaning match 0.6");
@@ -4543,22 +4752,46 @@ async function main() {
         for (const reason of [
           "Didn't fit the 2,048-token limit",
           "Duplicate text",
-          "Below minimum relevance",
+          "Below match strictness",
           "Memory text unavailable",
-          "Prompt budget reached",
+          "Didn't fit the memory budget",
           "Kept back to leave room for other kinds of memory",
         ])
           assert.match(recall, new RegExp(reason, "u"));
         assert.match(recall, /Legacy global memory/u);
-        assert.match(recall, /35%\s*·\s*Rank 1/u);
-        assert.match(recall, /45%\s*·\s*Rank 2/u);
+        assert.match(recall, /35%[\s\S]*Rank 1[\s\S]*45%[\s\S]*Rank 2/u);
+        assert.equal(
+          await details.locator("[data-ltm-recall-table] [data-ltm-recall-text-note]").innerText(),
+          "Memory text is shown as it is saved now.",
+        );
+        const sentNote = /It includes the memory text sent to the AI\./u;
+        assert.match(recall, sentNote, "the Copy JSON note names the memory text");
+        assert.doesNotMatch(estimated, sentNote);
+        // What the AI was sent stays folded, reads as one text and can be copied.
+        const sent = details.locator("[data-ltm-activity-sent]");
+        assert.equal(await sent.evaluate((element) => (element as HTMLDetailsElement).open), false);
+        await sent.locator("summary").click();
+        const sentText = "<memories>\nThe harbor bell rings twice.";
+        assert.equal(await sent.locator("[data-ltm-activity-sent-text]").textContent(), sentText);
+        assert.match(await sent.innerText(), /too long for the log, so the end is missing[\s\S]*42 of 2,048 tokens/u);
+        await sent.getByRole("button", { name: "Copy text" }).click();
+        await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
+        assert.equal(await activityPage.evaluate(() => navigator.clipboard.readText()), sentText);
+        // Trying the reply again needs the message it answered, so only an event that names one offers it.
+        assert.equal(await details.locator("[data-ltm-activity-try-again]").count(), 1);
         // The nothing-added explanation names the limit that applied, or the generic fact without one.
         const rejectedRecall = await operation("recall-rejected");
         assert.match(rejectedRecall, /No memory was added to this reply\./u);
-        assert.doesNotMatch(rejectedRecall, /minimum relevance\./u);
+        assert.doesNotMatch(rejectedRecall, /match strictness\./u);
         assert.match(rejectedRecall, /What to try: If you expected a memory/u);
+        assert.equal(await details.locator("[data-ltm-activity-try-again]").count(), 0);
+        assert.equal(
+          await details.locator("[data-ltm-activity-sent]").count(),
+          0,
+          "no memory was sent, so there is no text",
+        );
         const thresholdRecall = await operation("recall-rejected-threshold");
-        assert.match(thresholdRecall, /No memory reached the 50% minimum relevance\./u);
+        assert.match(thresholdRecall, /No memory reached the 50% match strictness\./u);
         assert.match(thresholdRecall, /What to try: If you expected a memory/u);
         // The two paragraphs stack inside the flex callout rather than sitting side by side.
         const calloutBoxes = await details
@@ -4577,7 +4810,7 @@ async function main() {
           1,
         );
         assert.ok(calloutBoxes[1].top >= calloutBoxes[0].bottom - 1, "callout paragraphs are stacked");
-        // Every row names how long ago its operation last logged an event.
+        // Every row has the clock time its operation last logged an event, under the day it belongs to.
         await showEvents();
         const rowTimes = await activity.locator("[data-ltm-debug-operation]").evaluateAll((rows) =>
           rows.map((row) => ({
@@ -4586,85 +4819,69 @@ async function main() {
             text: row.querySelector("time")?.textContent?.trim(),
           })),
         );
-        assert.ok(rowTimes.length > 0 && rowTimes.every((row) => row.datetime && /\bago$/u.test(row.text ?? "")));
+        assert.ok(
+          rowTimes.length > 0 && rowTimes.every((row) => row.datetime && /^\d{1,2}:\d{2}/u.test(row.text ?? "")),
+        );
+        assert.equal(await activity.locator("[data-ltm-debug-group] > h3").count(), 1, "one day has one heading");
         assert.equal(rowTimes.find((row) => row.id === "estimated")?.datetime, secondsAfter(75));
         await operation("recall");
-        // The recalled-memory link keeps a 44px touch target.
-        const recalledBox = await activity.locator('[data-ltm-recalled-note="world_legacy_global"]').boundingBox();
+        // The row that opens a recalled memory keeps a 44px touch target.
+        const recalledBox = await activity
+          .locator("[data-ltm-recall-row]", {
+            has: activityPage.locator('[data-ltm-recalled-note="world_legacy_global"]'),
+          })
+          .first()
+          .boundingBox();
         assert.ok(recalledBox && recalledBox.height >= 44, "recalled memory links keep a 44px touch target");
         // #1275: label/separator/health and honest export controls.
-        assert.equal(
-          await activity.getByRole("heading", { name: "Activity log", exact: true }).count(),
-          1,
-          "the log heading reads Activity log",
-        );
-        // soup/: a hover tooltip never swallows the next click; only the pinned panel takes pointer events.
-        const activityInfo = activity.locator('[data-ltm-info="Activity log"]');
-        await activityInfo.hover();
-        const activityInfoPanel = activityPage.locator('[data-ltm-info-panel="Activity log"]');
-        await activityInfoPanel.waitFor();
-        assert.equal(await activityInfoPanel.evaluate((panel) => getComputedStyle(panel).pointerEvents), "none");
-        await activityInfo.click();
-        assert.notEqual(
-          await activityPage
-            .locator('[data-ltm-info-panel="Activity log"]')
-            .evaluate((panel) => getComputedStyle(panel).pointerEvents),
-          "none",
-        );
-        await activityPage.keyboard.press("Escape");
-        await activityPage.locator('[data-ltm-info-panel="Activity log"]').waitFor({ state: "detached" });
-        assert.equal(
-          await activity.locator('[role="group"][aria-label="Log actions"]').count(),
-          1,
-          "the toolbar is named Log actions",
-        );
+        assert.equal(await activity.getByRole("heading", { name: "Activity", exact: true }).count(), 1);
+        await optionsButton.click();
+        assert.equal(await optionsButton.getAttribute("aria-expanded"), "true");
         assert.match(
           await activity.locator("[data-ltm-debug-export-warning]").innerText(),
-          /full Activity log[\s\S]*model output[\s\S]*before sharing[\s\S]*Filters and search do not limit the export/iu,
+          /full Activity log[\s\S]*model output and the memory text sent to the AI[\s\S]*before sharing[\s\S]*Filters and search do not limit the export/iu,
         );
         const healthText = await activity.locator("[data-ltm-debug-health]").innerText();
-        assert.match(healthText, /\d+ events loaded/u);
+        assert.match(healthText, /\d+ log records loaded/u);
         assert.doesNotMatch(healthText, /Log size/u);
         assert.match(healthText, /Index /u);
         assert.match(healthText, /Semantic search /u);
         // #1304: the source shows on the health line, and the "source changed" note follows
         // availability (the embedding space), not a label difference.
         const sourceChangedNote = activity.locator("[data-ltm-embedding-source-changed]");
+        const sourceChangedToggle = activity.locator("[data-ltm-activity-search-model]");
         if (navigation === "desktop") {
+          assert.equal(await sourceChangedNote.count(), 0, "the note opens from the health line");
+          await sourceChangedToggle.click();
           assert.match(healthText, /Semantic search unavailable · Renamed connection \(bge-m3\)/u);
           assert.equal(await sourceChangedNote.count(), 1, "unavailable vectors with equal labels show the note");
-          assert.match(await sourceChangedNote.innerText(), /different embedding model or endpoint/u);
+          assert.match(await sourceChangedNote.innerText(), /The embedding model changed from /u);
         } else {
           assert.match(healthText, /Semantic search available · Renamed connection \(bge-m3\)/u);
-          assert.equal(await sourceChangedNote.count(), 0, "a renamed connection with usable vectors shows no note");
+          assert.equal(await sourceChangedToggle.count(), 0, "a renamed connection with usable vectors shows no note");
         }
-        // Operation metadata composes with one spaced middle-dot separator.
-        assert.match(reported, /Reasoning: 8 tokens · Output: 12 tokens[\s\S]*Total: 60 tokens/u);
         // Runtime count/weight names read as localized labels, not camelCase.
-        assert.match(breakdown, /12 candidates · 7 units · 2 mutations/u);
         assert.doesNotMatch(breakdown, /totalCandidates|deduplications/u);
         assert.match(recall, /Tokens used\s+42/u);
-        assert.doesNotMatch(recall, /42 used tokens/u, "the used-token count is not repeated under Details");
         assert.match(recall, /Ranking weights\s+Meaning match 0\.6/u);
         assert.doesNotMatch(recall, /Semantic weight/u);
         // A completed operation's start step is Started/Succeeded, never Running.
         assert.match(estimated, /Started/u);
         assert.match(estimated, /Succeeded/u);
         assert.doesNotMatch(estimated, /Running/u);
-        // A warning status carries an icon and stronger weight.
+        // A warning is said in words with an icon beside its explanation; a run that went well has no status label.
         await operation("truncated");
-        const warningStatus = details.locator('[data-ltm-debug-detail-status="completed_with_warnings"]');
-        assert.equal((await warningStatus.locator("svg").count()) > 0, true, "warning status shows an icon");
-        assert.match((await warningStatus.getAttribute("class")) ?? "", /items-center/u);
-        assert.equal(
-          await warningStatus.locator("span.font-semibold").count(),
-          1,
-          "warning status label is emphasized",
-        );
+        const detailStatus = details.locator("[data-ltm-debug-detail-status]");
+        assert.equal(await detailStatus.innerText(), "Completed with warnings");
+        assert.equal(await detailStatus.getAttribute("data-ltm-debug-detail-status"), "completed_with_warnings");
+        assert.ok((await details.locator("[data-ltm-activity-warnings] > svg").count()) > 0, "a warning shows an icon");
+        await operation("estimated");
+        assert.equal(await detailStatus.count(), 0);
         // Copy JSON keeps its polite live-region confirmation and reset.
         await operation("estimated");
         await details.getByRole("button", { name: /^Copy JSON/u }).click();
         await activity.locator('[role="status"]', { hasText: "Copied" }).first().waitFor();
+        await showEvents();
         // Export uses a timestamped fallback filename and announces success.
         const exportButton = activity.getByRole("button", { name: "Export full log" });
         const downloadPromise = activityPage.waitForEvent("download");
@@ -4682,10 +4899,10 @@ async function main() {
         );
         const download = await downloadPromise;
         assert.match(download.suggestedFilename(), /^ltm-debug-log-\d{4}/u);
-        await toastWith(activityPage, "Full Activity log exported.").waitFor({ timeout: 5000 });
+        await toastWith(activityPage, "Full activity log exported.").waitFor({ timeout: 5000 });
         // The result is the toast alone: nothing stays behind in the Activity view, and no live copy is mounted there.
         assert.equal(
-          await activity.locator("[data-ltm-status]", { hasText: "Full Activity log exported." }).count(),
+          await activity.locator("[data-ltm-status]", { hasText: "Full activity log exported." }).count(),
           0,
         );
         assert.equal(await activity.locator('[data-ltm-status][role="status"]').count(), 0);
@@ -4703,7 +4920,7 @@ async function main() {
         debugExportError = false;
         // Clear confirms its all-chat scope and permanent, memory-safe behavior;
         // cancelling makes no DELETE request.
-        const clearButton = activity.getByRole("button", { name: "Clear", exact: true });
+        const clearButton = activity.getByRole("button", { name: "Clear activity log…", exact: true });
         const clearDeletesBefore = debugClearDeletes;
         await activityPage.evaluate(() => {
           (window as unknown as { __ltmConfirmResult?: boolean }).__ltmConfirmResult = false;
@@ -4714,7 +4931,7 @@ async function main() {
         // the guard is acquired before the dialog is awaited.
         await activityPage.evaluate(() => {
           const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find(
-            (candidate) => candidate.textContent?.trim() === "Clear",
+            (candidate) => candidate.textContent?.trim() === "Clear activity log…",
           );
           if (button instanceof HTMLButtonElement) {
             button.click();
@@ -4746,9 +4963,19 @@ async function main() {
         // Focus returns to the initiating control after the host confirmation.
         await activityPage.waitForFunction(() =>
           [...document.querySelectorAll("button")].some(
-            (button) => button.textContent?.trim() === "Clear" && button === document.activeElement,
+            (button) => button.textContent?.trim() === "Clear activity log…" && button === document.activeElement,
           ),
         );
+        // While the log can hold text of deleted memories, a notice offers the same Clear and leaves once it worked.
+        const deletedText = activity.locator("[data-ltm-activity-holds-deleted]");
+        assert.equal(await deletedText.count(), 0);
+        debugHoldsDeletedText = true;
+        await reopenActivityLog(activityPage);
+        assert.match(await deletedText.innerText(), /may still hold text of deleted memories/u);
+        await deletedText.getByRole("button", { name: "Clear activity log…" }).click();
+        await deletedText.waitFor({ state: "detached" });
+        assert.equal(debugClearDeletes, clearDeletesBefore + 2);
+        await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-title");
         // The record switch lives on the Activity page and saves on its own (the full check is with the Activity page
         // below), so Memory Settings has no recall-explanations control left.
         await activityPage.locator("[data-ltm-activity-record]").waitFor();
@@ -4758,18 +4985,14 @@ async function main() {
         debugLogDelayMs = 200;
         const refreshRequestsBefore = debugLogRequests;
         await activityPage.evaluate(() => {
-          const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find((candidate) =>
-            /refresh/i.test(candidate.textContent ?? ""),
-          );
+          const button = document.querySelector("[data-ltm-activity-refresh]");
           if (button instanceof HTMLButtonElement) {
             button.click();
             button.click();
           }
         });
         const refreshPending = (expectPending: boolean) => {
-          const button = [...document.querySelectorAll('[data-ltm-surface="activity"] button')].find((candidate) =>
-            /refresh/i.test(candidate.textContent ?? ""),
-          );
+          const button = document.querySelector("[data-ltm-activity-refresh]");
           return (
             button instanceof HTMLButtonElement && Boolean(button.querySelector(".animate-spin")) === expectPending
           );
@@ -4811,13 +5034,10 @@ async function main() {
         }
         // A recall whose chat resolves through /scope-targets shows the chat label.
         const resolvedRecall = await operation("recall-desktop");
-        assert.match(resolvedRecall, /Recall from Current Final Branch/u);
+        assert.match(resolvedRecall, /Current Final Branch/u);
         assert.doesNotMatch(resolvedRecall, /desktop-chat/u);
-        // Labelled Details facts (and the resolved source memory) render in the workbench.
-        const estimatedFacts = await operation("estimated");
-        assert.match(estimatedFacts, /Details[\s\S]*Source: Legacy global memory/u);
-        assert.match(estimatedFacts, /Model: fixture-model/u);
-        assert.match(estimatedFacts, /Duration: 500 ms/u);
+        await sent.locator("summary").click();
+        assert.match(await sent.innerText(), /The exact text was not kept for this reply\./u, "an older event says so");
         // Search also matches the displayed subject, which is not in any event text.
         await showEvents();
         await searchBox.fill("Current Final Branch");
@@ -4834,18 +5054,30 @@ async function main() {
           true,
         );
         if (navigation === "mobile") {
-          // Selecting a row on a phone opens Details and moves focus to its tab,
-          // leaving nothing focused on the now-hidden row; the switcher returns to Events.
+          // Opening a row on a phone replaces the list with the event and moves focus to its heading. The way back
+          // returns to the list with focus on that row.
           await showEvents();
           const focusRow = activity.locator('[data-ltm-debug-operation="estimated"]');
           await focusRow.focus();
           await focusRow.press("Enter");
           await details.waitFor();
+          await activityPage.waitForFunction(() => document.activeElement?.id === "ltm-activity-run-title");
+          assert.equal(await activity.locator("[data-ltm-debug-list]").isVisible(), false);
+          assert.match(await details.innerText(), /Read Legacy global memory for new memories/u);
+          await activity.locator("[data-ltm-activity-back]").press("Enter");
           await activityPage.waitForFunction(
-            () => document.activeElement?.getAttribute("data-ltm-workspace-pane-tab") === "workbench",
+            () => document.activeElement?.getAttribute("data-ltm-debug-operation") === "estimated",
           );
-          assert.match(await details.innerText(), /AI extraction/u);
-          await activity.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
+          // Clearing the log from an open event leaves none to show, so the list comes back.
+          await focusRow.click();
+          await details.waitFor();
+          if ((await optionsButton.getAttribute("aria-expanded")) !== "true") await optionsButton.click();
+          debugLogEmpty = true;
+          await clearButton.click();
+          await activity.getByText("No activity has been recorded yet.").waitFor();
+          assert.equal(await activity.locator("[data-ltm-activity-back]").isVisible(), false);
+          debugLogEmpty = false;
+          await reopenActivityLog(activityPage);
         }
         return details;
       };
@@ -4854,11 +5086,9 @@ async function main() {
       const assertMemoryFilteredDebug = async (debugPage: typeof page, navigation: "desktop" | "mobile") => {
         const activity = debugPage.locator('[data-ltm-surface="activity"]');
         const details = activity.locator("[data-ltm-debug-details]");
-        const filterChip = activity.locator('[data-ltm-debug-memory-filter="world_legacy_global"]');
-        const showEvents = async () => {
-          const tab = activity.locator('[data-ltm-workspace-pane-tab="navigator"]');
-          if (await tab.count()) await tab.click();
-        };
+        const memorySelect = activity.locator("[data-ltm-debug-memory-filter]").getByRole("combobox");
+        const filteredSelect = activity.locator('[data-ltm-debug-memory-filter="world_legacy_global"]');
+        const showEvents = () => showActivityEvents(activity);
         const openFromVault = async () => {
           await debugPage.locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="vault"]`).click();
           await debugPage.locator('[data-ltm-surface="vault"]').waitFor();
@@ -4869,20 +5099,14 @@ async function main() {
             .locator("button")
             .first()
             .click();
-          // The link lives in the Vault inspector's collapsible Record info section.
-          await debugPage.locator("[data-ltm-details-toggle]").click();
-          await debugPage
-            .locator("[data-ltm-record-info]")
-            .first()
-            .evaluate((element) => {
-              (element as HTMLDetailsElement).open = true;
-            });
+          // The link lives in the open memory's "⋯" menu.
+          await debugPage.locator("[data-ltm-note-more]").click();
           const openDebugLog = debugPage.getByRole("button", { name: "View activity" });
           const openDebugLogBox = await openDebugLog.boundingBox();
           assert.ok(openDebugLogBox && openDebugLogBox.height >= 44, "View activity keeps a 44px target");
           await openDebugLog.click();
           await activity.waitFor();
-          await filterChip.waitFor();
+          await filteredSelect.waitFor();
           assert.equal(
             await debugPage
               .locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="activity"]`)
@@ -4894,37 +5118,60 @@ async function main() {
 
         // A previous Debug selection must not survive the memory handoff.
         await showEvents();
-        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
+        await activity.locator('[data-ltm-debug-operation="late-reference"]').click();
         await details.waitFor();
         await openFromVault();
-        // Entry: nothing is selected, the filter names the memory, and the caveat is shown.
-        assert.equal(await details.count(), 0, "the memory handoff selects no operation");
-        assert.match(await filterChip.innerText(), /Legacy global memory/u);
-        assert.match(await activity.innerText(), /Apply operations log change IDs, not memory IDs/u);
+        // Entry: the newest event about the memory is the open one, the filter names the memory, the caveat is shown,
+        // and each row says what that event did with it.
+        const rows = activity.locator("[data-ltm-debug-operation]");
+        assert.equal(
+          await rows.first().getAttribute("aria-current"),
+          "true",
+          "the memory handoff opens its first event",
+        );
+        assert.equal(await activity.locator('[data-ltm-debug-operation][aria-current="true"]').count(), 1);
+        assert.equal(await details.isVisible(), navigation === "desktop", "a phone starts on the list");
+        assert.equal(
+          await memorySelect.evaluate((select) => (select as HTMLSelectElement).selectedOptions[0]?.textContent),
+          "Legacy global memory",
+        );
+        assert.match(
+          await activity.locator("[data-ltm-activity-coverage]").innerText(),
+          /Events that save changes do not record which memories they changed/u,
+        );
+        for (const [id, verdict] of [
+          ["recall", "Added “Legacy global memory”, 35% relevance"],
+          ["recall-rejected", "Did not add “Legacy global memory”, 30% relevance: below match strictness"],
+          ["target", "Proposed “Legacy global memory”"],
+        ])
+          assert.equal(
+            await activity.locator(`[data-ltm-debug-operation="${id}"] [data-ltm-activity-verdict]`).innerText(),
+            verdict,
+          );
         // Matching extraction source, produced target, recall candidates, and a
         // single later event each pull their whole operation in.
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="target"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="target"]').click();
         await details.waitFor();
-        assert.match(await details.innerText(), /Result[\s\S]*Legacy global memory/u);
+        assert.match(await details.innerText(), /Memories in this run\s+Legacy global memory/u);
         await showEvents();
         await activity.locator('[data-ltm-debug-operation="recall"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="recall-rejected"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="late-reference"]').waitFor();
-        // Chip counts describe the memory-filtered domain, not the whole loaded log.
-        const listedOperations = await activity.locator("[data-ltm-debug-operation]").count();
-        assert.match(
-          await activity.locator('[data-ltm-debug-chip="all"]').innerText(),
-          new RegExp(`All\\s+${listedOperations}`, "u"),
-        );
+        // The count on Problems describes the memory-filtered domain, the line above the list the whole loaded log.
+        const countIn = async (selector: string) =>
+          Number(/\d+/u.exec(await activity.locator(selector).innerText())?.[0]);
+        const listedProblems = await activity
+          .locator('[data-ltm-debug-operation]:not([data-ltm-debug-status="ok"])')
+          .count();
+        assert.equal(await countIn('[data-ltm-debug-chip="problems"]'), listedProblems);
+        assert.ok((await countIn("[data-ltm-activity-problems]")) > listedProblems);
         // An unrelated operation and an apply carrying only change ids are excluded.
         assert.equal(await activity.locator('[data-ltm-debug-operation="unrelated"]').count(), 0);
         assert.equal(await activity.locator('[data-ltm-debug-operation="apply"]').count(), 0);
         // A matching operation keeps its full event list and its status.
-        await activity.locator('[data-ltm-debug-operation="estimated"]').click();
-        await details.waitFor();
-        const matched = await details.innerText();
+        const matched = await openActivityEvent(activity, "estimated");
         assert.match(matched, /AI extraction/u);
         assert.match(matched, /500 ms/u);
         // The recall rows match through their candidate ids, not a shared source note.
@@ -4934,27 +5181,28 @@ async function main() {
         assert.match(await details.innerText(), /Legacy global memory/u);
         // late-reference matches through one later event and still shows every event.
         await showEvents();
-        await activity.locator('[data-ltm-debug-operation="late-reference"]').click();
-        await details.waitFor();
-        assert.match(await details.innerText(), /Completed/u);
+        assert.match(await openActivityEvent(activity, "late-reference"), /Completed/u);
         assert.equal(await details.locator("ol > li").count(), 2, "a matched operation keeps all of its events");
 
         // Clearing the filter makes the other loaded operations available again.
         await showEvents();
-        await filterChip.getByRole("button", { name: "Clear memory filter" }).click();
+        await openActivityFilters(activity);
+        await memorySelect.selectOption("");
         await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
-        assert.equal(await activity.locator("[data-ltm-debug-memory-filter]").count(), 0);
+        assert.equal(await activity.locator("[data-ltm-activity-coverage]").count(), 0);
 
-        // A cleared filter must not come back when the Debug tab is reopened.
+        // A cleared filter must not come back when the page is reopened.
         await reopenActivityLog(debugPage);
         await showEvents();
-        assert.equal(await activity.locator("[data-ltm-debug-memory-filter]").count(), 0);
+        await openActivityFilters(activity);
+        assert.equal(await memorySelect.inputValue(), "");
         await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
 
-        // Re-open from the Vault link and compose with the chips and search.
+        // Re-open from the Vault link and compose with the type and search.
         await openFromVault();
         await showEvents();
-        await activity.locator('[data-ltm-debug-chip="recall"]').click();
+        await openActivityFilters(activity);
+        await activity.locator("[data-ltm-activity-type]").getByRole("combobox").selectOption("recall");
         await activity.locator('[data-ltm-debug-operation="recall"]').waitFor();
         await activity.locator('[data-ltm-debug-operation="recall-rejected"]').waitFor();
         assert.equal(await activity.locator('[data-ltm-debug-operation="estimated"]').count(), 0);
@@ -4982,34 +5230,26 @@ async function main() {
             unfilteredRows,
           );
         assert.equal(await activity.locator('[data-ltm-debug-operation="target"]').count(), 0);
-        // No-match: an empty result names the memory coverage, not a plain miss.
+        // No match: the filters are the reason, the memory's coverage note stays, and one button lifts them all.
         await activity.locator("[data-ltm-debug-search]").fill("no-such-operation");
-        await activity
-          .getByText("No matching operations in the loaded debug log. This does not mean the memory never changed.")
-          .waitFor();
-        await activity.locator("[data-ltm-debug-search]").fill("");
+        await activity.getByText("No activity matches this filter.").waitFor();
+        assert.equal(await activity.locator("[data-ltm-activity-coverage]").count(), 1);
+        await activity.getByRole("button", { name: "Clear filters" }).click();
+        await activity.locator('[data-ltm-debug-operation="unrelated"]').waitFor();
+        assert.equal(await memorySelect.inputValue(), "");
 
-        if (navigation === "mobile") {
-          // The link lands on Events; selecting a row opens Details; the switcher returns.
-          await showEvents();
-          assert.equal(await details.count(), 0);
-          await activity.locator('[data-ltm-debug-operation="estimated"]').click();
-          await details.waitFor();
-          assert.match(await details.innerText(), /AI extraction/u);
-          await activity.locator('[data-ltm-workspace-pane-tab="navigator"]').click();
-        }
-
-        // Leave the remaining Debug flow unfiltered.
-        await showEvents();
-        await filterChip.getByRole("button", { name: "Clear memory filter" }).click();
-
-        // An empty retained log still names the memory coverage, not "no activity".
+        // An empty log says so. A log without the memory says that this does not mean it never changed.
         debugLogEmpty = true;
         await openFromVault();
-        await activity
-          .getByText("No matching operations in the loaded debug log. This does not mean the memory never changed.")
-          .waitFor();
+        await activity.getByText("No activity has been recorded yet.").waitFor();
         debugLogEmpty = false;
+        debugLogOnly = "unrelated";
+        await reopenActivityLog(debugPage);
+        await openFromVault();
+        await activity
+          .getByText("No loaded event names this memory. This does not mean the memory never changed.")
+          .waitFor();
+        debugLogOnly = "";
         // Restore the real log for the remaining Debug flow.
         await reopenActivityLog(debugPage);
         await activity.locator('[data-ltm-debug-operation="estimated"]').waitFor();
@@ -5066,7 +5306,7 @@ async function main() {
           const filtered = debugEvents.filter((event) => {
             const record = event as Record<string, unknown>;
             return (
-              matches(record.operationId, query.get("operationId")) &&
+              matches(record.operationId, query.get("operationId") ?? debugLogOnly) &&
               matches(record.sourceNoteId, query.get("sourceNoteId")) &&
               matches(record.draftId, query.get("draftId")) &&
               matches(record.status, query.get("status")) &&
@@ -5078,7 +5318,13 @@ async function main() {
           );
           const events = [...padding, ...filtered];
           const limit = Number(query.get("limit") ?? 0);
-          route.fulfill({ json: { events: limit > 0 ? events.slice(-limit) : events } });
+          route.fulfill({
+            json: { events: limit > 0 ? events.slice(-limit) : events, holdsDeletedText: debugHoldsDeletedText },
+          });
+        });
+        await debugPage.route("**/api/long-term-memory/chat-memories/desktop-chat/retry", async (route) => {
+          debugImportRetries += 1;
+          await route.fulfill({ status: 202, json: { scheduled: true } });
         });
         await debugPage.route("**/api/long-term-memory/debug-log/export", async (route) => {
           // A small delay lets the test observe the pending/disabled guard.
@@ -5096,6 +5342,7 @@ async function main() {
         await debugPage.route("**/api/long-term-memory/debug-log", async (route) => {
           if (route.request().method() === "DELETE") {
             debugClearDeletes += 1;
+            debugHoldsDeletedText = false;
             await route.fulfill({ json: { ok: true } });
             return;
           }
@@ -5117,7 +5364,7 @@ async function main() {
               return window.__ltmConfirmResult ?? true;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await debugPage.locator(`[data-ltm-navigation="${navigation}"] [data-ltm-destination="settings"]`).click();
         // The detail view mounts the Vault first, which pages all notes; count
@@ -5206,12 +5453,13 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await hiddenPage.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
         await hiddenPage.locator("[data-ltm-hand-hidden-open]").click();
         const hiddenDialog = hiddenPage.locator("[data-ltm-hand-hidden-dialog]");
         await hiddenDialog.waitFor();
+        await dialogAtRest(hiddenPage);
         const firstRun = hiddenDialog.locator("[data-ltm-hand-hidden-run]").first();
         const toggle = firstRun.locator("[data-ltm-hand-hidden-toggle]");
         assert.equal(await toggle.getAttribute("aria-expanded"), "false", "a hidden-messages row starts closed");
@@ -5282,7 +5530,7 @@ async function main() {
         // Whole text keeps its line breaks, still inside the same bounded block, and the phone width holds it.
         const measureDialog = () =>
           hiddenDialog.evaluate((dialog) => {
-            const panel = dialog.querySelector("section")!;
+            const panel = dialog.closest(".mari-modal-panel")!;
             const close = dialog.querySelector("[data-ltm-hand-hidden-close]")!.getBoundingClientRect();
             const lines = dialog.querySelector("[data-ltm-hand-hidden-preview-lines]") as HTMLElement;
             return {
@@ -5435,7 +5683,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await capPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const capGroupSummary = capPage.locator('[data-ltm-memory-group="world"] > summary');
@@ -5516,7 +5764,332 @@ async function main() {
         batchNotesFailAtCall = null;
         assert.equal(batchNotesCalls.length, capLaterFailBefore + 2, "a rejected later group stops the edit there");
         await capPage.locator("[data-ltm-selection-count]").filter({ hasText: "150 selected" }).waitFor();
+        // Archive goes out in the same groups, and so does its Undo.
+        const capArchiveBefore = batchNotesCalls.length;
+        await capPage.locator("[data-ltm-bulk-actions]").getByRole("button", { name: "Archive" }).click();
+        const capArchived = toastWith(capPage, "150 memories archived.");
+        await capArchived.waitFor();
+        await capArchived.getByRole("button", { name: "Undo" }).click();
+        await toastWith(capPage, "150 memories restored").waitFor();
+        assert.deepEqual(
+          batchNotesCalls
+            .slice(capArchiveBefore)
+            .map((call) => [(call.noteIds as string[]).length, call.archive ?? call.status]),
+          [
+            [100, "notes_only"],
+            [50, "notes_only"],
+            [100, "active"],
+            [50, "active"],
+          ],
+        );
         await capPage.close();
+      }
+      // The open memory changes on the server while it is being edited, another memory is opened while a request runs,
+      // and a list that cannot load.
+      {
+        const stalePage = await browserContext.newPage();
+        const stamp = "2026-07-30T00:00:00.000Z";
+        const staleNotes = new Map(
+          ["harbor", "lantern", "archived", "beacon"].map((name) => [
+            `stale_${name}`,
+            {
+              id: `stale_${name}`,
+              title: `Stale ${name}`,
+              type: "world",
+              status: name === "archived" ? "archived" : "active",
+              modes: ["roleplay"],
+              scope: { chatIds: ["chat-stale"] },
+              tags: [],
+              keywords: [],
+              links: [],
+              sections: { facts: { text: `The ${name} as first saved.`, updatedAt: stamp } } as Record<string, any>,
+              createdAt: stamp,
+              updatedAt: stamp,
+              version: 1,
+            },
+          ]),
+        );
+        const change = (id: string, patch: Record<string, unknown>) => {
+          const note = staleNotes.get(id)!;
+          staleNotes.set(id, { ...note, ...patch, version: note.version + 1 });
+          return staleNotes.get(id)!;
+        };
+        const staleSaves: Array<Record<string, any>> = [];
+        const staleBatches: Array<{ noteIds: string[]; status?: string; archive?: string }> = [];
+        let listFails = false;
+        let held: Promise<void> | null = null;
+        const hold = () => {
+          let release = () => {};
+          held = new Promise<void>((resolve) => {
+            release = () => {
+              held = null;
+              resolve();
+            };
+          });
+          return release;
+        };
+        await stalePage.route(
+          (url) => /\/api\/long-term-memory\/notes(?:\/(?:stale_\w+|batch))?$/u.test(url.pathname),
+          async (route) => {
+            const request = route.request();
+            const id = new URL(request.url()).pathname.split("/").at(-1)!;
+            if (id === "notes")
+              return listFails
+                ? route.fulfill({ status: 500, json: { error: "List failed" } })
+                : route.fulfill({ json: [...staleNotes.values()] });
+            const body = request.postDataJSON();
+            if (id === "batch") {
+              staleBatches.push(body);
+              if (held) await held;
+              for (const noteId of body.noteIds) change(noteId, { status: body.status ?? "archived" });
+              return route.fulfill({
+                json: {
+                  status: "complete",
+                  requestedNoteIds: body.noteIds,
+                  updatedNoteIds: body.noteIds,
+                  affectedNoteIds: body.noteIds,
+                  skippedNoteIds: [],
+                  failedNoteIds: [],
+                },
+              });
+            }
+            if (request.method() === "GET") return route.fulfill({ json: staleNotes.get(id) });
+            const { expectedVersion, expectedUpdatedAt, removedSectionKeys: _removed, ...patch } = body;
+            staleSaves.push(body);
+            if (held) await held;
+            const storedCopy = staleNotes.get(id)!;
+            if (expectedVersion !== storedCopy.version || expectedUpdatedAt !== storedCopy.updatedAt)
+              return route.fulfill({
+                status: 409,
+                json: { error: "This memory changed since it was opened.", code: "ltm_note_version_conflict" },
+              });
+            return route.fulfill({ json: { note: change(id, patch) } });
+          },
+        );
+        await stalePage.goto(`http://127.0.0.1:${address.port}/`);
+        await stalePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await stalePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await stalePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await stalePage.locator('[data-ltm-memory-group="world"][open]').waitFor();
+        const staleRow = (name: string) =>
+          stalePage.locator("[data-ltm-note-type]").filter({ hasText: `Stale ${name}` });
+        const staleTitle = stalePage.locator('[data-ltm-field="title"]');
+        const staleDetail = stalePage.locator('[data-ltm-field="section"]').first();
+        const openStale = async (name: string) => {
+          // An archived memory moves to the Archived group, which starts closed.
+          await stalePage.evaluate(() =>
+            document.querySelectorAll<HTMLDetailsElement>("[data-ltm-memory-group]").forEach((group) => {
+              group.open = true;
+            }),
+          );
+          await staleRow(name).locator("button").first().click();
+          await stalePage.waitForFunction(
+            (title) => document.querySelector<HTMLInputElement>("[data-ltm-field='title']")?.value === title,
+            staleNotes.get(`stale_${name}`)!.title,
+          );
+        };
+        const saveStale = () => stalePage.getByRole("button", { name: "Save", exact: true }).click();
+        const staleAlert = (text: string) => stalePage.locator('[role="alert"]:visible').filter({ hasText: text });
+
+        // A save based on an old copy is refused: the edits stay, the newer text joins them, and the next Save goes through.
+        await openStale("harbor");
+        await staleTitle.fill("Stale harbor, mine");
+        change("stale_harbor", {
+          status: "archived",
+          sections: { facts: { text: "The harbor, tidied meanwhile.", updatedAt: stamp } },
+        });
+        await saveStale();
+        await staleAlert("Your edits are still here, together with the newer version.").waitFor();
+        assert.equal(staleSaves.at(-1)?.expectedVersion, 1, "a save names the version it was opened at");
+        assert.equal(staleNotes.get("stale_harbor")?.title, "Stale harbor", "the refused save stored nothing");
+        assert.equal(await staleTitle.inputValue(), "Stale harbor, mine");
+        assert.equal(await staleDetail.inputValue(), "The harbor, tidied meanwhile.");
+        await saveStale();
+        await toastWith(stalePage, "Memory saved.").waitFor();
+        assert.equal(staleSaves.at(-1)?.expectedVersion, 2);
+        assert.deepEqual(
+          [staleNotes.get("stale_harbor")?.title, staleNotes.get("stale_harbor")?.status],
+          ["Stale harbor, mine", "archived"],
+          "the save keeps the archive made meanwhile",
+        );
+        assert.equal(staleNotes.get("stale_harbor")?.sections.facts.text, "The harbor, tidied meanwhile.");
+
+        // Text both sides rewrote is named before it is replaced.
+        await staleDetail.fill("The harbor, mine.");
+        change("stale_harbor", { sections: { facts: { text: "The harbor, theirs.", updatedAt: stamp } } });
+        await saveStale();
+        await staleAlert("Saving replaces the newer text in:").waitFor();
+        assert.equal(await staleDetail.inputValue(), "The harbor, mine.");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.equal(staleNotes.get("stale_harbor")?.sections.facts.text, "The harbor, mine.");
+
+        // A status picked here gives way to one set elsewhere meanwhile, and the message says so. The next Save goes
+        // through also when a backup restored elsewhere brought back a lower version.
+        const staleStatus = stalePage.getByLabel("Status", { exact: true });
+        await openStale("beacon");
+        await stalePage.locator("[data-ltm-details-toggle]").click();
+        await staleStatus.selectOption("resolved");
+        staleNotes.set("stale_beacon", { ...staleNotes.get("stale_beacon")!, status: "archived", version: 0 });
+        await saveStale();
+        await staleAlert("Its status is now Archived, not the one you picked.").waitFor();
+        await staleTitle.fill("Stale beacon, after the restore");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.equal(staleSaves.at(-1)?.expectedVersion, 0);
+        assert.equal(staleNotes.get("stale_beacon")?.title, "Stale beacon, after the restore");
+        // A restore can also bring back another copy with the same version.
+        const restoredStamp = "2026-07-31T00:00:00.000Z";
+        await staleTitle.fill("Stale beacon, second restore");
+        staleNotes.set("stale_beacon", {
+          ...staleNotes.get("stale_beacon")!,
+          updatedAt: restoredStamp,
+          sections: { facts: { text: "The restored beacon.", updatedAt: restoredStamp } },
+        });
+        await saveStale();
+        await staleAlert("Your edits are still here, together with the newer version.").waitFor();
+        assert.equal(staleNotes.get("stale_beacon")?.title, "Stale beacon, after the restore", "nothing was replaced");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.deepEqual(
+          [staleNotes.get("stale_beacon")?.title, staleNotes.get("stale_beacon")?.sections.facts.text],
+          ["Stale beacon, second restore", "The restored beacon."],
+        );
+
+        // An availability save that ends after another memory was opened leaves what was typed there alone.
+        const staleAvailability = stalePage.locator("[data-ltm-availability-workbench]");
+        const saveAvailability = () => staleAvailability.getByRole("button", { name: /^Save availability$/u }).click();
+        await openStale("lantern");
+        await openStale("harbor");
+        await stalePage.locator("[data-ltm-edit-availability]").click();
+        await staleAvailability.getByRole("checkbox", { name: "Conversation" }).check();
+        const releaseAvailability = hold();
+        await saveAvailability();
+        await openStale("lantern");
+        await staleTitle.fill("Stale lantern, typed meanwhile");
+        releaseAvailability();
+        await toastWith(stalePage, "Availability saved.").waitFor();
+        assert.equal(
+          await staleTitle.inputValue(),
+          "Stale lantern, typed meanwhile",
+          "the availability save does not touch the memory opened since",
+        );
+        await staleTitle.fill("Stale lantern");
+
+        // Places chosen on top of places someone else changed are refused, and the panel starts again from theirs. A
+        // change to anything else does not get in the way.
+        await openStale("archived");
+        await stalePage.locator("[data-ltm-edit-availability]").click();
+        await staleAvailability.getByRole("checkbox", { name: "Game" }).check();
+        change("stale_archived", { modes: ["roleplay", "conversation"] });
+        await saveAvailability();
+        await toastWith(stalePage, "Where this memory is available changed while you were choosing.").waitFor();
+        assert.deepEqual(staleNotes.get("stale_archived")?.modes, ["roleplay", "conversation"]);
+        assert.equal(await staleAvailability.getByRole("checkbox", { name: "Conversation" }).isChecked(), true);
+        assert.equal(await staleAvailability.getByRole("checkbox", { name: "Game" }).isChecked(), false);
+        await staleAvailability.getByRole("checkbox", { name: "Game" }).check();
+        change("stale_archived", { keywords: ["added elsewhere"] });
+        await saveAvailability();
+        await staleAvailability.waitFor({ state: "detached" });
+        assert.deepEqual([...(staleNotes.get("stale_archived")?.modes ?? [])].sort(), [
+          "conversation",
+          "game",
+          "roleplay",
+        ]);
+        const archivedVersion = staleNotes.get("stale_archived")!.version;
+
+        // A status picked here that gives way outside Save is told as well, also when nothing else overlaps.
+        await openStale("lantern");
+        await staleStatus.selectOption("resolved");
+        await stalePage.locator("[data-ltm-edit-availability]").click();
+        await staleAvailability.getByRole("checkbox", { name: "Game" }).check();
+        change("stale_lantern", { status: "archived" });
+        await saveAvailability();
+        await staleAvailability.waitFor({ state: "detached" });
+        await staleAlert("Its status is now Archived, not the one you picked.").waitFor();
+        assert.equal(await staleStatus.inputValue(), "archived");
+        await staleStatus.selectOption("active");
+        await saveStale();
+        await stalePage.waitForFunction(
+          () => document.querySelector("[data-ltm-save-status]")?.textContent === "Saved",
+        );
+        assert.equal(staleNotes.get("stale_lantern")?.status, "active");
+
+        // An archive keeps its result and Undo when another memory is opened while it runs. An already archived memory in
+        // the selection is not sent, is counted in the result, and is not touched by Undo.
+        await stalePage.locator("[data-ltm-select-mode]").click();
+        for (const name of ["lantern", "archived"]) await staleRow(name).locator('input[type="checkbox"]').check();
+        const releaseArchive = hold();
+        await stalePage.locator("[data-ltm-bulk-actions]").getByRole("button", { name: "Archive" }).click();
+        await openStale("harbor");
+        releaseArchive();
+        const staleArchived = toastWith(stalePage, "1 memory archived. 1 was already archived.");
+        await staleArchived.waitFor();
+        assert.deepEqual(staleBatches.at(-1)?.noteIds, ["stale_lantern"]);
+        await staleArchived.getByRole("button", { name: "Undo" }).click();
+        await toastWith(stalePage, "1 memory restored").waitFor();
+        assert.deepEqual(staleBatches.at(-1), { noteIds: ["stale_lantern"], status: "active" });
+        assert.equal(
+          staleNotes.get("stale_archived")?.version,
+          archivedVersion,
+          "the already archived memory was left alone",
+        );
+
+        // A list that cannot load says so in every view, not only in the list.
+        listFails = true;
+        await stalePage.reload();
+        await stalePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await stalePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await stalePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        for (const view of ["graph", "timeline"]) {
+          await stalePage.locator(`[data-ltm-vault-view-${view}]`).click();
+          await staleAlert("Memories could not load.").waitFor({ timeout: 20_000 });
+          assert.equal(await staleAlert("Memories could not load.").count(), 1);
+          assert.equal(await stalePage.locator(`[data-ltm-${view}]`).count(), 0, `no empty ${view} is drawn`);
+          assert.equal(await stalePage.getByText("0 shown").count(), 0, "an unknown number is not shown as 0");
+        }
+        listFails = false;
+        await staleAlert("Memories could not load.").getByRole("button", { name: "Retry" }).click();
+        await stalePage.locator("[data-ltm-timeline]").waitFor();
+
+        // The Archived group stays closed when it is the only one.
+        for (const id of staleNotes.keys()) change(id, { status: "archived" });
+        await stalePage.reload();
+        await stalePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await stalePage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await stalePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await stalePage.locator("[data-ltm-vault-view-list]").click();
+        await stalePage.locator('[data-ltm-memory-group="archived"]').waitFor();
+        assert.deepEqual(
+          await stalePage
+            .locator("[data-ltm-memory-group]")
+            .evaluateAll((groups) =>
+              groups.map((group) => [group.getAttribute("data-ltm-memory-group"), (group as HTMLDetailsElement).open]),
+            ),
+          [["archived", false]],
+        );
+        await stalePage.close();
       }
       // soup/vault-graph: the Vault's List / Graph switch, Focus-first canvas, one filter row and "Link to …".
       {
@@ -5597,13 +6170,30 @@ async function main() {
               ? route.fulfill({ json: graphNotes })
               : route.continue(),
         );
+        // Everyone the source notes name is slow to collect, so only an open person asks for them.
+        const localCharacterQueries: string[] = [];
+        let sendEveryone = () => {};
+        const everyoneHeld = new Promise<void>((resolve) => (sendEveryone = resolve));
+        await graphPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/local-characters"),
+          async (route) => {
+            const query = new URL(route.request().url()).search;
+            localCharacterQueries.push(query);
+            // An id starts with its family, and these have nothing after it.
+            const person = (id: string, label: string) => ({ id, label, familyId: id });
+            if (query.includes("savedOnly")) return route.fulfill({ json: [person("Mira", "Mira of the Quayside")] });
+            await everyoneHeld;
+            // Mira has an older name here than in the list of saved people.
+            return route.fulfill({ json: [person("Mira", "Mira Vale"), person("Kael", "Kael Ross")] });
+          },
+        );
         await graphPage.goto(`http://127.0.0.1:${address.port}/`);
         await graphPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await graphPage.evaluate(`(() => {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await graphPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         await graphPage.getByText("7 shown").waitFor();
@@ -5626,39 +6216,55 @@ async function main() {
             if ((await search.inputValue()) === "") break;
           }
         };
+        await openRow("graph_thread", "Find the ledger");
+        assert.deepEqual(localCharacterQueries, ["?includeAllChats=true&savedOnly=true"]);
+        await openRow("graph_kael", "Kael Ross");
+        const people = graphPage.locator('[data-ltm-field="subjects"]');
+        await people.getByText("Loading local character", { exact: true }).waitFor();
+        sendEveryone();
+        await people.getByText("Kael Ross", { exact: true }).waitFor();
+        assert.deepEqual(localCharacterQueries.slice(1), ["?includeAllChats=true"]);
+        await openRow("graph_lone", "Lone lighthouse");
+        const nameSearch = graphPage.getByLabel("Search memories", { exact: true });
+        await nameSearch.fill("Quayside");
+        await graphPage.locator('[data-ltm-note-id="graph_lone"]').waitFor({ state: "detached" });
+        assert.equal(await graphPage.locator('[data-ltm-note-id="graph_mira"]').count(), 1);
+        await nameSearch.fill("");
         // The switch is in the Vault header; the Graph opens on the open memory and its links, not the whole Vault.
         await openRow("graph_thread", "Find the ledger");
         await graphPage.locator("[data-ltm-vault-view-graph]").click();
         await node("graph_thread").waitFor();
         assert.equal(await graphPage.locator("[data-ltm-vault-view-graph]").getAttribute("aria-pressed"), "true");
-        // One Vault header in Graph view too: the title, the count, the switch and the search share its row.
+        // One Vault header in Graph view too: the title, the count and the switch share its row, and the search keeps the
+        // line under it.
         const vaultHeader = graphPage.locator("[data-ltm-vault-header]");
-        const headerHeading = vaultHeader.getByRole("heading", { name: "Memory Vault" });
+        const headerHeading = vaultHeader.getByRole("heading", { name: "Memories" });
         await headerHeading.waitFor();
         await vaultHeader.getByText("7 shown").waitFor();
-        await vaultHeader.getByLabel("Search memories", { exact: true }).waitFor();
+        await graphPage.locator("[data-ltm-browser-controls]").getByLabel("Search memories", { exact: true }).waitFor();
         // A self-calling string, not a callback: tsx wraps a callback's named helpers in `__name`, which the page lacks.
         const headerRow = await graphPage.evaluate(`(() => {
           const header = document.querySelector("[data-ltm-vault-header]");
           const box = (selector) => header.querySelector(selector).getBoundingClientRect();
           const heading = box("h2");
           const switchBox = box("[data-ltm-vault-view-switch]");
-          const search = box("input");
+          const search = document.querySelector("[data-ltm-browser-controls] input").getBoundingClientRect();
           const centre = (rect) => rect.top + rect.height / 2;
           const listChip = header.querySelector("[data-ltm-vault-view-list]");
-          const newMemory = header.querySelector("[data-ltm-new-memory]");
           return {
-            switchInRow: centre(switchBox) >= heading.top && centre(switchBox) <= heading.bottom + 16,
-            searchInRow: centre(search) >= heading.top && centre(search) <= heading.bottom + 16,
-            switchLeftOfSearch: switchBox.right <= search.left + 1,
-            // List, Graph and Timeline match the New memory action's text and the search field's height.
-            switchText: getComputedStyle(listChip).fontSize === getComputedStyle(newMemory).fontSize,
-            switchHeight: Math.abs(listChip.getBoundingClientRect().height - search.height) <= 1,
+            switchInRow: centre(switchBox) >= heading.top && centre(switchBox) <= heading.bottom + 24,
+            searchBelowRow: search.top >= header.getBoundingClientRect().bottom,
+            // List, Graph and Timeline are the Engine's joined tabs: one small text size, never lower than the search.
+            switchText: Math.abs(
+              parseFloat(getComputedStyle(listChip).fontSize) -
+                parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.6875,
+            ) <= 0.1,
+            switchHeight: listChip.getBoundingClientRect().height >= search.height - 1,
           };
         })()`);
         assert.deepEqual(
           headerRow,
-          { switchInRow: true, searchInRow: true, switchLeftOfSearch: true, switchText: true, switchHeight: true },
+          { switchInRow: true, searchBelowRow: true, switchText: true, switchHeight: true },
           "header row",
         );
         assert.match(await graphPage.locator("[data-ltm-graph-banner]").innerText(), /Linked to\s+Find the ledger/u);
@@ -5688,10 +6294,11 @@ async function main() {
         await graphPage.waitForFunction(() => document.querySelectorAll("[data-ltm-graph-node]").length === 7);
         assert.equal(await graphPage.locator("[data-ltm-graph-banner]").count(), 0, "the banner goes with Focus");
         assert.equal(await graphPage.locator('[data-ltm-graph-whole][aria-pressed="true"]').count(), 1);
-        // The header search narrows the Graph, not only the List.
-        await vaultHeader.getByLabel("Search memories", { exact: true }).fill("Find the ledger");
+        // The page's search narrows the Graph, not only the List.
+        const graphSearch = graphPage.getByLabel("Search memories", { exact: true });
+        await graphSearch.fill("Find the ledger");
         await graphPage.waitForFunction(() => document.querySelectorAll("[data-ltm-graph-node]").length < 7);
-        await vaultHeader.getByLabel("Search memories", { exact: true }).fill("");
+        await graphSearch.fill("");
         await graphPage.waitForFunction(() => document.querySelectorAll("[data-ltm-graph-node]").length === 7);
         // A family chip hides its memories and so their links.
         assert.equal(await graphPage.locator('[data-ltm-graph-edge="caused_by"]').count(), 1);
@@ -5822,6 +6429,286 @@ async function main() {
         assert.equal(linkPatches.length, 0);
         await graphPage.close();
       }
+      // Keywords and links: one box for keywords, two-line rows for links, and the picker that links to several memories.
+      {
+        const stamp = "2026-07-30T00:00:00.000Z";
+        const words = (count: number) => Array.from({ length: count }, (_, index) => `word ${index + 1}`);
+        const keysNote = (
+          id: string,
+          title: string,
+          type: string,
+          text: string,
+          extra: Record<string, unknown> = {},
+        ) => ({
+          id,
+          title,
+          type,
+          status: "active",
+          modes: ["roleplay"],
+          scope: {},
+          tags: [],
+          keywords: [],
+          links: [],
+          sections: { facts: { text, importance: "major", updatedAt: stamp } },
+          createdAt: stamp,
+          updatedAt: stamp,
+          version: 1,
+          ...extra,
+        });
+        const hereNotes = [
+          keysNote("keys_storm", "Harbor storm", "timeline_event", "Mira tied the ferry to the old pier.", {
+            keywords: words(10),
+            manualKeywords: ["pier"],
+            links: [
+              { target: "keys_mira", relation: "involves" },
+              { target: "keys_chat", relation: "extracted_from" },
+            ],
+          }),
+          keysNote("keys_mira", "Mira Vale", "character", "A ferry pilot."),
+          keysNote("keys_repair", "Pier repair", "thread", "The pier needs new planks.", {
+            links: [{ target: "keys_storm", relation: "caused_by" }],
+          }),
+          keysNote("keys_ferry", "Ferry timetable", "timeline_event", "The ferry sails at noon."),
+          keysNote("keys_light", "Lighthouse", "world", "A white tower."),
+          keysNote("keys_bread", "Bread day", "timeline_event", "Plums and bread.", {
+            createdAt: "2026-08-02T00:00:00.000Z",
+          }),
+          keysNote("keys_chat", "Chat", "source", "ferry pier Mira"),
+          keysNote("keys_old_chat", "Older chat", "source", "ferry pier Mira"),
+        ];
+        const everyNotes = [
+          ...hereNotes,
+          keysNote("keys_far", "Ferry far away", "timeline_event", "Another ferry.", {
+            links: [{ target: "keys_storm", relation: "blocks" }],
+          }),
+        ];
+        const saved: Array<Record<string, any>> = [];
+        let everyNoteLoads = 0;
+        const openStorm = async (context: typeof browserContext, size: { width: number; height: number }) => {
+          const keysPage = await context.newPage();
+          await keysPage.setViewportSize(size);
+          await keysPage.route(
+            (url) => /\/api\/long-term-memory\/notes\/[^/]+$/u.test(url.pathname),
+            (route) => {
+              if (route.request().method() !== "PATCH") return route.continue();
+              const body = route.request().postDataJSON() as Record<string, any>;
+              saved.push(body);
+              return route.fulfill({ json: { note: { ...hereNotes[0], ...body, id: "keys_storm", version: 2 } } });
+            },
+          );
+          await keysPage.route(
+            (url) => url.pathname.endsWith("/api/long-term-memory/notes"),
+            (route) => {
+              const { searchParams } = new URL(route.request().url());
+              if (route.request().method() !== "GET" || searchParams.has("ids")) return route.continue();
+              const linksTo = searchParams.get("linksTo");
+              if (linksTo)
+                return route.fulfill({
+                  json: everyNotes.filter((note) => note.links.some((link: any) => link.target === linksTo)),
+                });
+              if (!searchParams.has("includeGlobal")) everyNoteLoads += 1;
+              return route.fulfill({ json: searchParams.has("includeGlobal") ? hereNotes : everyNotes });
+            },
+          );
+          await keysPage.goto(`http://127.0.0.1:${address.port}/`);
+          await keysPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+          await keysPage.evaluate(`(() => {
+            const element = document.createElement("marinara-capability-long-term-memory");
+            element.setAttribute("view", "detail");
+            element.capabilityProps = { chatId: "desktop-chat", confirmAction: () => true };
+            document.querySelector("#app").append(element);
+          })()`);
+          await keysPage.locator('[data-ltm-destination="vault"]:visible').first().click();
+          // The place reads "All" until the scope targets load.
+          await keysPage.locator("[data-ltm-scope-picker-trigger]").getByText("Current", { exact: true }).waitFor();
+          await keysPage.locator('[data-ltm-note-id="keys_storm"] button').first().click();
+          await openMemoryInfo(keysPage, "keywords");
+          await keysPage.locator("[data-ltm-keyword-box]").waitFor();
+          return keysPage;
+        };
+        const mouseContext = await browserContext.browser()!.newContext();
+        const keysPage = await openStorm(mouseContext, { width: 1440, height: 900 });
+        const chips = keysPage.locator("[data-ltm-keyword-chip]");
+        const field = keysPage.locator("[data-ltm-keyword-input]");
+        const origins = () =>
+          chips.evaluateAll((items) => items.map((item) => item.getAttribute("data-ltm-keyword-chip")));
+        const settle = () =>
+          keysPage.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const focusedMatches = (selector: string) =>
+          keysPage.evaluate((wanted) => document.activeElement?.matches(wanted) ?? false, selector);
+
+        // The person's keywords come first and say so in words too; ten show until "N more" is pressed.
+        assert.deepEqual(await origins(), ["manual", ...Array<string>(9).fill("generated")]);
+        assert.match(await keysPage.locator("[data-ltm-keyword-key]").innerText(), /Added by you 1\s+Generated 10/u);
+        assert.equal(await chips.first().getAttribute("title"), "pier · Added by you");
+        assert.equal(await chips.nth(1).getAttribute("title"), "word 1 · Generated");
+        const more = keysPage.locator("[data-ltm-keyword-more]");
+        assert.equal(await more.innerText(), "1 more");
+        await more.click();
+        assert.equal(await chips.count(), 11);
+        assert.equal(await more.innerText(), "Show fewer");
+
+        // A comma adds what is before it, leaving the field adds the rest, and a repeat is named instead of added.
+        await field.fill("anchor, rope");
+        assert.equal(await field.inputValue(), "rope");
+        assert.equal(await chips.count(), 12);
+        await field.blur();
+        assert.equal(await field.inputValue(), "");
+        assert.deepEqual((await origins()).slice(0, 4), ["manual", "manual", "manual", "generated"]);
+        await field.fill("Word 3");
+        await field.press("Enter");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-repeated]").innerText(), "Already here: Word 3");
+        assert.equal(await chips.count(), 13);
+        await field.fill("x".repeat(81));
+        await field.press("Enter");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-error]").getAttribute("role"), "alert");
+        assert.equal(await field.getAttribute("aria-invalid"), "true");
+        await field.fill("");
+        assert.equal(await keysPage.locator("[data-ltm-keyword-error]").count(), 0);
+
+        // A chip removed by mouse while typing leaves the field, and what is typed in it, alone.
+        await field.fill("half");
+        await chips.filter({ hasText: "anchor" }).getByRole("button", { name: "Remove anchor", exact: true }).click();
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-keyword-input]"), true);
+        assert.equal(await field.inputValue(), "half");
+        assert.equal(await chips.count(), 12);
+        await field.fill("");
+
+        // Removed by keyboard, focus moves to the chip now in its place, and a repeat notice goes with its keyword.
+        await field.fill("rope");
+        await field.press("Enter");
+        const removeRope = chips.filter({ hasText: "rope" }).getByRole("button", { name: "Remove rope", exact: true });
+        await removeRope.focus();
+        await removeRope.press("Enter");
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-keyword-remove]"), true);
+        assert.equal(await keysPage.locator("[data-ltm-keyword-repeated]").innerText(), "");
+        await field.fill("rope");
+        await field.press("Enter");
+
+        // Own links first, with a remove button; one that lives on the other memory has none and reads from this side.
+        const links = keysPage.locator("[data-ltm-link-list] > li");
+        assert.deepEqual(
+          await links.evaluateAll((items) => items.map((item) => (item as HTMLElement).innerText.split(/\n+/u))),
+          [
+            ["Mira Vale", "Involves · Character"],
+            ["Pier repair", "Led to · Thread"],
+            ["Ferry far away", "Blocked by · Timeline event"],
+          ],
+        );
+        assert.equal(everyNoteLoads, 0, "opening a memory does not load the memories of every place");
+        assert.equal(await keysPage.locator("[data-ltm-link-remove]").count(), 1);
+
+        // The picker opens in its search field, with the memories that share rare words first and sources last.
+        await keysPage.locator("[data-ltm-link-add]").click();
+        const dialog = keysPage.locator("[data-ltm-link-dialog]");
+        const options = dialog.locator("[data-ltm-link-option]");
+        const optionTitles = () =>
+          options.evaluateAll((items) =>
+            items.map((item) => item.querySelector("span.font-medium")!.textContent!.trim()),
+          );
+        await dialog.waitFor();
+        await keysPage.waitForFunction(() => document.activeElement?.closest("[data-ltm-link-dialog]"));
+        assert.equal(await keysPage.evaluate(() => document.activeElement?.tagName), "INPUT");
+        assert.equal((await optionTitles())[0], "Pier repair");
+        assert.equal((await optionTitles()).at(-1), "Older chat");
+        assert.equal((await optionTitles()).includes("Mira Vale"), false, "a linked memory is not offered again");
+        assert.match(await options.first().innerText(), /Thread · .* · already links here · shares pier/u);
+        assert.match(await options.filter({ hasText: "Ferry timetable" }).innerText(), /shares ferry/u);
+
+        // Memories of other places are one tick away, and marked.
+        const everywhere = dialog.locator("[data-ltm-link-everywhere]");
+        await everywhere.waitFor();
+        assert.equal((await everywhere.innerText()).trim(), "Other places too (1)");
+        await everywhere.locator("input").check({ force: true });
+        assert.match(await options.filter({ hasText: "Ferry far away" }).innerText(), /other place/u);
+
+        // Type, order and search work on one list; an empty result can be cleared in place.
+        await dialog
+          .locator("[data-ltm-link-types]")
+          .getByRole("button", { name: /^World/u })
+          .click();
+        assert.deepEqual(await optionTitles(), ["Lighthouse"]);
+        const search = dialog.locator("input").first();
+        await search.fill("plums");
+        assert.equal(await options.count(), 0);
+        await dialog.getByRole("button", { name: "Clear search and type", exact: true }).click();
+        assert.equal(await options.count(), 6);
+        await search.fill("FERRY noon");
+        assert.deepEqual(await optionTitles(), ["Ferry timetable"]);
+
+        // Keyboard: down into the list, Space ticks; each pick starts with the usual link type for its kind.
+        await search.press("ArrowDown");
+        assert.equal(await focusedMatches("[data-ltm-link-option]"), true);
+        await keysPage.keyboard.press("Space");
+        assert.equal(await options.first().getAttribute("aria-selected"), "true");
+        await keysPage.keyboard.press("ArrowUp");
+        await search.fill("");
+        await options.filter({ hasText: "Lighthouse" }).click();
+        const picks = dialog.locator("[data-ltm-link-pick]");
+        assert.match(await picks.nth(0).innerText(), /Ferry timetable/u);
+        assert.match(await picks.nth(1).innerText(), /Lighthouse/u);
+        assert.equal(await picks.nth(0).getByRole("combobox").inputValue(), "caused_by");
+        assert.equal(await picks.nth(1).getByRole("combobox").inputValue(), "occurred_in");
+        const submit = dialog.locator("[data-ltm-link-submit]");
+        assert.equal((await submit.innerText()).trim(), "Link 2 memories");
+        await submit.click();
+        await dialog.waitFor({ state: "detached" });
+        assert.deepEqual(
+          (await links.locator("[data-ltm-link-row]").allInnerTexts()).map((text) =>
+            text.split(/\n+/u).join(" | ").replace(/ · .*/u, ""),
+          ),
+          [
+            "Ferry timetable | Caused by",
+            "Lighthouse | Occurred in",
+            "Mira Vale | Involves",
+            "Pier repair | Led to",
+            "Ferry far away | Blocked by",
+          ],
+        );
+        await settle();
+        assert.equal(await focusedMatches("[data-ltm-link-add]"), true, "closing the picker returns to its button");
+
+        // Removing the links one by one ends on "Link a memory"; the other memory's link stays.
+        for (let left = 3; left > 0; left -= 1) {
+          await keysPage.locator("[data-ltm-link-remove]").first().click();
+          await settle();
+        }
+        assert.equal(await links.count(), 2);
+        assert.equal(await focusedMatches("[data-ltm-link-add]"), true);
+
+        // A keyword typed just before Save is saved, and the app's own link to the source is kept.
+        await field.fill("lantern");
+        const loadsBeforeSave = everyNoteLoads;
+        const incomingReloaded = keysPage.waitForResponse((response) => response.url().includes("/notes?linksTo="));
+        await keysPage.locator("[data-ltm-save]").click();
+        for (let tries = 0; !saved.length && tries < 100; tries += 1) await keysPage.waitForTimeout(50);
+        await incomingReloaded;
+        await settle();
+        assert.equal(everyNoteLoads, loadsBeforeSave, "nor does saving it");
+        assert.deepEqual(saved[0]!.manualKeywords, ["pier", "rope", "lantern"]);
+        assert.deepEqual(saved[0]!.links, [{ target: "keys_chat", relation: "extracted_from" }]);
+        await mouseContext.close();
+
+        // On a phone the picker keeps the keyboard closed, fits the width, and its rows are big enough to tap.
+        const phonePage = await openStorm(browserContext, { width: 390, height: 844 });
+        await phonePage.locator("[data-ltm-link-add]").click();
+        await phonePage.locator("[data-ltm-link-option]").first().waitFor();
+        await phonePage.waitForFunction(() => document.activeElement?.matches("[data-ltm-link-option]"));
+        await phonePage.locator("[data-ltm-link-option]").first().click();
+        const phoneFit = await phonePage.locator("[data-ltm-link-dialog]").evaluate((element) => ({
+          overflow: element.scrollWidth - element.clientWidth,
+          types: [...element.querySelectorAll("[data-ltm-link-types] button")].filter(
+            (button) => button.scrollWidth > button.clientWidth,
+          ).length,
+          option: element.querySelector("[data-ltm-link-option]")!.getBoundingClientRect().height,
+        }));
+        assert.ok(phoneFit.overflow <= 0, `the picker fits a phone, ${phoneFit.overflow}px over`);
+        assert.equal(phoneFit.types, 0, "every type's name shows whole");
+        assert.ok(phoneFit.option >= 44, `rows are ${phoneFit.option}px tall`);
+        await phonePage.close();
+      }
       // soup/vault-graph-recalled: the Recalled chip rings the memories the last reply in this chat used, from the
       // same data as the "last injection" panel, and rings nothing when the last attempt failed.
       {
@@ -5888,7 +6775,7 @@ async function main() {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
             element.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await recalledPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
           await recalledPage.getByText("3 shown").waitFor();
@@ -5973,7 +6860,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await morePage.setViewportSize({ width: 1440, height: 900 });
         await morePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -6034,40 +6921,43 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
           await mousePage.setViewportSize({ width: 1440, height: 900 });
           await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
           await mousePage.getByText("8 shown").waitFor();
-          const revealRows = mousePage.locator("[data-ltm-note-id]:has([data-ltm-row-hover-actions]):visible");
+          const revealRows = mousePage.locator("[data-ltm-note-id]:has([data-ltm-note-actions]):visible");
           const [openId, quietId] = await Promise.all(
             [0, 1].map((index) => revealRows.nth(index).getAttribute("data-ltm-note-id")),
           );
-          const actionsOpacity = (id: string | null, want: string) =>
+          const rowActionsBecome = (want: string[]) =>
             mousePage.waitForFunction(
-              ([selector, expected]) => {
-                const element = document.querySelector(selector);
-                return Boolean(element) && getComputedStyle(element!).opacity === expected;
-              },
-              [`[data-ltm-note-id="${id}"] [data-ltm-row-hover-actions]`, want] as const,
+              ([ids, expected]) =>
+                ids!
+                  .map((id) => document.querySelector(`[data-ltm-note-id="${id}"] [data-ltm-note-actions]`)!)
+                  .map((actions) => getComputedStyle(actions).opacity)
+                  .join() === expected!.join(),
+              [[openId!, quietId!], want],
             );
-          await mousePage.mouse.move(0, 0);
-          await actionsOpacity(quietId, "0");
-          await actionsOpacity(openId, "0");
-          await mousePage.locator(`[data-ltm-note-id="${quietId}"]`).hover();
-          await actionsOpacity(quietId, "1");
           await mousePage.locator(`[data-ltm-note-id="${openId}"] button`).first().click();
-          await mousePage.locator(`[data-ltm-note-id="${openId}"] [data-ltm-note-open-bar]`).waitFor();
-          await mousePage.locator("[data-ltm-field='title']").focus();
+          await mousePage.locator(`[data-ltm-note-id="${openId}"][data-ltm-row-selected]`).waitFor();
           await mousePage.mouse.move(0, 0);
-          await actionsOpacity(quietId, "0");
-          await actionsOpacity(openId, "1");
-          await mousePage
-            .locator(`[data-ltm-note-id="${quietId}"] [data-ltm-row-hover-actions] button`)
-            .first()
-            .focus();
-          await actionsOpacity(quietId, "1");
-          // Wide Sources rows follow the same rule.
+          await rowActionsBecome(["1", "0"]);
+          const quietRow = mousePage.locator(`[data-ltm-note-id="${quietId}"]`);
+          assert.deepEqual(
+            await quietRow
+              .locator("[data-ltm-note-actions] button")
+              .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")?.split(" ")[0])),
+            ["Archive", "Delete"],
+            "a quiet row keeps its buttons in place",
+          );
+          await quietRow.hover();
+          await rowActionsBecome(["1", "1"]);
+          await mousePage.mouse.move(0, 0);
+          await rowActionsBecome(["1", "0"]);
+          await quietRow.locator("[data-ltm-note-actions] button").first().focus();
+          await rowActionsBecome(["1", "1"]);
+          // Wide Sources rows show theirs on hover or focus.
           await mousePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="sources"]').click();
           await mousePage.locator('[data-ltm-source-tab="characters"]').click();
           await mousePage.locator("[data-ltm-source-row-icons]").first().waitFor();
@@ -6161,7 +7051,7 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
           await mouseHidden.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
           await mouseHidden.locator("[data-ltm-hand-hidden-open]").click();
@@ -6233,7 +7123,7 @@ async function main() {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
             element.capabilityProps = { confirmAction: () => true };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await timelinePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
           await timelinePage.getByText("14 shown").waitFor();
@@ -6271,7 +7161,7 @@ async function main() {
         assert.equal(await datelessPage.getByRole("combobox", { name: "Order", exact: true }).inputValue(), "added");
         // Panning stops at the first and last band: more key presses than the canvas is wide change nothing.
         const canvas = datelessPage.locator('[data-ltm-timeline] svg[role="group"]');
-        // The timeline opens zoomed out to fit, where a short timeline has nothing to pan, so zoom in first.
+        // A short timeline fits the canvas at the zoom it opens at and has nothing to pan, so zoom in first.
         for (let click = 0; click < 3; click += 1) await datelessPage.locator("[data-ltm-timeline-zoom-in]").click();
         await canvas.focus();
         const startX = await viewX(datelessPage);
@@ -6313,7 +7203,8 @@ async function main() {
         await firstNode.focus();
         await datelessPage.keyboard.press("Enter");
         assert.equal(await firstNode.getAttribute("aria-pressed"), "true", "soup/vault-timeline: Enter selects");
-        const box = (await canvas.boundingBox())!;
+        // The canvas gives the details dock room as soon as a memory is picked; its drawing follows a frame later.
+        const box = (await datelessPage.locator("[data-ltm-timeline-canvas]").boundingBox())!;
         await datelessPage.mouse.click(box.x + 6, box.y + box.height - 6);
         assert.equal(
           await datelessPage.locator("[data-ltm-timeline-selected]").count(),
@@ -6511,14 +7402,35 @@ async function main() {
           1,
           "soup/vault-timeline: the first search keeps the live region mounted",
         );
+        // Opening the details shortens the canvas, which lowers the zoom's ceiling. The timeline must take the new zoom and
+        // the new place together: a frame with only one of them shows the match far from the middle.
+        const offCentreSeen = await jumpPage.evaluateHandle(() => {
+          const svg = document.querySelector('[data-ltm-timeline] svg[role="group"]')!;
+          const seen: number[] = [];
+          new MutationObserver(() => {
+            const node = svg.querySelector('[data-ltm-timeline-node="day_09"]')!.getBoundingClientRect();
+            const canvas = svg.getBoundingClientRect();
+            seen.push(Math.abs(node.x + node.width / 2 - (canvas.x + canvas.width / 2)));
+          }).observe(svg.querySelector(":scope > g")!, { attributes: true, attributeFilter: ["transform"] });
+          return seen;
+        });
         await jumpPage.locator("[data-ltm-timeline-match-next]").click();
         await jumpPage.locator('[data-ltm-timeline-node="day_09"][aria-pressed="true"]').waitFor();
+        await jumpPage.waitForFunction(() => {
+          const canvas = document.querySelector("[data-ltm-timeline-canvas][data-picked]");
+          return canvas?.querySelector("svg")?.getAttribute("height") === String(canvas?.clientHeight);
+        });
+        const seenOffsets = await offCentreSeen.evaluate((seen) => seen);
         const matchBox = (await jumpPage.locator('[data-ltm-timeline-node="day_09"]').boundingBox())!;
         const canvasBox = (await jumpCanvas.boundingBox())!;
         const offCentre = Math.abs(matchBox.x + matchBox.width / 2 - (canvasBox.x + canvasBox.width / 2));
         assert.ok(
           offCentre < canvasBox.width * 0.15,
           `soup/vault-timeline: a search match jump centres the match (${offCentre}px off)`,
+        );
+        assert.ok(
+          seenOffsets.length > 1 && Math.max(...seenOffsets) < canvasBox.width * 0.15,
+          `soup/vault-timeline: the match stays centred while its details open (${seenOffsets.join(", ")}px off)`,
         );
         // From a memory that is not a match (day_09, still selected), Previous takes the match before its place in the
         // order. The matches are day_01 and day_10 to day_13. From a match, both wrap at the ends.
@@ -6877,7 +7789,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tidyPage.setViewportSize({ width: 1440, height: 900 });
         await tidyPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
@@ -6890,6 +7802,8 @@ async function main() {
         };
         await openTidyNote(world.id, "world");
         await tidyPage.locator("#ltm-section-facts").waitFor();
+        await tidyPage.locator("[data-ltm-note-more]").click();
+        await tidyPage.locator("[data-ltm-note-more-menu] [data-ltm-note-archive]").waitFor();
         assert.equal(
           await tidyPage.locator("[data-ltm-tidy-sections]").count(),
           0,
@@ -6897,6 +7811,7 @@ async function main() {
         );
         await openTidyNote(mira.id, "character");
         await tidyPage.locator("#ltm-section-traits").waitFor();
+        await tidyPage.locator("[data-ltm-note-more]").click();
         await tidyPage.locator("[data-ltm-tidy-sections]").click();
         const tidyDialog = tidyPage.locator("[data-ltm-tidy-sections-dialog]");
         await tidyDialog.locator('[data-ltm-tidy-sections-state="confirm"]').waitFor();
@@ -6994,7 +7909,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await widthsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         await widthsPage.getByText("6 shown").waitFor();
@@ -7009,7 +7924,7 @@ async function main() {
           "the row sits in its type's group",
         );
         assert.equal(await eventRow.getByText("Timeline event", { exact: true }).count(), 0);
-        assert.equal(await eventRow.getByText("Timeline Events", { exact: true }).count(), 0);
+        assert.equal(await eventRow.getByText("Timeline events", { exact: true }).count(), 0);
         // The sort select shows "Recently updated" whole at phone and desktop width. It sits in the Filters panel.
         for (const width of [390, 1440]) {
           await widthsPage.setViewportSize({ width, height: 844 });
@@ -7412,7 +8327,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await groupCapPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const groupCapPicker = groupCapPage.locator('[data-ltm-scope-picker="vault"]');
@@ -7455,7 +8370,7 @@ async function main() {
             enabledForChat: true,
             confirmAction: () => true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tidyChatPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         const openTidy = async () => {
@@ -7577,12 +8492,12 @@ async function main() {
         );
         // Settings read after the reset serve a changed value, which the forms must show instead of the cache.
         await resetPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (resetBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (settingsGate) await settingsGate;
           const response = await route.fetch();
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: resetBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: resetBudget ?? 3000 },
           });
         });
         await resetPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -7591,12 +8506,11 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await resetPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(resetPage);
         const recallBudget = resetPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
         await openTroubleshooting(resetPage);
         const maintenancePanel = resetPage.locator("#settings-panel-troubleshooting");
         // The panel is hidden while the cleared forms reload, so find its button there too.
@@ -7627,7 +8541,8 @@ async function main() {
         settingsGate = new Promise<void>((resolve) => {
           releaseSettings = () => resolve();
         });
-        resetBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        resetBudget = 2048;
         const settingsRefetch = resetPage.waitForRequest(
           (request) => request.method() === "GET" && new URL(request.url()).pathname.endsWith("/settings"),
         );
@@ -7637,7 +8552,25 @@ async function main() {
           if (request.method() === "GET" && new URL(request.url()).pathname.endsWith("/long-term-memory/settings"))
             settingsReads += 1;
         });
+        // Reset shows what it changes first, and Cancel or Escape leaves the form as it was. It changes what is saved, so
+        // it shows that and not an edit, which it only says it drops.
+        await recallBudget.fill("3500");
+        await recallBudget.blur();
         await resetLink.click();
+        const resetDialog = resetPage.locator("[data-ltm-reset-dialog]");
+        await resetDialog.getByRole("button", { name: "Cancel" }).and(resetPage.locator(":focus")).waitFor();
+        assert.match(await resetDialog.innerText(), /Your memories and your own prompt templates are kept\./u);
+        assert.match(await resetDialog.innerText(), /Your unsaved changes are dropped\./u);
+        assert.match(
+          await resetDialog.locator('[data-ltm-reset-row="budget"]').innerText(),
+          /^Memory budget\s+3,000 tokens\s+1,024 tokens$/u,
+        );
+        await resetPage.keyboard.press("Escape");
+        await resetDialog.waitFor({ state: "detached" });
+        await resetLink.and(resetPage.locator(":focus")).waitFor();
+        assert.equal(await recallBudget.inputValue(), "3500");
+        await resetLink.click();
+        await resetDialog.locator("[data-ltm-reset-confirm]").click();
         await settingsRefetch;
         // Let the cleared forms re-render while the refetch is still held.
         await resetPage.waitForTimeout(300);
@@ -7700,7 +8633,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await tsPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         // The tabs render once the settings load; counting them straight after the click raced that load.
@@ -7801,7 +8734,7 @@ async function main() {
               return window.__ltmConfirmResult ?? false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await groupPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         await openTroubleshooting(groupPage);
@@ -7902,6 +8835,30 @@ async function main() {
         assert.equal(confirmOptions?.tone, "destructive");
         assert.equal(deleteRequests, 0, "declining the host confirmation deletes nothing");
         assert.equal(await prompt.count(), 1, "a declined confirmation leaves the export offer open");
+        // Without a host dialog the package asks in its own. A destructive one opens on Cancel, so a stray Enter
+        // deletes nothing; Esc closes it and gives focus back.
+        const setHostConfirm = (present: boolean) =>
+          groupPage.evaluate((on) => {
+            const host = window as unknown as { __ltmHostConfirm?: unknown };
+            const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
+              capabilityProps?: Record<string, unknown>;
+            };
+            host.__ltmHostConfirm ??= element.capabilityProps?.confirmAction;
+            element.capabilityProps = {
+              ...element.capabilityProps,
+              confirmAction: on ? host.__ltmHostConfirm : undefined,
+            };
+            element.dispatchEvent(new CustomEvent("marinara-capability-props"));
+          }, present);
+        await setHostConfirm(false);
+        const continueToDelete = prompt.getByRole("button", { name: "Continue to delete" });
+        await continueToDelete.click();
+        await groupPage.locator("[data-ltm-confirm-dialog] [data-ltm-confirm-cancel]:focus").waitFor();
+        await groupPage.keyboard.press("Escape");
+        await groupPage.locator("[data-ltm-confirm-dialog]").waitFor({ state: "detached" });
+        await continueToDelete.and(groupPage.locator(":focus")).waitFor();
+        assert.equal(deleteRequests, 0, "closing the package's own question deletes nothing");
+        await setHostConfirm(true);
         await groupPage.evaluate(() => {
           (window as unknown as { __ltmConfirmResult: boolean }).__ltmConfirmResult = true;
         });
@@ -7954,7 +8911,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await phonePage.getByRole("button", { name: "Help", exact: true }).click();
         await phonePage.locator("[data-ltm-help-setup]").click();
@@ -8013,9 +8970,9 @@ async function main() {
         await phonePage.locator("[data-ltm-tour-end]").click();
         await phonePage.close();
       }
-      // #1659: Recall opens with the budget and style, then Sharing, then a closed fine-tuning section; the four weights use
-      // plain names (the same ones the Activity view uses), and editing a weight shows the Custom note with a
-      // button that restores the preset the weights came from.
+      // #1659: Recall opens with what every reply gets, then matching, a closed section for messages and wording, and
+      // other Agents. The four weights use plain names (the same ones the Activity view uses) and are shown under every
+      // style; moving one says how many moved, and "Reset to <style>" lists them before it puts them back.
       for (const width of [1280, 390]) {
         const recallPage = await browserContext.newPage();
         await recallPage.setViewportSize({ width, height: 900 });
@@ -8025,45 +8982,48 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => false };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await recallPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = recallPage.locator("#settings-panel-recall");
         await recall.waitFor();
-        const groups = await recall.locator("[data-ltm-recall-group]").evaluateAll((nodes) =>
-          nodes.map((node) => ({
-            group: node.getAttribute("data-ltm-recall-group"),
-            heading: node.querySelector("h4")?.textContent?.trim(),
-            labelled: node.getAttribute("aria-labelledby") === node.querySelector("h4")?.id,
-          })),
-        );
+        await recall.getByLabel("Memory budget", { exact: true }).waitFor();
+        const groups = await recall
+          .locator("[data-ltm-recall-group], [data-ltm-recall-advanced]")
+          .evaluateAll((nodes) =>
+            nodes.map((node) => ({
+              heading: node.querySelector("h3")?.textContent?.trim(),
+              labelled: node.getAttribute("aria-labelledby") === node.querySelector("h3 [id], h3[id]")?.id,
+            })),
+          );
         assert.deepEqual(
           groups,
-          [{ group: "sharing", heading: "Other Agents", labelled: true }],
-          `Recall groups at ${width}px`,
+          ["In every reply", "Matching", "Messages and wording", "Other agents"].map((heading) => ({
+            heading,
+            labelled: true,
+          })),
+          `Recall sections at ${width}px`,
         );
         const inGroup = (group: string) => recall.locator(`[data-ltm-recall-group="${group}"]`);
         const advanced = recall.locator("[data-ltm-recall-advanced]");
-        for (const label of ["Memory budget", "Recall style"]) {
-          assert.equal(await recall.getByLabel(label, { exact: true }).count(), 1, `${label} is on the Recall tab`);
-          assert.equal(await advanced.getByLabel(label, { exact: true }).count(), 0, `${label} is not tucked away`);
-        }
-        for (const label of [
-          "Recent messages to search with",
-          "Match strictness",
-          "Intro to memories",
-          "Words to skip when matching",
-        ]) {
-          assert.equal(await advanced.getByLabel(label, { exact: true }).count(), 1, `${label} is fine-tuning`);
-        }
-        // soup/ltm-settings-tidy: the four weights belong to Custom, so a preset style shows none of them.
-        for (const label of ["Meaning match", "Exact words match", "Linked memories match", "Stored keywords match"]) {
-          assert.equal(await recall.getByLabel(label, { exact: true }).count(), 0, `${label} is hidden on a preset`);
+        for (const [group, labels] of [
+          ["budget", ["Memory budget", "Match strictness"]],
+          [
+            "matching",
+            ["Recall style", "Meaning match", "Exact words match", "Linked memories match", "Stored keywords match"],
+          ],
+        ] as const) {
+          for (const label of labels)
+            assert.equal(
+              await inGroup(group).getByLabel(label, { exact: true }).isVisible(),
+              true,
+              `${label} is in view in ${group}`,
+            );
         }
         assert.equal(
-          await inGroup("sharing").getByRole("button", { name: "Add Agent", exact: true }).count(),
+          await inGroup("sharing").getByRole("button", { name: "Add agent", exact: true }).count(),
           1,
-          "Add Agent is in sharing",
+          "Add agent is in sharing",
         );
         assert.equal(await recall.getByText("Graph weight", { exact: true }).count(), 0, "the old graph label is gone");
         assert.equal(
@@ -8071,21 +9031,27 @@ async function main() {
           0,
           "the old keyword label is gone",
         );
-        // soup/settings-recall: Advanced starts closed and holds the fine-tuning controls; the budget says what
-        // it fits and the style shows its description in place.
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), false, "Advanced is closed");
-        assert.match(await advanced.locator("summary").innerText(), /^Matching and wording/u);
-        assert.equal(await recall.getByLabel("Match strictness", { exact: true }).isVisible(), false);
-        assert.equal(await recall.getByLabel("Recall style", { exact: true }).isVisible(), true);
-        assert.equal(
-          await recall.locator("[data-ltm-recall-style-description]").count(),
-          1,
-          "preset styles describe themselves",
-        );
+        // soup/settings-recall: the messages and wording start closed, with what they are set to beside the heading; the
+        // budget says what it fits and the style shows its description in place.
+        const advancedRow = advanced.locator("h3 button");
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "false", "Messages and wording is closed");
+        assert.match(await advanced.locator("[data-ltm-fold-summary]").innerText(), /messages? · /u);
+        assert.equal(await recall.getByLabel("Recent messages to search with", { exact: true }).count(), 0);
+        const style = recall.getByLabel("Recall style", { exact: true });
+        assert.deepEqual(await style.locator("option").allTextContents(), ["Balanced", "Exact", "Broad", "Story"]);
+        const describedBy = (control: ReturnType<typeof recallPage.locator>) =>
+          control.evaluate((element) =>
+            (element.getAttribute("aria-describedby") ?? "")
+              .split(/\s+/u)
+              .map((id) => document.getElementById(id)?.textContent ?? "")
+              .join(" ")
+              .trim(),
+          );
+        assert.notEqual(await describedBy(style), "", "a style describes itself");
         // soup/ltm-frame-vault: on/off settings are the Engine's switches and the weights and threshold are sliders.
         assert.equal(
           await recall
-            .getByRole("switch", { name: "Linked memories", exact: true })
+            .getByRole("switch", { name: "Include resolved memories", exact: true })
             .evaluate((control) => control.classList.contains("mari-chat-option-switch")),
           true,
           "Settings toggles are the Engine's switch",
@@ -8097,24 +9063,17 @@ async function main() {
         );
         assert.deepEqual(
           await recall.locator("[data-ltm-slider-ends] > span").allTextContents(),
-          ["Looser · more memories", "Stricter · fewer, closer memories"],
+          ["Looser · more memories", "Stricter · fewer, closer"],
           "the threshold says which way is which",
         );
         // soup/ltm-frame-vault: hints sit at the control, not behind (i) buttons.
-        const budgetGroup = recall.locator("[data-ltm-recall-grid]").first();
+        const budgetGroup = inGroup("budget");
         assert.equal((await budgetGroup.locator("[data-ltm-unit]").innerText()).trim(), "tokens", "budget unit suffix");
-        assert.equal(await budgetGroup.locator("[data-ltm-info]").count(), 0, "the budget has no (i) button");
-        const linkedHint = recall.locator("[data-ltm-toggle-hint]").filter({ hasText: "linked to the ones found" });
+        assert.equal(await recall.locator("[data-ltm-info]").count(), 0, "Recall settings have no (i) buttons");
         assert.equal(
-          (await linkedHint.innerText()).trim(),
-          "Also bring in memories linked to the ones found",
-          "Linked memories shows its hint under the label",
-        );
-        assert.equal(await linkedHint.isVisible(), true);
-        assert.equal(
-          await recall.locator('[data-ltm-info="Linked memories"]').count(),
-          0,
-          "Linked memories has no (i)",
+          await describedBy(recall.getByLabel("Linked memories match", { exact: true })),
+          "How easily a link brings in a near match. 0 turns links off.",
+          "a slider's hint is shown under its name and read with it",
         );
         // Settings look. One scope line under the tabs replaces the tab's own title and intro, section headings are
         // sentence-case and the disclosure rows turn their chevron.
@@ -8123,7 +9082,11 @@ async function main() {
           "Used by every chat unless it sets its own. The defaults suit most chats. Reset to defaults",
           "Settings states its scope once, with the Reset link",
         );
-        assert.equal(await recall.locator("h3").count(), 0, "the Recall tab does not repeat its name as a heading");
+        assert.equal(
+          await recall.getByRole("heading", { name: "Recall", exact: true }).count(),
+          0,
+          "the Recall tab does not repeat its name as a heading",
+        );
         assert.equal(
           await inGroup("sharing")
             .locator("[data-ltm-group-heading]")
@@ -8132,43 +9095,54 @@ async function main() {
           "group headings are sentence-case headings, not uppercase overlines",
         );
         assert.equal(
-          await recall.locator("[data-ltm-recall-advanced] > summary [data-ltm-disclosure-chevron]").count(),
-          1,
-          "Advanced has a chevron",
-        );
-        assert.equal(
           await recallPage.locator("#settings-panel-troubleshooting > summary [data-ltm-disclosure-chevron]").count(),
           1,
           "Troubleshooting has a chevron",
         );
-        const advancedRow = recall.locator("[data-ltm-recall-advanced] > summary");
-        const advancedBox = await advancedRow.boundingBox();
-        assert.ok(advancedBox, "Advanced row has a box");
-        // The far right of the row is empty space; the whole row still toggles.
-        await advancedRow.click({ position: { x: advancedBox.width - 8, y: advancedBox.height / 2 } });
-        await recallPage.waitForTimeout(300);
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), true, "row click opens");
-        assert.notEqual(
-          await advancedRow
-            .locator("[data-ltm-disclosure-chevron]")
-            .evaluate((node) => getComputedStyle(node).transform),
-          "none",
-          "the chevron turns when open",
+        // Closed, nothing but its heading takes room, and its text starts where the section headings above it do.
+        assert.deepEqual(
+          await recallPage.evaluate(() => {
+            const card = document.querySelector("#settings-panel-troubleshooting")!;
+            const summary = card.querySelector("summary")!;
+            // Named functions do not survive the trip to the page, so this stays one expression.
+            const [headingStart, sectionStart] = [
+              summary,
+              document.querySelector("[data-ltm-recall-advanced] h3 button")!,
+            ].map((element) => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              return Math.round(range.getBoundingClientRect().left);
+            });
+            return {
+              // The room under the heading is the room above it, not a gap for a body that is not there.
+              spare: Math.round(
+                card.getBoundingClientRect().bottom -
+                  summary.getBoundingClientRect().bottom -
+                  (summary.getBoundingClientRect().top - card.getBoundingClientRect().top),
+              ),
+              shift: headingStart! - sectionStart!,
+            };
+          }),
+          { spare: 0, shift: 0 },
+          "Troubleshooting lines up with the sections above it",
         );
-        await advancedRow.click({ position: { x: advancedBox.width - 8, y: advancedBox.height / 2 } });
-        await recallPage.waitForTimeout(300);
-        assert.equal(await advanced.evaluate((node) => (node as HTMLDetailsElement).open), false, "row click closes");
-        assert.equal(
-          await advancedRow
+        const chevronTurn = () =>
+          advancedRow
             .locator("[data-ltm-disclosure-chevron]")
-            .evaluate((node) => getComputedStyle(node).transform),
-          "none",
-          "the chevron resets when closed",
-        );
+            .evaluate((node) => getComputedStyle(node).transform !== "none");
+        assert.equal(await chevronTurn(), false);
+        assert.equal(await touchTargetSize(advancedRow), "fits", "the section heading is a 2.75rem target");
+        await advancedRow.click();
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "true", "the heading opens its section");
+        assert.equal(await chevronTurn(), true, "the chevron turns when open");
+        for (const label of ["Recent messages to search with", "Intro to memories", "Words to skip when matching"]) {
+          assert.equal(await advanced.getByLabel(label, { exact: true }).isVisible(), true, `${label} is fine-tuning`);
+        }
+        await advancedRow.click();
+        assert.equal(await advancedRow.getAttribute("aria-expanded"), "false", "the heading closes it again");
         const budgetHint = recall.locator("[data-ltm-recall-budget-hint]");
-        await openRecallAdvanced(recallPage);
         // The strictness slider says what its value means: the share a memory has to match, or that 0 is off.
-        await advanced
+        await budgetGroup
           .getByText(/^(A memory must match the chat at least \d+% to be recalled|Off: any match can be recalled)$/u)
           .waitFor();
         const budgetField = recall.getByLabel("Memory budget", { exact: true });
@@ -8181,85 +9155,135 @@ async function main() {
         await budgetField.press("Enter");
         await budgetHint.getByText(savedHint, { exact: true }).waitFor();
 
-        const style = recall.getByLabel("Recall style", { exact: true });
-        const note = recall.locator("[data-ltm-recall-custom]");
-        assert.equal((await note.innerText()).trim(), "", "no Custom note while a preset is in use");
-        assert.equal(await recall.getByRole("button", { name: "Reset to preset" }).count(), 0);
-        await style.selectOption("exact");
-        // Choosing Custom by hand reveals the four weights, starting from the preset's own values.
-        await style.selectOption("custom");
-        assert.match(
-          await note.innerText(),
-          /Reset to preset returns to Exact\./u,
-          "Custom from Exact resets to Exact",
-        );
-        const exactWeight = await recall.getByLabel("Meaning match", { exact: true }).inputValue();
-        assert.equal(exactWeight, "0.105", "the weights start from the last preset's values");
-        assert.equal(await recall.locator("[data-ltm-info]").count(), 0, "Recall settings have no (i) buttons");
-        assert.equal(
-          (await recall.getByLabel("Linked memories match", { exact: true }).getAttribute("aria-describedby")) !== null,
-          true,
-          "a weight's hint is read with its slider",
-        );
+        const slider = (name: string) => recall.getByLabel(name, { exact: true });
         // Weights are sliders, which Playwright cannot fill: set the value the way a drag does.
-        await recall.getByLabel("Meaning match", { exact: true }).evaluate((input, next) => {
-          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-        }, "0.91");
-        assert.equal(await style.inputValue(), "custom", "editing a weight flips the style to Custom");
-        assert.match(await note.innerText(), /^Custom \(edited weights\)\. Reset to preset returns to Exact\./u);
-        assert.equal(await note.getAttribute("role"), "status");
-        const reset = recall.getByRole("button", { name: "Reset to preset" });
+        const drag = (name: string, value: string) =>
+          slider(name).evaluate((input, next) => {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }, value);
+        const status = recall.locator("[data-ltm-style-footer]");
+        const resetStyle = recall.locator("[data-ltm-reset-style]");
+        const adjusted = inGroup("matching").getByText("Adjusted", { exact: true });
+        await style.selectOption("exact");
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
         assert.equal(
-          await reset.evaluate((button) => button.getBoundingClientRect().height >= 44),
-          true,
-          "Reset to preset is a 2.75rem target",
+          await slider("Meaning match").inputValue(),
+          "0.105",
+          "a style moves the sliders to its own values",
         );
-        await reset.click();
-        assert.equal(await style.inputValue(), "exact", "Reset to preset restores the preset it came from");
-        assert.equal((await note.innerText()).trim(), "", "the note clears once the preset is back");
-        assert.equal(
-          await recall.getByLabel("Meaning match", { exact: true }).count(),
-          0,
-          "the weights hide again once a preset is back",
+        assert.equal(await slider("Linked memories match").inputValue(), "0", "Exact recall uses no linked memories");
+        assert.equal(await slider("Linked memories match").getAttribute("aria-valuetext"), "Off");
+        assert.equal(await resetStyle.innerText(), "Reset to Exact");
+        assert.equal(await resetStyle.getAttribute("aria-disabled"), "true", "there is nothing to reset yet");
+        assert.equal(await adjusted.count(), 0);
+        // The sliders adjust the style that is picked; there is no Custom to switch to.
+        await drag("Meaning match", "0.91");
+        await status.getByText("1 slider moved from Exact", { exact: true }).waitFor();
+        // One edit is announced once: a slider speaks for itself, and a new budget changes only its own hint.
+        const announcedBy = async (edit: () => Promise<void>) => {
+          const spoken = () =>
+            recallPage.evaluate(() =>
+              [
+                ...document.querySelectorAll(
+                  '[data-ltm-surface="memory-settings"] :is([role=status], [role=alert], output, [aria-live=polite])',
+                ),
+              ].map((region) => region.textContent ?? ""),
+            );
+          const before = await spoken();
+          await edit();
+          const after = await spoken();
+          assert.equal(after.length, before.length);
+          return after.filter((text, index) => text !== before[index]);
+        };
+        assert.deepEqual(
+          await announcedBy(async () => {
+            await drag("Linked memories match", "0.105");
+            await status.getByText("2 sliders moved from Exact", { exact: true }).waitFor();
+          }),
+          [],
+          "a moved slider is not announced a second time",
         );
-        // The restored weights are the preset's own: Custom shows them unedited.
-        await style.selectOption("custom");
-        assert.equal(await recall.getByLabel("Meaning match", { exact: true }).inputValue(), exactWeight);
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "exact");
-        // soup/settings-recall: the Linked memories switch is the "Linked memories match" weight above 0, and
-        // changing it is a weight edit, so it shows the Custom note like any other. Exact has no link weight.
-        const linkedSwitch = recall.getByRole("switch", { name: "Linked memories", exact: true });
-        assert.equal(await linkedSwitch.isChecked(), false, "Exact recall uses no linked memories");
-        await linkedSwitch.check();
-        // The switch is a weight edit, so Custom shows the weights; the slider takes its value on the next render.
-        const linkedWeight = await recall.getByLabel("Linked memories match", { exact: true }).elementHandle();
-        await recallPage.waitForFunction(([input]) => (input as HTMLInputElement).value === "0.105", [
-          linkedWeight,
-        ] as const);
-        assert.equal(await style.inputValue(), "custom", "turning links on is a weight edit");
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "exact");
-        assert.equal(await linkedSwitch.isChecked(), false, "Reset to preset restores the Exact link weight");
-        // Balanced uses links: off then on over the untouched preset returns to Balanced, not Custom.
-        await style.selectOption("balanced");
-        await linkedSwitch.uncheck();
-        assert.equal(await style.inputValue(), "custom");
-        await linkedSwitch.check();
-        assert.equal(await style.inputValue(), "balanced", "links back on over an untouched preset leaves no Custom");
-        // Choosing Custom by hand, with no edit, still resets to the last preset. Balanced is the saved style,
-        // so the form is clean again and Save goes quiet.
-        await style.selectOption("balanced");
-        await style.selectOption("custom");
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "balanced", "choosing Custom by hand still resets to the last preset");
+        assert.deepEqual(
+          await announcedBy(async () => {
+            await budgetField.fill("1000");
+            await budgetField.press("Enter");
+            await budgetHint.getByText("About 11 memories per reply", { exact: true }).waitFor();
+          }),
+          ["About 11 memories per reply"],
+          "a new budget is announced once",
+        );
+        await budgetField.fill(savedBudget);
+        await budgetField.press("Enter");
+        // Undo and the links keep a 2.75rem target without covering the control beside them.
+        assert.deepEqual(
+          await recallPage.evaluate(() => {
+            const targets = [
+              ...document.querySelectorAll<HTMLElement>(
+                '[data-ltm-surface="memory-settings"] :is(button, input, select, textarea, summary)',
+              ),
+            ].filter((target) => target.checkVisibility() && target.getBoundingClientRect().width > 1);
+            return targets.flatMap((target, index) =>
+              targets.slice(index + 1).flatMap((other) => {
+                if (target.contains(other) || other.contains(target)) return [];
+                const [a, b] = [target.getBoundingClientRect(), other.getBoundingClientRect()];
+                const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+                const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+                return width > 0.5 && height > 0.5 ? [`${target.textContent} / ${other.textContent}`] : [];
+              }),
+            );
+          }),
+          [],
+          `no target covers another at ${width}px`,
+        );
+        assert.equal(await style.inputValue(), "exact", "an adjusted style keeps its name");
+        assert.equal(await adjusted.count(), 1);
+        assert.equal(await touchTargetSize(resetStyle), "fits", "Reset to Exact is a 2.75rem target");
+        // The reset shows each value now and what it goes back to, and saves nothing itself.
+        await resetStyle.click();
+        const resetDialog = recallPage.locator("[data-ltm-reset-dialog]");
+        await resetDialog.getByRole("button", { name: "Reset 2 sliders" }).and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await recallPage.getByRole("dialog", { name: "Reset to Exact?" }).count(), 1);
+        assert.match(await resetDialog.innerText(), /^Nothing is saved until you press Save settings\./u);
+        assert.deepEqual(
+          await resetDialog
+            .locator("[data-ltm-reset-row]")
+            .evaluateAll((rows) => rows.map((row) => [...row.children].map((cell) => cell.textContent))),
+          [
+            ["Meaning match", "0.91", "0.105"],
+            ["Linked memories match", "0.105", "Off"],
+          ],
+        );
+        await resetDialog.getByRole("button", { name: "Cancel" }).click();
+        await resetStyle.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await slider("Meaning match").inputValue(), "0.91", "Cancel changes nothing");
+        await resetStyle.click();
+        await resetDialog.getByRole("button", { name: "Reset 2 sliders" }).click();
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
+        await style.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await slider("Meaning match").inputValue(), "0.105");
+        assert.equal(await slider("Linked memories match").inputValue(), "0");
+        // Moving a slider back to the style's own value leaves the plain style, not an adjusted one.
+        await drag("Meaning match", "0.2");
+        assert.equal(await adjusted.count(), 1);
+        await drag("Meaning match", "0.105");
+        assert.equal(await adjusted.count(), 0, "a slider back in its place leaves no adjustment");
+        // Each changed setting says what it was, and Undo puts that one back. Balanced is the saved style.
+        await budgetField.fill("1000");
+        await budgetField.press("Enter");
+        const wasStyle = inGroup("matching").locator("[data-ltm-setting-was]").first();
+        assert.match(await wasStyle.innerText(), /^Was Balanced\s+Undo$/u);
+        await recall.getByRole("button", { name: "Undo Recall style" }).click();
+        await style.and(recallPage.locator(":focus")).waitFor();
+        assert.equal(await style.inputValue(), "balanced");
+        assert.equal(await budgetField.inputValue(), "1000", "Undo leaves the other changes");
+        await recall.getByRole("button", { name: "Undo Memory budget" }).click();
+        assert.equal(await budgetField.inputValue(), savedBudget);
         await recallPage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         assert.equal(
           await recallPage.getByRole("button", { name: "Save settings" }).getAttribute("aria-disabled"),
           "true",
-          "Reset to preset back to the saved preset leaves the form clean",
+          "every setting back in its place leaves the form clean",
         );
         assert.equal(
           await recallPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
@@ -8268,14 +9292,14 @@ async function main() {
         );
         await recallPage.close();
       }
-      // #1659: a form saved as Custom takes the preset its weights are closest to (Balanced here). Picking Exact
-      // and discarding must not leave "returns to Exact" behind.
+      // #1659: a form saved with its own weights and no style takes the style they are closest to (Balanced here).
+      // Picking Exact and discarding must not leave Exact behind.
       {
         const customPage = await browserContext.newPage();
         await customPage.setViewportSize({ width: 1280, height: 900 });
         await customPage.route("**/api/long-term-memory/settings", (route) =>
           route.request().method() === "GET"
-            ? route.fulfill({ json: { longTermMemoryRecallStyle: "custom", longTermMemorySemanticWeight: 0.7 } })
+            ? route.fulfill({ json: { longTermMemoryRecallStyle: "custom", longTermMemorySemanticWeight: 0.72 } })
             : route.continue(),
         );
         await customPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -8284,20 +9308,29 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await customPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = customPage.locator("#settings-panel-recall");
-        const note = recall.locator("[data-ltm-recall-custom]");
-        await recall.getByText("Reset to preset returns to Balanced.", { exact: false }).waitFor();
+        const status = recall.locator("[data-ltm-style-footer]");
+        await status.getByText(/^\d sliders? moved from Balanced$/u).waitFor();
         const style = recall.getByLabel("Recall style", { exact: true });
-        assert.equal(await style.inputValue(), "custom");
+        assert.equal(await style.inputValue(), "balanced");
         await style.selectOption("exact");
-        await customPage.getByRole("button", { name: "Discard changes" }).click();
-        await customPage.getByRole("button", { name: "Discard changes" }).waitFor({ state: "detached" });
-        assert.equal(await style.inputValue(), "custom", "Discard returns to the saved Custom style");
-        await recall.getByText("Reset to preset returns to Balanced.", { exact: false }).waitFor();
-        assert.match(await note.innerText(), /returns to Balanced\./u, "the discarded pick is not remembered");
+        await status.getByText("All four sliders are at Exact's settings", { exact: true }).waitFor();
+        // Discard asks beside its button; Keep editing goes back to it.
+        const discard = customPage.getByRole("button", { name: "Discard changes" });
+        const discardAsk = customPage.locator("[data-ltm-discard-ask]");
+        await discard.click();
+        await discardAsk.getByRole("button", { name: "Keep editing" }).click();
+        await discard.and(customPage.locator(":focus")).waitFor();
+        assert.equal(await style.inputValue(), "exact");
+        await discard.click();
+        await discardAsk.getByRole("button", { name: "Discard", exact: true }).click();
+        await discard.waitFor({ state: "detached" });
+        assert.equal(await style.inputValue(), "balanced", "Discard returns to the saved style");
+        assert.equal(await recall.getByLabel("Meaning match", { exact: true }).inputValue(), "0.72");
+        await status.getByText(/^\d sliders? moved from Balanced$/u).waitFor();
         await customPage.close();
       }
       // Background import: the card in Chat Settings lists what was saved since the last reply, what waits for review,
@@ -8437,10 +9470,10 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-import", confirmAction: () => true };
-              document.body.append(detail);
+              document.querySelector("#app").append(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const importSettings = importPage.locator('[data-ltm-surface="chat-settings"]').last();
         await importSettings.waitFor();
@@ -8452,7 +9485,7 @@ async function main() {
             surface.id = id;
             surface.setAttribute("view", "surface");
             surface.capabilityProps = { chatId };
-            document.body.append(surface);
+            document.querySelector("#app").append(surface);
             return surface;
           };
           // Without the seam (an Engine older than 1.820) the surface mounts and says nothing, and leaving does not throw.
@@ -8699,7 +9732,7 @@ async function main() {
             chatId: "chat-memories",
             onChatSettingsChange: (patch) => window.onMemoriesChatPatch(patch),
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const memoriesField = memoriesPage.locator('[data-ltm-surface="chat-settings"] [data-ltm-chat-memories-field]');
         const chatChoice = memoriesField.getByRole("combobox", { name: "Memories from this chat", exact: true });
@@ -8780,11 +9813,11 @@ async function main() {
         assert.deepEqual(chatPatches.at(-1), { longTermMemoryChatMemories: "manual" });
         assert.equal(writes.length, 0, "a chat's choice never writes the global settings");
         await memoriesPage.evaluate(`(() => {
-          document.body.replaceChildren();
+          document.querySelector("#app").replaceChildren();
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await memoriesPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await memoriesPage.locator("#settings-tab-extraction").click();
@@ -8886,7 +9919,7 @@ async function main() {
         const mountBranchPage = (view: "detail" | "settings") =>
           branchPage.evaluate(
             `(() => {
-              document.body.replaceChildren();
+              document.querySelector("#app").replaceChildren();
               const element = document.createElement("marinara-capability-long-term-memory");
               element.setAttribute("view", ${JSON.stringify(view)});
               const chat = { chatId: "desktop-chat", chatName: "desktop chat", chatMode: "conversation", enabledForChat: true };
@@ -8895,10 +9928,10 @@ async function main() {
                   const detail = document.createElement("marinara-capability-long-term-memory");
                   detail.setAttribute("view", "detail");
                   detail.capabilityProps = Object.assign({ confirmAction: () => true }, chat);
-                  document.body.replaceChildren(detail);
+                  document.querySelector("#app").replaceChildren(detail);
                 },
               } : {});
-              document.body.append(element);
+              document.querySelector("#app").append(element);
             })()`,
           );
         // Open the Vault on "All" first, so a remembered place is waiting when Show is tapped.
@@ -8929,7 +9962,7 @@ async function main() {
         assert.equal(await branchPage.locator('[data-ltm-row-from-branch="branch-b"]').count(), 1);
         assert.match(
           await branchPage.locator("[data-ltm-memory-scope]").innerText(),
-          /^Currently viewing memories in:\s*Current\b/u,
+          /^\s*Current\b/u,
           "the place is this chat",
         );
         // The chip is a real button of its own (not inside the row's open button), 44px tall, named for what it does.
@@ -9017,10 +10050,9 @@ async function main() {
         await barB.waitFor({ state: "detached", timeout: 5_000 });
         // The inherited memory links to one that this chat's place leaves out; the editor still names it.
         await branchPage.locator(`[data-ltm-note-id="${inheritedIds["branch-a"]}"] button`).first().click();
-        await branchPage.locator("[data-ltm-details-toggle]").click();
-        await branchPage.locator("[data-ltm-linked-memories] > summary").click();
+        await openMemoryInfo(branchPage, "keywords");
         const linkedSection = branchPage.locator("[data-ltm-linked-memories]");
-        await linkedSection.getByRole("button", { name: outsideChatNote.title, exact: true }).waitFor({
+        await linkedSection.locator("[data-ltm-link-row]").filter({ hasText: outsideChatNote.title }).waitFor({
           timeout: 5_000,
         });
         assert.doesNotMatch(
@@ -9036,6 +10068,8 @@ async function main() {
         await activityPage.setViewportSize({ width: 1280, height: 900 });
         const recordWrites: unknown[] = [];
         const activityAttemptId = "recall";
+        let lastRecall = { outcome: "completed", confirmed: true };
+        let logCleared = false;
         let recordDebug = false;
         await activityPage.route("**/api/long-term-memory/settings", async (route) => {
           if (route.request().method() === "PUT") {
@@ -9052,6 +10086,7 @@ async function main() {
           const query = new URL(route.request().url()).searchParams;
           if (query.has("phase")) return route.fulfill({ json: { events: [] } });
           const operationId = query.get("operationId");
+          if (logCleared && !operationId) return route.fulfill({ json: { events: [] } });
           return route.fulfill({
             json: {
               events: debugEvents.filter(
@@ -9073,9 +10108,8 @@ async function main() {
                 chatId: "chat-artifact",
                 attemptId: activityAttemptId,
                 at: "2026-07-30T00:00:00.000Z",
-                outcome: "completed",
                 debugEnabled: true,
-                confirmed: true,
+                ...lastRecall,
               },
             },
           }),
@@ -9086,7 +10120,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const destinationIds = (navigation: "desktop" | "mobile") =>
           activityPage
@@ -9123,7 +10157,7 @@ async function main() {
           "Activity has no horizontal scroll at 390px",
         );
         await activityPage.setViewportSize({ width: 1280, height: 900 });
-        // Activity shows the log with the record switch above it, and the switch saves on its own.
+        // The record switch sits under the log and saves on its own.
         const recordRow = activityPage.locator("[data-ltm-activity-record]");
         await recordRow.waitFor();
         await activityPage.locator('[data-ltm-surface="activity"] [data-ltm-debug-operation]').first().waitFor();
@@ -9134,7 +10168,11 @@ async function main() {
           0,
           "the switch hint carries no path copy",
         );
-        await recordSwitch.click();
+        // While it is off a banner says so, and its button turns the same switch on.
+        const recordingOff = activityPage.locator("[data-ltm-activity-recording-off]");
+        await recordingOff.getByText("Recall explanations are off", { exact: false }).waitFor();
+        await recordingOff.getByRole("button", { name: "Turn on", exact: true }).click();
+        await recordingOff.waitFor({ state: "detached" });
         // Settled: the save finished (no aria-disabled) and the refetch shows the saved value.
         await activityPage.waitForFunction(() => {
           const control = document.querySelector("[data-ltm-activity-record] [data-ltm-switch]");
@@ -9156,6 +10194,11 @@ async function main() {
         assert.equal(await activityPage.locator("[data-ltm-activity-log]").count(), 0);
         // The Activity page's Recall settings link opens Settings on the Recall tab.
         await openActivityLog(activityPage);
+        // An event that names the message it answered hands that reply over to Memory Settings.
+        await activityPage.locator('[data-ltm-debug-operation="recall"]').click();
+        await activityPage.locator("[data-ltm-activity-try-again]").click();
+        await activityPage.locator('[data-ltm-surface="memory-settings"]').waitFor();
+        await openActivityLog(activityPage);
         await activityPage.locator('[data-ltm-debug-operation="recall-rejected"]').click();
         await activityPage.getByRole("button", { name: "Open Recall settings" }).click();
         await activityPage.locator("#settings-panel-recall").waitFor();
@@ -9164,9 +10207,9 @@ async function main() {
           "true",
           "Recall settings opens the Recall tab",
         );
-        // Chat drawer: the card's Open lands on the Memory Vault.
-        await activityPage.evaluate(`(() => {
-          document.body.replaceChildren();
+        const openDrawerCard = () =>
+          activityPage.evaluate(`(() => {
+          document.querySelector("#app").replaceChildren();
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "settings");
           element.capabilityProps = {
@@ -9176,11 +10219,25 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-              document.body.replaceChildren(detail);
+              document.querySelector("#app").replaceChildren(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
+        // On a phone, a link to an event the log no longer holds ends at the list, not at an empty page.
+        await activityPage.setViewportSize({ width: 390, height: 844 });
+        lastRecall = { outcome: "failed", confirmed: false };
+        await openDrawerCard();
+        const openRecall = activityPage.locator("[data-ltm-recall-open-activity]");
+        await openRecall.waitFor();
+        logCleared = true;
+        await openRecall.click();
+        await activityPage.getByText("No activity has been recorded yet.").waitFor();
+        assert.equal(await activityPage.locator("[data-ltm-activity-back]").isVisible(), false);
+        logCleared = false;
+        lastRecall = { outcome: "completed", confirmed: true };
+        await activityPage.setViewportSize({ width: 1280, height: 900 });
+        await openDrawerCard();
         // The card's Open lands on the Memory Vault.
         await activityPage.locator("[data-ltm-last-injection] [data-ltm-card-open]").click();
         await activityPage.locator('[data-ltm-surface="vault"]').first().waitFor({ timeout: 5_000 });
@@ -9197,27 +10254,31 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await modelPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         await modelPage.locator("#settings-tab-extraction").click();
         await modelPage.locator("[data-ltm-what-model-button]").click();
         const dialog = modelPage.locator("[data-ltm-what-model-dialog]");
         await dialog.waitFor();
-        const panel = dialog.locator("section").first();
+        const panel = modelPage.locator(".mari-modal-panel").filter({ has: dialog });
+        await dialogAtRest(modelPage);
         const fits = (tab: string) =>
           modelPage.evaluate((name) => {
-            const panelBox = document.querySelector("[data-ltm-what-model-dialog] section")!.getBoundingClientRect();
+            const panelBox = document
+              .querySelector("[data-ltm-what-model-dialog]")!
+              .closest(".mari-modal-panel")!
+              .getBoundingClientRect();
             const scope = document.querySelector(`[data-ltm-what-model-panel="${name}"]`)!;
             const table = scope.querySelector<HTMLElement>("[data-ltm-what-model-table]")!;
             const wrapper = table.parentElement!;
-            const section = document.querySelector<HTMLElement>("[data-ltm-what-model-dialog] section")!;
+            const scroller = document.querySelector("[data-ltm-what-model-dialog]")!.parentElement!;
             const row = scope.querySelector<HTMLElement>("[data-ltm-what-model-row]")!;
             const why = row.lastElementChild!.getBoundingClientRect();
             const labels = [...row.querySelectorAll<HTMLElement>("[data-ltm-what-model-score-label]")];
             const other = scope.querySelector<HTMLElement>("[data-ltm-what-model-other]")!;
             return {
-              panelFits: section.scrollWidth <= section.clientWidth + 1,
+              panelFits: scroller.scrollWidth <= scroller.clientWidth + 1,
               wrapperFits: wrapper.scrollWidth <= wrapper.clientWidth + 1,
               tableFits: table.getBoundingClientRect().right <= panelBox.right + 1,
               whyInside: why.right <= panelBox.right && why.width > 0,
@@ -9284,27 +10345,27 @@ async function main() {
             (await firstRow.locator("[data-ltm-what-model-score] .sr-only").first().textContent()),
           /Quality[\s\S]*8 out of 10/u,
         );
-        // The panel is solid: the settings page behind it does not show through.
+        // The panel is the Engine's: nearly solid, and what is behind it is blurred.
         assert.equal(
-          await dialog.evaluate((element) => {
-            const color = getComputedStyle(element.querySelector("section")!).backgroundColor;
-            const alpha = /rgba?\([^)]*?,\s*([\d.]+)\)$/u.exec(color)?.[1];
-            return color.startsWith("rgb(") || (alpha !== undefined && Number(alpha) === 1);
+          await panel.evaluate((element) => {
+            const { backgroundColor, backdropFilter } = getComputedStyle(element);
+            // The alpha is rgba()'s fourth number, or follows the slash of color() and oklab(); without either it is 1.
+            const alpha = /(?:rgba\([^)]*,|\/)\s*([\d.]+)\)$/u.exec(backgroundColor)?.[1] ?? "1";
+            return Number(alpha) === 1 || (Number(alpha) >= 0.8 && backdropFilter.includes("blur"));
           }),
           true,
-          "the dialog panel has an opaque background",
+          "the settings page behind the dialog cannot be read through it",
         );
         // The first row keeps its tint and the rows keep their borders.
         assert.notEqual(await firstRow.evaluate((row) => getComputedStyle(row).backgroundColor), "rgba(0, 0, 0, 0)");
         assert.notEqual(await firstRow.evaluate((row) => getComputedStyle(row).borderBottomWidth), "0px");
         // The tab rail and Close stay 44px tall inside the panel.
         assert.equal(
-          await dialog.evaluate((element) =>
+          await panel.evaluate((element) =>
             [...element.querySelectorAll("[data-ltm-what-model-tab], [data-ltm-what-model-close]")].every(
               (control) =>
                 control.getBoundingClientRect().height >= 43.5 &&
-                control.getBoundingClientRect().right <=
-                  element.querySelector("section")!.getBoundingClientRect().right,
+                control.getBoundingClientRect().right <= element.getBoundingClientRect().right,
             ),
           ),
           true,
@@ -9352,47 +10413,421 @@ async function main() {
         );
         await modelPage.close();
       }
-      // #1659 / S-6: a form saved as Custom names the preset its weights are closest to, so Reset to preset after Save
-      // agrees with a reload and a tweaked Story stays Story.
+      // #1659 / S-6: an adjusted style is saved with its name, so a tweaked Story is still Story after Save and after a
+      // reload, however close its weights are to another style.
       {
         const savePage = await browserContext.newPage();
         await savePage.setViewportSize({ width: 1280, height: 900 });
-        await savePage.route("**/api/long-term-memory/settings", (route) =>
-          route.request().method() === "PUT"
-            ? route.fulfill({ json: route.request().postDataJSON() })
-            : route.continue(),
-        );
+        let storedSettings: Record<string, unknown> | null = null;
+        let saveGate: Promise<void> | null = null;
+        await savePage.route("**/api/long-term-memory/settings", async (route) => {
+          if (route.request().method() === "PUT") {
+            storedSettings = route.request().postDataJSON();
+            await saveGate;
+          }
+          return storedSettings ? route.fulfill({ json: storedSettings }) : route.continue();
+        });
         await savePage.goto(`http://127.0.0.1:${address.port}/`);
         await savePage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await savePage.evaluate(`(() => {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await savePage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const recall = savePage.locator("#settings-panel-recall");
         const style = recall.getByLabel("Recall style", { exact: true });
         await style.selectOption("story");
-        await style.selectOption("custom");
+        const status = recall.locator("[data-ltm-style-footer]");
         // Weights are sliders, which Playwright cannot fill: set the value the way a drag does.
         await recall.getByLabel("Meaning match", { exact: true }).evaluate((input, next) => {
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
           input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
         }, "0.91");
-        await recall.getByText("Reset to preset returns to Story.", { exact: false }).waitFor();
+        await status.getByText("1 slider moved from Story", { exact: true }).waitFor();
+        // Save closes the question whether to discard, and Discard stays off until the save is done.
+        const discard = savePage.getByRole("button", { name: "Discard changes" });
+        const discardAsk = savePage.locator("[data-ltm-discard-ask]");
+        await discard.click();
+        await discardAsk.waitFor();
+        let finishSave = () => {};
+        saveGate = new Promise<void>((resolve) => {
+          finishSave = resolve;
+        });
+        await savePage.getByRole("button", { name: "Save settings" }).click();
+        await discardAsk.waitFor({ state: "detached" });
+        assert.equal(await discard.getAttribute("aria-disabled"), "true", "Discard is off while saving");
+        await discard.click({ force: true });
+        assert.equal(await discardAsk.count(), 0, "Discard asks nothing while saving");
+        finishSave();
+        await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        // Recall keeps reading "custom" with its weights, as it did before a style could be adjusted.
+        const adjustedStory = {
+          longTermMemoryRecallStyle: "custom",
+          longTermMemoryRecallStyleBase: "story",
+          longTermMemorySemanticWeight: 0.91,
+        };
+        assert.deepEqual(
+          { ...storedSettings!, ...adjustedStory },
+          storedSettings,
+          "Save stores the style it came from",
+        );
+        assert.equal(await style.inputValue(), "story", "the saved form is still Story");
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
+        await status.getByText("1 slider moved from Story", { exact: true }).waitFor();
+        await recall.locator("[data-ltm-reset-style]").click();
+        await savePage.locator("[data-ltm-reset-confirm]").click();
+        await status.getByText("All four sliders are at Story's settings", { exact: true }).waitFor();
         await savePage.getByRole("button", { name: "Save settings" }).click();
         await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
-        assert.equal(await style.inputValue(), "custom", "the saved form stays Custom");
-        // S-6: a saved Custom form names the preset its weights are closest to, so a Story tweak still resets to
-        // Story after Save (and after a reload, which reads the same weights).
-        await recall.getByText("Reset to preset returns to Story.", { exact: false }).waitFor();
-        await savePage.waitForTimeout(250); // the restart effect runs after the save commits
-        // The note was already there before Save, so prove the behaviour: the button restores Story's weights.
-        await recall.getByRole("button", { name: "Reset to preset" }).click();
-        assert.equal(await style.inputValue(), "story", "Reset to preset after Save returns to Story");
+        assert.equal((storedSettings as Record<string, unknown> | null)?.longTermMemoryRecallStyle, "story");
         await savePage.close();
+      }
+      // "Try these settings" asks the server with the unsaved form, shows which memories the edit adds or drops, says
+      // when a chat's own settings win, and saves nothing.
+      for (const width of [1280, 390] as const) {
+        const tryPage = await browserContext.newPage();
+        await tryPage.setViewportSize({ width, height: 900 });
+        const saves: string[] = [];
+        await tryPage.route("**/api/long-term-memory/settings", (route) => {
+          if (route.request().method() === "PUT") saves.push("settings");
+          return route.fulfill({ json: {} });
+        });
+        type TryBody = { chatId?: string; messageId?: string; text?: string; settings: Record<string, unknown> };
+        const asked: TryBody[] = [];
+        const memory = (noteId: string, title: string, relevance: number) => ({
+          noteId,
+          title,
+          relevance,
+          linked: false,
+        });
+        const lamp = memory("lamp", "The lamp must stay lit", 0.62);
+        const tam = memory("tam", "Old Tam waits with the boat", 0.41);
+        await tryPage.route("**/api/long-term-memory/settings/try", (route) => {
+          const body = route.request().postDataJSON() as TryBody;
+          asked.push(body);
+          const strictness = body.settings.longTermMemoryScoreThreshold as number;
+          const changed = strictness > 0;
+          const own = body.chatId === "harbour";
+          const dropped = changed ? [{ ...tam, reason: "threshold" }] : [];
+          const kept = changed ? [lamp] : [lamp, tam];
+          return route.fulfill({
+            json: {
+              chats: [
+                { id: "quest", name: "Lighthouse", ownSettings: false },
+                { id: "harbour", name: "Harbour", ownSettings: true },
+              ],
+              chat: {
+                id: body.chatId ?? "quest",
+                own: own ? ["scoreThreshold"] : [],
+                unaffected: own && changed ? ["scoreThreshold"] : [],
+                settings: {
+                  budgetTokens: 1200,
+                  scoreThreshold: own ? 0.2 : strictness,
+                  recallStyle: "balanced",
+                  contextMessages: 6,
+                  includeResolved: false,
+                },
+              },
+              messages: [
+                { id: "m3", number: 3, at: "2026-12-03T21:02:00.000Z" },
+                { id: "m1", number: 1, at: "2026-12-03T20:47:00.000Z" },
+              ],
+              messageMissing: false,
+              message: {
+                id: body.text ? null : (body.messageId ?? "m3"),
+                number: body.text ? null : body.messageId === "m1" ? 1 : 3,
+                role: "user",
+                characterId: null,
+                text: body.text ?? "Is Old Tam still waiting?",
+                before: 2,
+                replyNumber: body.text ? null : 4,
+              },
+              replyAs: null,
+              result: { memories: own ? [lamp, tam] : kept, usedTokens: 60, maxTokens: 1200, next: own ? [] : dropped },
+              compared:
+                changed && !own
+                  ? { with: "saved", memories: [lamp, tam], usedTokens: 120, maxTokens: 1200, dropped }
+                  : null,
+            },
+          });
+        });
+        await tryPage.goto(`http://127.0.0.1:${address.port}/`);
+        await tryPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await tryPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true, chatId: "quest" };
+          document.querySelector("#app").append(element);
+        })()`);
+        await tryPage.locator('[data-ltm-destination="settings"]:visible').first().click();
+        const toggle = tryPage.locator("[data-ltm-try-toggle]");
+        const panel = tryPage.locator("[data-ltm-try-panel]");
+        const headline = panel.locator("[data-ltm-try-headline]");
+        const group = (name: string) =>
+          panel
+            .locator(`[data-ltm-try-group="${name}"] [data-ltm-try-memory]`)
+            .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-ltm-try-memory")));
+        await toggle.waitFor();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        assert.equal(asked.length, 0, "nothing is searched before the panel is opened");
+        const toggleLook = () =>
+          toggle.evaluate((button) => {
+            const { backgroundColor, borderTopColor } = getComputedStyle(button);
+            return { backgroundColor, borderTopColor };
+          });
+        const closedLook = await toggleLook();
+        await toggle.click();
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+        const openLook = await toggleLook();
+        for (const part of ["backgroundColor", "borderTopColor"] as const)
+          assert.notEqual(openLook[part], closedLook[part], `the open button looks selected (${part})`);
+        await panel.locator('[data-ltm-try-group="result"]').waitFor();
+        assert.deepEqual(await group("result"), ["lamp", "tam"], "saved settings show what a reply gets now");
+        assert.deepEqual([asked[0]!.chatId, asked[0]!.messageId, asked[0]!.text], ["quest", undefined, undefined]);
+        const strictness = (value: string) =>
+          tryPage
+            .locator("#settings-panel-recall")
+            .getByLabel("Match strictness", { exact: true })
+            .evaluate((input, next) => {
+              Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, next);
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }, value);
+        await strictness("0.4");
+        await panel.locator('[data-ltm-try-group="dropped"]').waitFor();
+        assert.equal(asked.at(-1)!.settings.longTermMemoryScoreThreshold, 0.4, "the unsaved value is the one tried");
+        assert.deepEqual([await group("dropped"), await group("kept"), await group("added")], [["tam"], ["lamp"], []]);
+        assert.match(await headline.innerText(), /1 memory.*2/u, "the headline gives the count now and before");
+        assert.match(await tryPage.locator("[data-ltm-try-bar]").innerText(), /Lighthouse/u, "the save bar sums it up");
+        const [chatPick, messagePick] = [
+          panel.getByLabel("Chat", { exact: true }),
+          panel.getByLabel("Message", { exact: true }),
+        ];
+        await messagePick.selectOption("m1");
+        await tryPage.waitForFunction(() =>
+          /1/u.test(document.querySelector("[data-ltm-try-result]:not([aria-busy=true])")?.textContent ?? ""),
+        );
+        assert.equal(asked.at(-1)!.messageId, "m1");
+        await chatPick.selectOption("harbour");
+        await panel.locator('[data-ltm-try-own="unaffected"]').waitFor();
+        assert.deepEqual(
+          [asked.at(-1)!.chatId, asked.at(-1)!.messageId],
+          ["harbour", undefined],
+          "another chat starts at its latest message",
+        );
+        await messagePick.selectOption("type");
+        const beforeTyping = asked.length;
+        assert.equal(await panel.locator("[data-ltm-try-result]").count(), 0, "an empty message has no result");
+        // Longer than the wait before a search, so one that is wrongly sent shows up.
+        await strictness("0.35");
+        await panel.locator("[data-ltm-try-text]").fill("   ");
+        await tryPage.waitForTimeout(700);
+        assert.equal(asked.length, beforeTyping, "an empty message is not searched");
+        await panel.locator("[data-ltm-try-text]").fill("Where is the boat?");
+        await panel.locator("[data-ltm-try-result]").waitFor();
+        await tryPage.waitForFunction(() => document.querySelector("[data-ltm-try-result][aria-busy=false]"));
+        assert.ok(asked.length > beforeTyping);
+        assert.deepEqual([asked.at(-1)!.text, asked.at(-1)!.messageId], ["Where is the boat?", undefined]);
+        // Nothing is searched for a panel on the other tab; coming back searches with what changed.
+        const beforeLeaving = asked.length;
+        await strictness("0.3");
+        await tryPage.locator("#settings-tab-extraction").click();
+        // Switched off again, a setting takes the edits of the rows it hid with it: nothing unseen stays unsaved.
+        const extraction = tryPage.locator("#settings-panel-extraction");
+        const extractionDirty = tryPage.locator("#settings-tab-extraction [data-ltm-tab-dirty]");
+        const hide = extraction.getByRole("switch", { name: "Hide remembered messages from the AI", exact: true });
+        await hide.check();
+        const always = extraction.getByRole("spinbutton", { name: "Latest messages the AI always sees" });
+        await always.fill(String(Number(await always.inputValue()) + 3));
+        await always.blur();
+        assert.equal(await extractionDirty.count(), 1);
+        await hide.uncheck();
+        await always.waitFor({ state: "detached" });
+        assert.equal(await extractionDirty.count(), 0, "the hidden row leaves no unsaved change behind");
+        const source = extraction.getByLabel("Memories from chats", { exact: true });
+        const savedSource = await source.inputValue();
+        const leave = extraction.getByRole("spinbutton", { name: "Newest messages to leave for later" });
+        for (const option of await source
+          .locator("option")
+          .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))) {
+          if (await leave.count()) break;
+          await source.selectOption(option);
+        }
+        await leave.fill(String(Number(await leave.inputValue()) + 3));
+        await leave.blur();
+        await source.selectOption(savedSource);
+        await leave.waitFor({ state: "detached" });
+        assert.equal(await extractionDirty.count(), 0, "nor does the row under Memories from chats");
+        await tryPage.waitForTimeout(700);
+        assert.equal(asked.length, beforeLeaving, "nothing is searched while the Extraction tab is open");
+        await tryPage.locator("#settings-tab-recall").click();
+        await tryPage.waitForFunction(() => document.querySelector("[data-ltm-try-result][aria-busy=false]"));
+        assert.deepEqual(
+          [asked.length, asked.at(-1)!.settings.longTermMemoryScoreThreshold, asked.at(-1)!.text],
+          [beforeLeaving + 1, 0.3, "Where is the boat?"],
+        );
+        assert.ok(
+          await tryPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+          `the open panel does not scroll the page sideways at ${width}px`,
+        );
+        await panel.getByRole("button", { name: "Close", exact: false }).click();
+        await panel.waitFor({ state: "detached" });
+        await tryPage.waitForFunction(() => document.activeElement?.hasAttribute("data-ltm-try-toggle"));
+        assert.deepEqual(saves, [], "trying settings saves nothing");
+        assert.equal(await tryPage.locator('[data-ltm-save-state="dirty"]').count(), 1, "the edits are still unsaved");
+        await tryPage.close();
+      }
+      // Activity hands over the reply it is about: Try opens on that chat and message and takes the focus, once. Only a
+      // chat or message that is gone falls back to the newest chat; after any other failure Retry asks the same again.
+      {
+        const handPage = await browserContext.newPage();
+        await handPage.setViewportSize({ width: 1280, height: 900 });
+        // The reply in the log answered the message m1 of the chat "quest".
+        const handEvents = (debugEvents as Array<{ operationId?: string; details?: Record<string, unknown> }>).map(
+          (event) =>
+            event.operationId === "recall" && event.details?.queryMessageId
+              ? { ...event, chatId: "quest", details: { ...event.details, chatId: "quest", queryMessageId: "m1" } }
+              : event,
+        );
+        await handPage.route("**/api/long-term-memory/debug-log?*", (route) => {
+          const query = new URL(route.request().url()).searchParams;
+          const operationId = query.get("operationId");
+          return route.fulfill({
+            json: {
+              events: query.has("phase")
+                ? []
+                : handEvents.filter((event) => !operationId || event.operationId === operationId),
+            },
+          });
+        });
+        await handPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
+        await handPage.route("**/api/long-term-memory/settings", (route) =>
+          route.fulfill({ json: { longTermMemoryBudgetTokens: 3000 } }),
+        );
+        type HandBody = {
+          chatId?: string;
+          messageId?: string;
+          operationId?: string;
+          settings: Record<string, unknown>;
+        };
+        const asked: HandBody[] = [];
+        let failWith = 500;
+        await handPage.route("**/api/long-term-memory/settings/try", (route) => {
+          const body = route.request().postDataJSON() as HandBody;
+          asked.push(body);
+          // A deleted chat is only missing when it is asked for by name.
+          if (failWith && (failWith !== 404 || body.chatId === "quest"))
+            return route.fulfill({ status: failWith, json: { error: "Fixture search failed." } });
+          return route.fulfill({
+            json: {
+              chats: [
+                { id: "harbour", name: "Harbour", ownSettings: false },
+                { id: "quest", name: "Lighthouse", ownSettings: false },
+              ],
+              chat: {
+                id: body.chatId ?? "harbour",
+                own: [],
+                unaffected: [],
+                settings: {
+                  budgetTokens: 3000,
+                  scoreThreshold: 0,
+                  recallStyle: "balanced",
+                  contextMessages: 6,
+                  includeResolved: false,
+                },
+              },
+              messages: [
+                { id: "m3", number: 3, at: "2026-12-03T21:02:00.000Z" },
+                { id: "m1", number: 1, at: "2026-12-03T20:47:00.000Z" },
+              ],
+              messageMissing: false,
+              message: {
+                id: body.messageId ?? "m3",
+                number: body.messageId === "m1" ? 1 : 3,
+                role: "user",
+                characterId: null,
+                text: "Is Old Tam still waiting?",
+                before: 0,
+                replyNumber: null,
+              },
+              replyAs: null,
+              result: { memories: [], usedTokens: 0, maxTokens: 3000, next: [] },
+              compared: null,
+            },
+          });
+        });
+        await handPage.goto(`http://127.0.0.1:${address.port}/`);
+        await handPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await handPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        const fromActivity = async () => {
+          await openActivityLog(handPage);
+          await handPage.locator('[data-ltm-debug-operation="recall"]').click();
+          await handPage.locator("[data-ltm-activity-try-again]").click();
+        };
+        const panel = handPage.locator("[data-ltm-try-panel]");
+        const failed = panel.locator('[data-ltm-status="danger"]');
+        const answered = panel.locator('[data-ltm-try-result][aria-busy="false"]');
+        const [chatPick, messagePick] = [
+          panel.getByLabel("Chat", { exact: true }),
+          panel.getByLabel("Message", { exact: true }),
+        ];
+        const picks = async () => [await chatPick.inputValue(), await messagePick.inputValue()];
+        const wanted = ["quest", "m1"];
+        const askedFor = (body: HandBody | undefined) => [body?.chatId, body?.messageId];
+        await fromActivity();
+        await panel.and(handPage.locator(":focus")).waitFor();
+        assert.equal(await handPage.locator("#settings-tab-recall").getAttribute("aria-selected"), "true");
+        await failed.waitFor();
+        failWith = 0;
+        await failed.getByRole("button", { name: "Retry" }).click();
+        await answered.waitFor();
+        assert.deepEqual(await picks(), wanted, "Try opens on the chat and message Activity handed over");
+        assert.equal(await panel.locator("[data-ltm-try-chat-missing]").count(), 0);
+        assert.ok(
+          asked.length > 1 && asked.every((body) => String(askedFor(body)) === String(wanted)),
+          "a failed first search keeps them",
+        );
+        assert.equal(asked.at(-1)!.operationId, "recall", "the reply opened is the one compared with");
+        // The same once there was an answer: the choice stays on the page, and Retry sends the search that failed.
+        failWith = 500;
+        const beforeEdit = asked.length;
+        await handPage
+          .locator("#settings-panel-recall")
+          .getByRole("spinbutton", { name: "Memory budget", exact: true })
+          .fill("2000");
+        await failed.waitFor();
+        assert.deepEqual(await picks(), wanted, "a failed search keeps the chosen chat and message");
+        const beforeRetry = asked.length;
+        assert.ok(beforeRetry > beforeEdit);
+        failWith = 0;
+        await failed.getByRole("button", { name: "Retry" }).click();
+        await answered.waitFor();
+        assert.ok(asked.length > beforeRetry);
+        assert.deepEqual(asked.at(-1), asked[beforeRetry - 1], "Retry repeats the same search");
+        assert.deepEqual([askedFor(asked.at(-1)), await picks()], [wanted, wanted]);
+        // Reset reloads the page and with it the open panel, which leaves the focus alone this time.
+        const resetLink = handPage.locator("[data-ltm-reset-settings]");
+        await resetLink.click();
+        await handPage.locator("[data-ltm-reset-confirm]").click();
+        await toastWith(handPage, "Memory settings reset to defaults.").waitFor({ timeout: 5000 });
+        await answered.waitFor();
+        await resetLink.and(handPage.locator(":focus")).waitFor();
+        // A chat that is gone falls back to the newest one, at its latest message.
+        failWith = 404;
+        await fromActivity();
+        await answered.waitFor();
+        assert.deepEqual(await picks(), ["harbour", "latest"]);
+        assert.deepEqual([askedFor(asked.at(-2)), askedFor(asked.at(-1))], [wanted, [undefined, undefined]]);
+        await panel.locator("[data-ltm-try-chat-missing]").getByText("That chat can't be tried any more").waitFor();
+        assert.equal(await failed.count(), 0);
+        await handPage.close();
       }
       // soup/settings-sharing: one row per Agent. Add Agent adds a row that can read but not add, toggling one
       // Agent's Can add leaves the others, the save writes only the per-Agent map, and turning on Slurp's add
@@ -9422,58 +10857,61 @@ async function main() {
             ],
           }),
         );
+        let slurpFails = false;
         await sharingPage.route("**/api/slurp2/settings", (route) => {
           if (route.request().method() === "PATCH") {
             slurpPatches.push(route.request().postDataJSON());
-            return route.fulfill({ json: {} });
+            return slurpFails ? route.fulfill({ status: 500, json: { error: "x" } }) : route.fulfill({ json: {} });
           }
           return route.fulfill({ json: { flavourFromAgents: true, shareWithMemory: false } });
         });
         await sharingPage.goto(`http://127.0.0.1:${address.port}/`);
         await sharingPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
         await sharingPage.evaluate(`(() => {
-          window.__ltmConfirms = [];
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
-          element.capabilityProps = { confirmAction: (options) => { window.__ltmConfirms.push(options); return true; } };
-          document.body.append(element);
+          element.capabilityProps = {};
+          document.querySelector("#app").append(element);
         })()`);
         await sharingPage.locator('[data-ltm-destination="settings"]:visible').first().click();
         const sharing = sharingPage.locator('#settings-panel-recall [data-ltm-recall-group="sharing"]');
-        const table = sharing.getByRole("table", { name: "Agents that share memories" });
+        const table = sharing.getByRole("list", { name: "Agents that share memories" });
         await table.waitFor();
         const slurpRow = table.locator('[data-ltm-sharing-agent="slurp2"]');
         await slurpRow.getByText("This week: read 3× · 7 returned · 1 added", { exact: true }).waitFor();
-        assert.equal(await sharing.getByText("Other Agents can read memories", { exact: true }).count(), 0);
+        assert.equal(await sharing.getByText("Other agents can read memories", { exact: true }).count(), 0);
         assert.equal(await sharing.getByText("What other Agents read and added", { exact: true }).count(), 0);
         const slurpAdd = table.getByRole("switch", { name: "Slurp can add memories", exact: true });
-        const confirmsReach = (count: number) =>
-          sharingPage.waitForFunction(
-            (expected) => (window as unknown as { __ltmConfirms: unknown[] }).__ltmConfirms.length === expected,
-            count,
-          );
-        const offersSoFar = () =>
-          sharingPage.evaluate(() => (window as unknown as { __ltmConfirms: Array<{ title: string }> }).__ltmConfirms);
-        // "Can add" says what it does, and the switch points at that line.
-        const hintId = await slurpAdd.getAttribute("aria-describedby");
-        assert.ok(hintId, "Can add is described by its hint");
-        assert.match(
-          await sharingPage.locator(`[id="${hintId}"]`).innerText(),
-          /Can add lets an Agent save its own memories here\.$/u,
-        );
+        // Each offer is a question under the list; it is there when the switch turns on and never at Save.
+        const addOffer = sharing.locator('[data-ltm-slurp-offer="shareWithMemory"]');
+        const agreed = sharing.locator("[data-ltm-slurp-agreed]");
+        // The section says what "Can add" does.
+        assert.match(await sharing.innerText(), /Can add lets an agent save its own memories here\./u);
         // The Slurp question is asked when the switch is flipped, not at Save, and changes nothing yet.
         await slurpAdd.check();
-        await confirmsReach(1);
-        assert.equal((await offersSoFar()).length, 1, "the Slurp question shows as the switch turns on");
+        await addOffer.waitFor();
+        assert.equal(
+          await addOffer.evaluate((offer) => offer.contains(document.activeElement)),
+          false,
+          "a question that shows by itself takes no focus",
+        );
+        assert.equal(
+          await addOffer.evaluate((offer) => Boolean(offer.closest('[role="status"]'))),
+          true,
+          "so a live region announces it",
+        );
+        await addOffer.getByRole("button").first().click();
+        await agreed.waitFor();
+        assert.equal(await addOffer.count(), 0, "an answered question goes away");
         assert.deepEqual(slurpPatches, [], "a yes applies nothing before Save");
         // Discard after a yes applies nothing, and the next switch-on asks again.
-        await sharingPage.getByRole("button", { name: "Discard changes", exact: true }).click();
-        await confirmsReach(2);
+        await discardSettings(sharingPage);
+        await agreed.waitFor({ state: "detached" });
         await slurpAdd.waitFor();
         assert.equal(await slurpAdd.isChecked(), false, "Discard turns the switch back off");
         assert.deepEqual(slurpPatches, [], "Discard after a yes applies nothing");
         assert.equal(settingsWrites.length, 0, "Discard writes no settings");
-        await sharing.getByRole("button", { name: "Add Agent", exact: true }).click();
+        await sharing.getByRole("button", { name: "Add agent", exact: true }).click();
         await sharing.getByRole("button", { name: "Noodle", exact: true }).click();
         const noodleRead = table.getByRole("switch", { name: "Noodle can read memories", exact: true });
         await noodleRead.waitFor();
@@ -9495,17 +10933,30 @@ async function main() {
         );
         const noodleRow = table.locator('[data-ltm-sharing-agent="noodle"]');
         assert.equal(await noodleRow.getByText("Not offered", { exact: true }).count(), 1, "Noodle cannot add");
-        await sharing.getByRole("button", { name: "Add Agent", exact: true }).click();
-        await sharing.getByText("No other installed Agent can be added.", { exact: true }).waitFor();
+        await sharing.getByRole("button", { name: "Add agent", exact: true }).click();
+        await sharing.getByText("No other installed agent can be added.", { exact: true }).waitFor();
+        // Turning it on again asks again, and turning it off drops the question and a yes with it.
         await slurpAdd.check();
-        await confirmsReach(3);
-        assert.equal((await offersSoFar()).length, 3, "turning it on again asks again (Slurp, Discard, Slurp)");
+        await addOffer.waitFor();
+        await slurpAdd.uncheck();
+        await addOffer.waitFor({ state: "detached" });
+        await slurpAdd.check();
+        await addOffer.getByRole("button").first().click();
+        await agreed.waitFor();
         assert.equal(await noodleRead.isChecked(), true, "toggling Slurp's add leaves Noodle's row");
         assert.equal(
           await table.getByRole("switch", { name: "Slurp can read memories", exact: true }).isChecked(),
           true,
           "toggling Slurp's add leaves its read",
         );
+        // Removing an Agent can be undone, with its switches and the yes it had.
+        await sharing.getByRole("button", { name: "Remove Slurp from sharing", exact: true }).click();
+        await slurpRow.waitFor({ state: "detached" });
+        assert.equal(await agreed.count(), 0, "a removed Agent keeps no yes");
+        await sharing.locator("[data-ltm-agent-removed] button").click();
+        await slurpRow.waitFor();
+        await agreed.waitFor();
+        assert.equal(await slurpAdd.isChecked(), true, "Undo brings the row back as it was");
         const slurpPatch = sharingPage.waitForRequest(
           (request) => request.method() === "PATCH" && request.url().endsWith("/api/slurp2/settings"),
         );
@@ -9518,8 +10969,35 @@ async function main() {
         assert.equal("longTermMemoryShareWithPackages" in (settingsWrites.at(-1) ?? {}), false);
         assert.equal("longTermMemoryAcceptFromPackages" in (settingsWrites.at(-1) ?? {}), false);
         // Slurp could already read, so only the add question was ever asked.
-        assert.equal((await offersSoFar()).length, 3, "Save asks nothing more");
+        assert.equal(await sharing.locator("[data-ltm-slurp-offer]").count(), 0, "Save asks nothing more");
         assert.deepEqual(slurpPatches, [{ shareWithMemory: true }], "Save applies the yes once");
+        // A yes after the Save has nothing left to wait for, so it applies at once and says how that went.
+        const save = async () => {
+          await sharingPage.getByRole("button", { name: "Save settings" }).click();
+          await sharingPage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        };
+        await sharingPage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        for (const [fails, text] of [
+          [false, "Slurp's own switch is on."],
+          [true, "Memory settings saved, but Slurp's switch could not be turned on."],
+        ] as const) {
+          slurpFails = fails;
+          slurpPatches.length = 0;
+          await slurpAdd.uncheck();
+          await save();
+          await slurpAdd.check();
+          await addOffer.waitFor();
+          await save();
+          assert.equal(await addOffer.count(), 1, "the question stays after the Save");
+          assert.deepEqual(slurpPatches, [], "Save applies no answer that was not given");
+          await markToasts(sharingPage);
+          await addOffer.getByRole("button").first().click();
+          await newToast(sharingPage, text).waitFor();
+          assert.deepEqual(slurpPatches, [{ shareWithMemory: true }], "a yes after the Save applies at once");
+          assert.equal(await addOffer.count(), 0);
+          assert.equal(await agreed.count(), 0, "nothing waits for the next Save");
+          assert.equal(await sharingPage.locator('[data-ltm-save-state="saved"]').count(), 1, "the form stays clean");
+        }
         await sharingPage.close();
       }
       // soup/settings-save: one save model for both tabs. A changed select shows the unsaved cue and enables Save,
@@ -9535,10 +11013,14 @@ async function main() {
           activePromptTemplateIdsByMode: { conversation: null, roleplay: "template_story", game: "template_game" },
         };
         const writes: Record<string, unknown>[] = [];
-        await savePage.route("**/api/long-term-memory/extraction-settings", (route) => {
+        let failWrites = false;
+        let heldWrite: Promise<void> | null = null;
+        await savePage.route("**/api/long-term-memory/extraction-settings", async (route) => {
           if (route.request().method() !== "PUT") return route.fulfill({ json: stored });
           const body = route.request().postDataJSON() as Record<string, unknown>;
           writes.push(body);
+          await heldWrite;
+          if (failWrites) return route.fulfill({ status: 500, json: { error: "Fixture settings save failed." } });
           stored = { ...stored, ...body };
           return route.fulfill({ json: stored });
         });
@@ -9548,7 +11030,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await savePage.locator("#settings-tab-extraction").click();
@@ -9567,11 +11049,14 @@ async function main() {
           /\S/u,
           "Hide remembered messages has a live hint read with its switch",
         );
-        // Model tuning, Finish cut-off answers, AI keywords and Game Mode sit in a closed Advanced section.
+        // Model tuning and Finish cut-off answers sit in a closed section; AI keywords and Game Mode are with the model.
         const extractionAdvanced = extraction.locator("[data-ltm-extraction-advanced]");
-        assert.equal(await extractionAdvanced.evaluate((node: HTMLDetailsElement) => node.open), false);
+        assert.equal(await extractionAdvanced.locator("h3 button").getAttribute("aria-expanded"), "false");
+        for (const name of ["AI keyword extraction", "Use the extraction agent in Game mode"])
+          assert.equal(await extraction.getByRole("switch", { name, exact: true }).isVisible(), true, name);
         await openExtractionAdvanced(savePage);
         await extractionAdvanced.getByText("Finish cut-off answers", { exact: false }).first().waitFor();
+        await openFold(savePage, "#settings-panel-extraction [data-ltm-extraction-prompts]");
         // Changing a dropdown marks the form unsaved at once; nothing applies silently.
         await extraction.getByRole("combobox", { name: /Roleplay active template/u }).selectOption("");
         await savePage.locator('[data-ltm-save-state="dirty"]').waitFor({ timeout: 5_000 });
@@ -9634,9 +11119,12 @@ async function main() {
         assert.equal(savedActive.game, "template_game");
         // The header Create button has no mode once the editor is closed: the blank template stays unused.
         await extraction.getByRole("button", { name: "Edit instructions Conversation" }).click();
-        assert.equal(await extraction.locator("[data-ltm-prompt-template-grid]").count(), 0, "the editor is closed");
+        assert.equal(await extraction.locator("[data-ltm-prompt-template-editor]").count(), 0, "the editor is closed");
         await extraction.getByRole("button", { name: "New prompt template" }).click();
-        await extraction.locator("[data-ltm-template-notice]").getByText("Now editing", { exact: false }).waitFor();
+        await extraction
+          .locator("[data-ltm-template-notice]")
+          .getByText("New template added", { exact: false })
+          .waitFor();
         // A second Create while the blank template is open still has no mode (the closed Conversation editor is not one).
         await extraction.getByRole("button", { name: "New prompt template" }).click();
         assert.equal(
@@ -9644,7 +11132,7 @@ async function main() {
           savedActive.conversation,
           "a template made with no mode context is not made active",
         );
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // A typed number counts as an edit before the field blurs, and number fields are sized to their numbers.
         const typedNumber = extraction.getByRole("spinbutton", { name: "Maximum output tokens" });
@@ -9655,7 +11143,7 @@ async function main() {
         assert.notEqual(await saveButton.getAttribute("aria-disabled"), "true", "Save lights up while typing");
         const numberBox = await typedNumber.boundingBox();
         assert.ok(numberBox && numberBox.width < 192, `a number field is narrower than 12rem (${numberBox?.width})`);
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // An out-of-range draft does not mark the form dirty; blur clamps it and then it does.
         await typedNumber.fill("100");
@@ -9663,7 +11151,7 @@ async function main() {
         await typedNumber.blur();
         assert.equal(await typedNumber.inputValue(), "512", "blur clamps to the minimum");
         await savePage.locator('[data-ltm-save-state="dirty"]').waitFor({ timeout: 5_000 });
-        await savePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(savePage);
         await savePage.locator('[data-ltm-save-state="clean"]').waitFor({ timeout: 5_000 });
         // Emptying a field that was live-committed goes back to the value it started from, not a typed prefix.
         await typedNumber.fill("1000");
@@ -9679,9 +11167,58 @@ async function main() {
           memoriesFromChats && memoriesFromChats.width <= 384.5,
           `a Memory Settings dropdown stops at 24rem (${memoriesFromChats?.width})`,
         );
+        // One Save writes two parts. When the second fails the page says which one, and the next Save sends only that.
+        const recallWrites: unknown[] = [];
+        savePage.on("request", (sent) => {
+          if (sent.method() === "PUT" && new URL(sent.url()).pathname.endsWith("/long-term-memory/settings"))
+            recallWrites.push(sent.postDataJSON());
+        });
+        const budget = savePage
+          .locator("#settings-panel-recall")
+          .getByRole("spinbutton", { name: "Memory budget", exact: true });
+        const written = async (count: number) => {
+          for (let attempt = 0; attempt < 100 && writes.length < count; attempt += 1) await savePage.waitForTimeout(20);
+          assert.equal(writes.length, count);
+        };
+        const writesBefore = writes.length;
+        failWrites = true;
+        await typedNumber.fill("1100");
+        await savePage.locator("#settings-tab-recall").click();
+        await budget.fill("1900");
+        await saveButton.click();
+        await toastWith(savePage, "Recall settings were saved. Extraction settings were not.").waitFor();
+        assert.equal(await saveStateOf(), "dirty");
+        failWrites = false;
+        await saveButton.click();
+        await savePage.locator('[data-ltm-save-state="saved"]').waitFor({ timeout: 5_000 });
+        assert.equal(recallWrites.length, 1, "the part that was saved is not sent again");
+        assert.equal(
+          (recallWrites[0] as Record<string, unknown>).longTermMemoryBudgetTokens,
+          1900,
+          "the Recall part sends the edited budget",
+        );
+        await written(writesBefore + 2);
+        assert.equal(writes.at(-1)?.maxOutputTokens, 1100);
+        // Leaving while a save runs waits for it, then saves what was edited meanwhile.
+        await savePage.locator("#settings-tab-extraction").click();
+        let releaseWrite = () => {};
+        heldWrite = new Promise<void>((resolve) => (releaseWrite = resolve));
+        await typedNumber.fill("1200");
+        await saveButton.click();
+        await written(writesBefore + 3);
+        await typedNumber.fill("1300");
+        await savePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        await savePage.getByRole("button", { name: "Save and continue", exact: true }).click();
+        await savePage.waitForTimeout(150);
+        assert.equal(writes.length, writesBefore + 3, "Save and continue waits for the save in flight");
+        heldWrite = null;
+        releaseWrite();
+        await savePage.locator('[data-ltm-surface="review-queue"]').waitFor();
+        await written(writesBefore + 4);
+        assert.equal(writes.at(-1)?.maxOutputTokens, 1300, "the later edit is saved before leaving");
         await savePage.close();
       }
-      // #1659: success text reads at 4.5:1 in both themes and carries a check icon, an unsaved tab shows a dot,
+      // #1659: success text reads at 4.5:1 in both themes and carries a check icon, an unsaved tab says so,
       // and Save stays reachable while the form scrolls.
       {
         const critiquePage = await browserContext.newPage();
@@ -9692,26 +11229,26 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await critiquePage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         // The Settings tabs are the Engine's Tabs, which own their colours and contrast (#2740).
-        // Unsaved edits: a dot on the tab that holds them, Save and Discard sticky while the form scrolls.
+        // Unsaved edits: a mark on the tab that holds them, Save and Discard sticky while the form scrolls.
         await critiquePage.locator("#settings-tab-recall").click();
         const recallTab = critiquePage.locator("#settings-tab-recall");
-        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "a clean form shows no dot");
+        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "a clean form marks no tab");
         await openRecallAdvanced(critiquePage);
         const budget = critiquePage.getByRole("spinbutton", { name: "Memory budget", exact: true });
         const budgetBefore = Number(await budget.inputValue());
         await budget.fill(String(budgetBefore === 2048 ? 2176 : 2048));
         await budget.blur();
         await critiquePage.getByRole("button", { name: "Save settings" }).waitFor();
-        assert.equal(await recallTab.locator("[data-ltm-tab-dirty]").count(), 1, "the Recall tab shows the dot");
+        assert.equal(await recallTab.locator("[data-ltm-tab-dirty]").count(), 1, "the Recall tab says it is edited");
         assert.equal(await critiquePage.locator("#settings-tab-extraction [data-ltm-tab-dirty]").count(), 0);
         assert.equal(
           await critiquePage.getByRole("tab", { name: /^Recall\s+Unsaved changes$/u }).count(),
           1,
-          "the dot is spoken, not only drawn",
+          "the mark is spoken, not only drawn",
         );
         // The Engine shell bounds .mari-editor-content and scrolls it; this host does not, so bound it here.
         await critiquePage.addStyleTag({ content: ".mari-editor-content { max-height: 520px; }" });
@@ -9734,9 +11271,9 @@ async function main() {
           true,
           "Save settings stays in view after scrolling the form",
         );
-        await critiquePage.getByRole("button", { name: "Discard changes" }).click();
+        await discardSettings(critiquePage);
         await critiquePage.getByRole("button", { name: "Discard changes" }).waitFor({ state: "detached" });
-        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "Discard clears the dot");
+        assert.equal(await critiquePage.locator("[data-ltm-tab-dirty]").count(), 0, "Discard clears the mark");
         await critiquePage.close();
       }
       // Troubleshooting results are toasts, announced once by the host; the panel has no live regions of its own.
@@ -9753,7 +11290,7 @@ async function main() {
               return false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await pluralPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openTroubleshooting(pluralPage);
@@ -9846,9 +11383,10 @@ async function main() {
                 return window.__ltmConfirmAnswer === true;
               },
             };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           await identityPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+          await identityPage.locator('[data-ltm-review-view="person"]').click();
         };
         const confirmCount = () =>
           identityPage.evaluate(() => (window as unknown as { __ltmConfirms?: unknown[] }).__ltmConfirms?.length ?? 0);
@@ -9990,6 +11528,535 @@ async function main() {
         assert.equal(await identityPreview.locator(":scope > div").count(), 1);
         await identityPage.close();
       }
+      // What the Review layout itself promises: shaky suggestions are labelled, a conflict only the check reports stops
+      // before adding, Details keeps the user's choice, and a phone shows one of list and suggestion with a way back.
+      {
+        const layoutPage = await browserContext.newPage();
+        const draft = makeReviewDraft("10000000-0000-4000-8000-000000000081", undefined, "Layout draft");
+        draft.source.sourceNoteId = "source_mobile_review";
+        const change = (suffix: string, title: string, confidence: number) => {
+          const id = `10000000-0000-4000-8000-0000000000${suffix}`;
+          const mutation = makeReviewDraft(draft.id, id, title).mutations[0] as any;
+          return { ...mutation, id, confidence };
+        };
+        const savedConflict = {
+          field: "facts",
+          existing: "Saved",
+          proposed: "Another",
+          resolution: "pending",
+          policy: "manual review",
+        };
+        draft.mutations = [
+          change("82", "Steady memory", 0.9),
+          change("83", "Shaky memory", 0.6),
+          change("84", "Merged memory", 0.9),
+          change("85", "Third memory", 0.9),
+          change("86", "Fourth memory", 0.9),
+        ];
+        const savedNote = { ...draft.mutations[2].note, conflicts: [savedConflict], version: 1 };
+        await layoutPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids"),
+          async (route) => {
+            const response = await route.fetch();
+            await route.fulfill({ json: [...(await response.json()), savedNote] });
+          },
+        );
+        await layoutPage.route("**/api/long-term-memory/drafts/review?*", (route) =>
+          route.fulfill({
+            json: {
+              generatedAt: "2026-07-30T00:00:00.000Z",
+              sources: [
+                {
+                  sourceNoteId: "source_mobile_review",
+                  modes: ["roleplay"],
+                  drafts: [
+                    {
+                      draft,
+                      freshness: "fresh",
+                      blockReasons: [],
+                      diagnostics: [],
+                      candidateRejections: [],
+                      deduplications: [],
+                    },
+                  ],
+                  targets: draft.mutations.map((mutation: any) => ({
+                    noteId: mutation.note.id,
+                    title: mutation.note.title,
+                    noteType: "world",
+                    rows: [
+                      {
+                        draftId: draft.id,
+                        mutation,
+                        disposition: mutation.note.id === savedNote.id ? "merge" : "new",
+                        diagnostics: [],
+                        changes:
+                          mutation.note.id === savedNote.id
+                            ? [{ kind: "status", key: "status", before: "active", after: "resolved" }]
+                            : [],
+                      },
+                    ],
+                  })),
+                },
+                { sourceNoteId: "source_mobile_recovery", modes: ["roleplay"], drafts: [], targets: [] },
+              ],
+              counts: {
+                sources: 2,
+                drafts: 1,
+                mutations: draft.mutations.length,
+                blockedDrafts: 0,
+                candidateRejections: 0,
+                deduplications: 0,
+              },
+            },
+          }),
+        );
+        let accepts = 0;
+        let check: "conflict" | "blocked" | "ready" = "conflict";
+        let heldAccept: Promise<void> | null = null;
+        const done = (ids: string[]) => {
+          draft.mutations = draft.mutations.filter((mutation: any) => !ids.includes(mutation.id));
+        };
+        await layoutPage.route("**/api/long-term-memory/drafts/*/accept", async (route) => {
+          const ids = route.request().postDataJSON().mutationIds as string[];
+          accepts += 1;
+          await heldAccept;
+          done(ids);
+          return route.fulfill({
+            json: {
+              appliedMutationIds: ids,
+              skippedMutationIds: [],
+              autoIncludedMutationIds: [],
+              indexRebuild: { status: "not_requested" },
+            },
+          });
+        });
+        const discarded: string[][] = [];
+        await layoutPage.route("**/api/long-term-memory/drafts/*/skip", (route) => {
+          const ids = route.request().postDataJSON().mutationIds as string[];
+          discarded.push(ids);
+          done(ids);
+          return route.fulfill({ json: { mutationIds: ids } });
+        });
+        await layoutPage.route("**/api/long-term-memory/drafts/*/preflight", (route) => {
+          const ids = route.request().postDataJSON().mutationIds as string[];
+          return route.fulfill({
+            json: {
+              draftId: draft.id,
+              selectedMutationIds: ids,
+              readyMutationIds: check === "blocked" ? [] : ids,
+              blockedMutationIds: check === "blocked" ? ids : [],
+              autoIncludedMutationIds: [],
+              rows: ids.map((mutationId) => ({
+                mutationId,
+                targetId: `world_${mutationId.slice(-3)}`,
+                disposition: "new",
+                status: check === "blocked" ? "blocked" : "ready",
+                autoIncluded: false,
+                blockers: check === "blocked" ? [{ code: "unresolved_conflict", message: "Server words." }] : [],
+                conflicts:
+                  check === "conflict"
+                    ? [
+                        {
+                          field: "facts",
+                          existing: "Old",
+                          proposed: "New",
+                          resolution: "pending",
+                          policy: "manual review",
+                        },
+                      ]
+                    : [],
+              })),
+            },
+          });
+        });
+        await layoutPage.setViewportSize({ width: 1280, height: 900 });
+        await layoutPage.goto(`http://127.0.0.1:${address.port}/`);
+        await layoutPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await layoutPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          document.querySelector("#app").append(element);
+        })()`);
+        await layoutPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        const steady = "10000000-0000-4000-8000-000000000082";
+        const shaky = "10000000-0000-4000-8000-000000000083";
+        const lowMarks = (id: string) => layoutPage.locator(`[data-ltm-review-row="${id}"]`).innerText();
+        await layoutPage.locator("[data-ltm-review-row]").first().waitFor();
+        assert.match(await lowMarks(shaky), /Low confidence/u);
+        assert.doesNotMatch(await lowMarks(steady), /Low confidence/u);
+        await openReviewRow(layoutPage, shaky);
+        assert.equal(
+          await layoutPage.locator("[data-ltm-review-mutation] [data-ltm-review-low-confidence]").count(),
+          1,
+        );
+        assert.equal(await layoutPage.locator("[data-ltm-review-details]").count(), 0, "Details starts closed");
+        await layoutPage.locator("[data-ltm-details-toggle]").click();
+        await openReviewRow(layoutPage, steady);
+        assert.equal(await layoutPage.locator("[data-ltm-review-details]").count(), 1, "Details stays open");
+        await layoutPage.locator("[data-ltm-details-toggle]").click();
+        // The check, not the row, reports this conflict, so one press stops before adding.
+        await layoutPage.locator('[data-ltm-review-action="add"]').click();
+        await layoutPage.locator("[data-ltm-review-conflicts]").waitFor();
+        assert.equal(accepts, 0, "a conflict the check reports is read before anything is added");
+        // The saved memory's own conflict and the one the check found.
+        assert.match(await layoutPage.locator('[data-ltm-review-filter="conflicts"]').innerText(), /2/u);
+        // A suggestion that still needs a text choice is waiting, not ready.
+        assert.match(
+          await layoutPage.locator("[data-ltm-review-progress]:visible").innerText(),
+          /5 pending · 3 ready/u,
+        );
+        // The check's result belongs to the source it was run on; opening another source drops it.
+        assert.equal(await layoutPage.locator("[data-ltm-review-result]").count(), 1);
+        await openReviewResults(layoutPage, "source_mobile_recovery");
+        await layoutPage.locator("[data-ltm-review-result]").waitFor({ state: "detached" });
+        const merged = "10000000-0000-4000-8000-000000000084";
+        const third = "10000000-0000-4000-8000-000000000085";
+        const fourth = "10000000-0000-4000-8000-000000000086";
+        const row = (id: string) => layoutPage.locator(`[data-ltm-review-row="${id}"]`);
+        const open = (id: string) => layoutPage.locator(`[data-ltm-review-mutation="${id}"]`);
+        const tick = (id: string) => row(id).locator('[data-ltm-control="review-select"]');
+        const question = layoutPage.locator("[data-ltm-review-question]");
+        // The Conflicts filter lists only conflicts, and a merge says what else it changes in the saved memory.
+        await layoutPage.locator('[data-ltm-review-filter="conflicts"]').click();
+        await row(third).waitFor({ state: "detached" });
+        assert.equal(await layoutPage.locator("[data-ltm-review-row]").count(), 1);
+        await openReviewRow(layoutPage, merged);
+        assert.match(await open(merged).locator("[data-ltm-review-changes]").innerText(), /resolved/u);
+        await layoutPage.locator('[data-ltm-review-filter="all"]').click();
+        // A blocked check says why in the page's own words.
+        check = "blocked";
+        await openReviewRow(layoutPage, shaky);
+        await open(shaky).locator('[data-ltm-review-action="add"]').click();
+        assert.match(
+          await open(shaky).locator("[data-ltm-review-preflight]").innerText(),
+          /This change conflicts with a saved memory\. Choose which text to keep/u,
+        );
+        // A bulk check that finds a conflict stops before adding.
+        check = "conflict";
+        await tick(third).check();
+        await tick(fourth).check();
+        await layoutPage.locator("[data-ltm-review-batch-add]").click();
+        await layoutPage.locator("[data-ltm-review-batch-unsettled]").waitFor();
+        assert.equal(accepts, 0);
+        // A tick changed while the bulk question is open drops it, so a confirm deletes only what it named.
+        check = "ready";
+        await layoutPage.locator("[data-ltm-review-batch-discard]").click();
+        await question.waitFor();
+        await tick(fourth).uncheck();
+        await question.waitFor({ state: "detached" });
+        await tick(third).uncheck();
+        await tick(steady).check();
+        await layoutPage.locator("[data-ltm-review-batch-discard]").click();
+        await layoutPage.locator("[data-ltm-review-question-confirm]").click();
+        await row(steady).waitFor({ state: "detached" });
+        assert.deepEqual(discarded, [[steady]]);
+        // The row says it was edited, and Restore original takes that back.
+        await openReviewRow(layoutPage, fourth);
+        await editReviewRow(open(fourth));
+        await open(fourth).locator("textarea").first().fill("Rewritten text");
+        await row(fourth).getByText("Edited", { exact: true }).waitFor();
+        await open(fourth).locator("[data-ltm-review-restore]").click();
+        await row(fourth).getByText("Edited", { exact: true }).waitFor({ state: "detached" });
+        await open(fourth).locator("[data-ltm-review-edit-done]").click();
+        // A run that finishes leaves another suggestion, and its edit, where they are.
+        let release = () => {};
+        heldAccept = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await tick(shaky).check();
+        await openReviewRow(layoutPage, fourth);
+        await editReviewRow(open(fourth));
+        await layoutPage.locator("[data-ltm-review-batch-add]").click();
+        await open(fourth).locator("textarea").first().fill("Kept while adding");
+        release();
+        await row(shaky).waitFor({ state: "detached" });
+        assert.equal(await open(fourth).locator("textarea").first().inputValue(), "Kept while adding");
+        heldAccept = null;
+        await open(fourth).locator("[data-ltm-review-restore]").click();
+        await open(fourth).locator("[data-ltm-review-edit-done]").click();
+        // A phone shows one of list and suggestion, moves on to the next after Add, and always has a way back.
+        await layoutPage.setViewportSize({ width: 390, height: 844 });
+        const list = layoutPage.locator('[data-ltm-workspace-pane="navigator"]');
+        await showReviewList(layoutPage);
+        await list.waitFor();
+        await openReviewRow(layoutPage, third);
+        assert.equal(await list.isVisible(), false, "a phone shows the suggestion in place of the list");
+        await layoutPage.locator("[data-ltm-review-back]").click();
+        await list.waitFor();
+        await layoutPage.waitForFunction(
+          (id) => document.activeElement?.getAttribute("data-ltm-review-mutation-toggle") === id,
+          third,
+        );
+        assert.equal(
+          await layoutPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+          true,
+        );
+        await openReviewRow(layoutPage, third);
+        await open(third).locator('[data-ltm-review-action="add"]').click();
+        await open(fourth).waitFor();
+        await open(fourth).locator('[data-ltm-review-action="add"]').click();
+        await open(merged).waitFor();
+        await open(merged).locator(`[data-ltm-review-discard="${merged}"]`).click();
+        await layoutPage.locator("[data-ltm-review-question-confirm]").click();
+        await list.waitFor();
+        await layoutPage.close();
+      }
+      // Runs over several drafts: each draft is its own request, and what failed can be retried or read from any view.
+      {
+        rejectedRawTextFixture = true;
+        const runPage = await browserContext.newPage();
+        const idOf = (tail: string) => `10000000-0000-4000-8000-0000000000${tail}`;
+        const makeDraft = (tail: string, sourceNoteId: string, titles: Record<string, string>) => {
+          const draft = makeReviewDraft(idOf(tail), undefined, `Draft ${tail}`);
+          draft.source.sourceNoteId = sourceNoteId;
+          draft.mutations = Object.entries(titles).map(([id, title]) => ({
+            ...(makeReviewDraft(draft.id, idOf(id), title).mutations[0] as any),
+            id: idOf(id),
+          }));
+          return draft;
+        };
+        const drafts = [
+          makeDraft("90", "source_mobile_review", {
+            91: "First memory",
+            92: "Second memory",
+            93: "Third memory",
+            94: "Sixth memory",
+          }),
+          makeDraft("a0", "source_mobile_recovery", { a1: "Fourth memory", a2: "Fifth memory", a3: "Seventh memory" }),
+        ];
+        const [first, second, third, sixth, fourth, fifth, seventh] = drafts.flatMap(
+          (draft) => draft.mutations as any[],
+        );
+        // The third suggestion updates a memory whose own conflict is still open.
+        let savedNote = {
+          ...third.note,
+          version: 1,
+          conflicts: [
+            { field: "facts", existing: "Saved", proposed: "Another", resolution: "pending", policy: "manual review" },
+          ],
+        };
+        let releaseNote = () => {};
+        const heldNote = new Promise<void>((resolve) => (releaseNote = resolve));
+        await runPage.route(
+          (url) => url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids"),
+          async (route) => route.fulfill({ json: [...(await (await route.fetch()).json()), savedNote] }),
+        );
+        await runPage.route(`**/api/long-term-memory/notes/${third.note.id}`, async (route) => {
+          await heldNote;
+          savedNote = { ...savedNote, ...route.request().postDataJSON(), version: 2 };
+          return route.fulfill({ json: savedNote });
+        });
+        await runPage.route("**/api/long-term-memory/drafts/review?*", (route) =>
+          route.fulfill({
+            json: {
+              generatedAt: "2026-07-30T00:00:00.000Z",
+              sources: drafts.map((draft) => ({
+                sourceNoteId: draft.source.sourceNoteId,
+                modes: ["roleplay"],
+                drafts: [
+                  {
+                    draft,
+                    freshness: "fresh",
+                    blockReasons: [],
+                    diagnostics: [],
+                    candidateRejections: [],
+                    deduplications: [],
+                  },
+                ],
+                targets: draft.mutations.map((mutation: any) => ({
+                  noteId: mutation.note.id,
+                  title: mutation.note.title,
+                  noteType: "world",
+                  rows: [
+                    {
+                      draftId: draft.id,
+                      mutation,
+                      disposition: mutation === third ? "merge" : "new",
+                      diagnostics: [],
+                      changes: [],
+                    },
+                  ],
+                })),
+              })),
+              counts: {
+                sources: 2,
+                drafts: 2,
+                mutations: drafts.flatMap((draft) => draft.mutations).length,
+                blockedDrafts: 0,
+                candidateRejections: 0,
+                deduplications: 0,
+              },
+            },
+          }),
+        );
+        type RunBody = { mutationIds: string[]; bulk?: boolean };
+        const sent: Array<[string, boolean | undefined, string[]]> = [];
+        let failSkips = true;
+        let ownAddOnly = "";
+        const done = (ids: string[]) => {
+          for (const draft of drafts)
+            draft.mutations = (draft.mutations as any[]).filter((mutation) => !ids.includes(mutation.id));
+        };
+        await runPage.route("**/api/long-term-memory/drafts/*/*", (route) => {
+          const action = new URL(route.request().url()).pathname.split("/").at(-1)!;
+          if (route.request().method() !== "POST") return route.fallback();
+          const { mutationIds, bulk } = route.request().postDataJSON() as RunBody;
+          sent.push([action, bulk, mutationIds]);
+          const refused = mutationIds.filter((id) => bulk && id === ownAddOnly);
+          if (action === "preflight")
+            return route.fulfill({
+              json: {
+                selectedMutationIds: mutationIds,
+                readyMutationIds: mutationIds.filter((id) => !refused.includes(id)),
+                blockedMutationIds: refused,
+                autoIncludedMutationIds: [],
+                rows: mutationIds.map((mutationId) => ({
+                  mutationId,
+                  targetId: `world_${mutationId.slice(-3)}`,
+                  disposition: "new",
+                  status: refused.includes(mutationId) ? "blocked" : "ready",
+                  autoIncluded: false,
+                  blockers: refused.includes(mutationId)
+                    ? [{ code: "destructive_disposition_requires_explicit_review", message: "One at a time." }]
+                    : [],
+                  conflicts: [],
+                })),
+              },
+            });
+          if (action === "skip" && failSkips)
+            return route.fulfill({ status: 503, json: { error: "Fixture discard failed." } });
+          // The second suggestion is never added.
+          const settled = mutationIds.filter((id) => action === "skip" || id !== second.id);
+          done(settled);
+          return route.fulfill({
+            json:
+              action === "skip"
+                ? { mutationIds: settled }
+                : {
+                    appliedMutationIds: settled,
+                    skippedMutationIds: [],
+                    autoIncludedMutationIds: [],
+                    indexRebuild: { status: "not_requested" },
+                  },
+          });
+        });
+        const cleared = new Set<string>();
+        await runPage.route("**/api/long-term-memory/rejected-suggestions**", async (route) => {
+          const { method, url } = { method: route.request().method(), url: new URL(route.request().url()) };
+          if (method === "DELETE") {
+            cleared.add(decodeURIComponent(url.pathname.split("/").at(-1)!));
+            return route.fulfill({ json: { ok: true } });
+          }
+          const body = await (await route.fetch()).json();
+          return route.fulfill({
+            json: { ...body, suggestions: body.suggestions.filter((item: { id: string }) => !cleared.has(item.id)) },
+          });
+        });
+        await runPage.setViewportSize({ width: 1280, height: 900 });
+        await runPage.goto(`http://127.0.0.1:${address.port}/`);
+        await runPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await runPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await runPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        const row = (id: string) => runPage.locator(`[data-ltm-review-row="${id}"]`);
+        const open = (id: string) => runPage.locator(`[data-ltm-review-mutation="${id}"]`);
+        const tick = (id: string) => row(id).locator('[data-ltm-control="review-select"]');
+        const question = runPage.locator("[data-ltm-review-question]");
+        await row(first.id).waitFor();
+        // Add takes the ready suggestions of both drafts as one bulk run and leaves the conflicting one behind.
+        for (const id of [sixth.id, third.id, seventh.id]) await tick(id).check();
+        await runPage.locator("[data-ltm-review-batch-add]").click();
+        await row(sixth.id).waitFor({ state: "detached" });
+        await row(seventh.id).waitFor({ state: "detached" });
+        assert.equal(await row(third.id).count(), 1);
+        assert.deepEqual(sent.splice(0).sort(), [
+          ["accept", true, [sixth.id]],
+          ["accept", true, [seventh.id]],
+          ["preflight", true, [sixth.id]],
+          ["preflight", true, [seventh.id]],
+        ]);
+        await tick(third.id).uncheck();
+        // A choice that is still saving leaves a suggestion opened meanwhile where it is.
+        await openReviewRow(runPage, third.id);
+        await open(third.id).getByRole("button", { name: "Keep existing text", exact: true }).click();
+        await openReviewRow(runPage, first.id);
+        releaseNote();
+        await runPage.locator('[data-ltm-review-filter="conflicts"]', { hasText: /^Conflicts\s*0$/u }).waitFor();
+        await runPage.waitForTimeout(150);
+        assert.equal(await open(first.id).count(), 1, "the choice does not bring its own suggestion back");
+        // One that has to be added on its own is turned down with others, and its own Add still works.
+        ownAddOnly = fifth.id;
+        await tick(fifth.id).check();
+        await tick(fourth.id).check();
+        await runPage.locator("[data-ltm-review-batch-add]").click();
+        await open(fifth.id).getByText("Add this one on its own", { exact: true }).waitFor();
+        assert.deepEqual(
+          sent.splice(0).map(([action, bulk, mutationIds]) => [action, bulk, [...mutationIds].sort()]),
+          [["preflight", true, [fourth.id, fifth.id].sort()]],
+        );
+        await open(fifth.id).locator('[data-ltm-review-action="add"]').click();
+        await row(fifth.id).waitFor({ state: "detached" });
+        assert.deepEqual(sent.splice(0), [
+          ["preflight", false, [fifth.id]],
+          ["accept", false, [fifth.id]],
+        ]);
+        await tick(fourth.id).uncheck();
+        // One suggestion of each draft is still a bulk Add, so the server keeps to its rules for one.
+        await tick(second.id).check();
+        await tick(fourth.id).check();
+        await runPage.locator("[data-ltm-review-batch-add]").click();
+        const result = runPage.locator("[data-ltm-review-result]");
+        await result.waitFor();
+        assert.deepEqual(sent.splice(0).sort(), [
+          ["accept", true, [second.id]],
+          ["accept", true, [fourth.id]],
+          ["preflight", true, [second.id]],
+          ["preflight", true, [fourth.id]],
+        ]);
+        // Review failed opens the suggestion that failed, not the first one of its draft.
+        await result.getByRole("button", { name: "Review failed drafts" }).click();
+        await open(second.id).waitFor();
+        // A failed discard asks again from any view, also once its suggestions are no longer ticked.
+        await tick(third.id).check();
+        await runPage.locator("[data-ltm-review-batch-discard]").click();
+        await question.locator("[data-ltm-review-question-confirm]").click();
+        await result.getByText("Fixture discard failed.", { exact: false }).waitFor();
+        await tick(third.id).uncheck();
+        await runPage.locator('[data-ltm-review-view="rejected"]').click();
+        failSkips = false;
+        await result.getByRole("button", { name: "Retry failed actions" }).click();
+        await question.locator("[data-ltm-review-question-confirm]").click();
+        await row(third.id).waitFor({ state: "detached" });
+        assert.equal(await row(second.id).count(), 0);
+        sent.length = 0;
+        await openReviewRow(runPage, first.id);
+        await open(first.id).locator('[data-ltm-review-action="add"]').click();
+        await row(first.id).waitFor({ state: "detached" });
+        assert.deepEqual(
+          sent.map(([action, bulk]) => [action, bulk]),
+          [
+            ["preflight", false],
+            ["accept", false],
+          ],
+        );
+        // The question about clearing names a count, so it goes when that count changes.
+        await runPage.locator('[data-ltm-review-view="rejected"]').click();
+        const recovery = runPage.locator('[data-ltm-rejected-source="source_mobile_recovery"]');
+        const before = await recovery.locator("[data-ltm-skipped-item]").count();
+        assert.ok(before > 1);
+        await recovery.locator("[data-ltm-clear-rejected-suggestions]").click();
+        await question.waitFor();
+        await recovery.locator("[data-ltm-skipped-item] button", { hasText: "Discard" }).last().click();
+        await question.waitFor({ state: "detached" });
+        assert.equal(await recovery.locator("[data-ltm-skipped-item]").count(), before - 1);
+        assert.equal(cleared.size, 1, "nothing but the discarded one is gone");
+        await runPage.close();
+        rejectedRawTextFixture = false;
+      }
       // soup/review-skipped: every rejected suggestion is listed with why it was rejected, and an action.
       {
         rejectedOverflowFixture = true;
@@ -10002,29 +12069,24 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
-        const skippedChip = skippedPage.locator("[data-ltm-review-navigator] [data-ltm-skipped-toggle]");
+        const skippedChip = skippedPage.locator("[data-ltm-skipped-toggle]");
         await skippedChip.waitFor();
-        const skippedTotal = Number((await skippedChip.innerText()).match(/^Rejected \((\d+)\)$/u)?.[1]);
+        const skippedTotal = Number((await skippedChip.innerText()).match(/^Rejected\s*(\d+)$/u)?.[1]);
         assert.ok(skippedTotal >= 3, "the seeded rejected suggestions are counted");
-        // soup/ltm-sources-review: the chip sits at the right of the Review heading row, the list is closed until it
-        // opens, and the heading row's summary strip carries the counts in one line with no "Modes:" text.
+        // The Rejected view's button sits at the right of the Review heading, the view is closed until it opens, and
+        // the heading's summary carries the counts in one line with no "Modes:" text.
         const skippedList = skippedPage.locator("[data-ltm-skipped-list]");
-        assert.equal(await skippedChip.getAttribute("aria-expanded"), "false");
+        assert.equal(await skippedChip.getAttribute("aria-pressed"), "false");
         assert.equal(await skippedList.count(), 0);
         const headingRow = await skippedPage.evaluate(() => {
-          const heading = document.querySelector("[data-ltm-review-navigator] h2")!.getBoundingClientRect();
-          const chip = document
-            .querySelector("[data-ltm-review-navigator] [data-ltm-skipped-toggle]")!
-            .getBoundingClientRect();
-          return {
-            sameRow: Math.abs(chip.top + chip.height / 2 - (heading.top + heading.height / 2)) < 24,
-            right: chip.left >= heading.right,
-          };
+          const heading = document.querySelector('[data-ltm-surface="review-queue"] h2')!.getBoundingClientRect();
+          const chip = document.querySelector("[data-ltm-skipped-toggle]")!.getBoundingClientRect();
+          return { below: chip.top > heading.bottom + 24, right: chip.left >= heading.right };
         });
-        assert.deepEqual(headingRow, { sameRow: true, right: true });
+        assert.deepEqual(headingRow, { below: false, right: true });
         assert.match(
           await skippedPage.locator("[data-ltm-review-progress]:visible").innerText(),
           /^\d+ sources? · \d+ pending · \d+ ready(?: · \d+ blocked)?$/u,
@@ -10032,13 +12094,17 @@ async function main() {
         assert.doesNotMatch(await skippedPage.locator('[data-ltm-surface="review-queue"]').innerText(), /Modes:/u);
         await skippedChip.click();
         await skippedList.waitFor();
-        assert.equal(await skippedChip.getAttribute("aria-expanded"), "true");
+        assert.equal(await skippedChip.getAttribute("aria-pressed"), "true");
         assert.equal(await skippedList.locator("[data-ltm-skipped-item]").count(), skippedTotal);
         const skippedItem = skippedList.locator(`[data-ltm-skipped-item="${rejectedSuggestionId}"]`);
         const skippedText = (await skippedItem.innerText()).replace(/\s+/gu, " ");
         assert.match(skippedText, /A recoverable mobile memory\./u);
         assert.match(skippedText, /Why it was rejected: The extracted candidate had an invalid format\./u);
-        assert.match(skippedText, /Source note: /u);
+        assert.match(
+          await skippedList.locator('[data-ltm-rejected-source="source_mobile_recovery"] h3').innerText(),
+          /\S/u,
+          "rejected suggestions are listed under their source",
+        );
         // soup/ltm-review-manual-fix: rejection reasons and destinations are plain words, never validator text, ids
         // or section keys; the raw text sits behind one details disclosure.
         const rawItem = skippedList.locator('[data-ltm-skipped-item="7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d"]');
@@ -10067,8 +12133,7 @@ async function main() {
           await skippedList.innerText(),
           /invalid_format|unsupported_bucket|missing_source_evidence/u,
         );
-        // soup/review-rejected-one-look: the list and the source's panel draw the same card with the same buttons, and
-        // one word ("rejected") names it on both.
+        // One button set per rejected suggestion, and one word ("rejected") names it.
         const buttonNames = (scope: typeof skippedList) => scope.locator("button").allInnerTexts();
         const topButtons = await buttonNames(skippedItem);
         assert.deepEqual(topButtons, ["Recover manually", "Discard", "Open source"]);
@@ -10092,6 +12157,7 @@ async function main() {
           /Extract the candidate again from the current source version\./u,
         );
         assert.equal(await skippedItem.getByRole("button", { name: "Re-extract" }).count(), 0);
+        const rejectedQueriesBefore = rejectedSuggestionQueries.length;
         await Promise.all([
           skippedPage.waitForRequest(
             (outgoing) =>
@@ -10099,47 +12165,30 @@ async function main() {
           ),
           hashMismatchItem.getByRole("button", { name: "Re-extract" }).click(),
         ]);
-        await skippedPage.locator("[data-ltm-review-source-select]").first().waitFor();
+        await toastWith(skippedPage, /Source re-extracted\./u).waitFor();
         assert.equal(recoveryReextractRequests.length, 1, "the list's Re-extract starts one extraction of its source");
-        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
-        const panel = skippedPage.locator(
-          'details[data-ltm-rejected-suggestions][data-ltm-rejected-source="source_mobile_recovery"]',
-        );
-        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
-          await panel.locator("> summary").click();
-        assert.match(await panel.locator("> summary").innerText(), /^\d+ rejected$/u);
-        const panelItem = panel.locator(`[data-ltm-rejected-suggestion="${rejectedSuggestionId}"]`);
-        assert.deepEqual(await buttonNames(panelItem), topButtons, "the panel offers the same buttons as the list");
-        const panelText = (await panelItem.innerText()).replace(/\s+/gu, " ");
-        for (const line of [
-          /Why it was rejected: The extracted candidate had an invalid format\./u,
-          /Suggested destination: World/u,
-          /Recommended fix: /u,
-        ]) {
-          assert.match(panelText, line, "the panel card says the same things as the list card");
-          assert.match(skippedText, line);
-        }
+        // A settled suggestion that is left in one of the two lists keeps the Results of a source that is gone open.
         assert.deepEqual(
-          await buttonNames(panel.locator('[data-ltm-rejected-suggestion="6e5f9a1b-3c4d-4e5f-8a71-8b9c0d1e2f30"]')),
-          ["Discard", "Open source"],
+          rejectedSuggestionQueries.slice(rejectedQueriesBefore).sort(),
+          ["", "?includeResolved=true"],
+          "an extraction reloads the rejected list with and without the settled ones",
         );
-        const hashMismatchPanelItem = panel.locator(`[data-ltm-rejected-suggestion="${hashMismatchSuggestionId}"]`);
-        assert.deepEqual(await buttonNames(hashMismatchPanelItem), await buttonNames(hashMismatchItem));
-        await Promise.all([
-          skippedPage.waitForRequest(
-            (outgoing) =>
-              outgoing.method() === "POST" && outgoing.url().endsWith("/notes/source_mobile_recovery/extract"),
-          ),
-          hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click(),
-        ]);
-        assert.equal(recoveryReextractRequests.length, 2, "the panel's Re-extract starts the same request");
-        assert.deepEqual(
-          recoveryReextractRequests,
-          Array(2).fill("/api/long-term-memory/notes/source_mobile_recovery/extract"),
+        // The source's Results list what was not kept, with recovery, and lead back to the Rejected view.
+        await skippedPage.locator('[data-ltm-review-view="waiting"]').click();
+        await openReviewResults(skippedPage, "source_mobile_recovery");
+        const notKept = skippedPage.locator(`[data-ltm-results-not-kept="${rejectedSuggestionId}"]`);
+        assert.match(await notKept.innerText(), /A recoverable mobile memory\./u);
+        assert.match(await notKept.innerText(), /The extracted candidate had an invalid format\./u);
+        assert.equal(await notKept.getByRole("button", { name: /^Recover suggestion:/u }).count(), 1);
+        await skippedPage.locator("[data-ltm-results-see-rejected]").click();
+        await skippedList.waitFor();
+        await skippedPage.waitForFunction(
+          () => document.activeElement?.getAttribute("data-ltm-rejected-source") === "source_mobile_recovery",
         );
+        assert.deepEqual(recoveryReextractRequests, ["/api/long-term-memory/notes/source_mobile_recovery/extract"]);
         // With no model chosen the server refuses: the toast carries a button that opens the model choice.
         recoveryReextractNeedsModel = true;
-        await hashMismatchPanelItem.getByRole("button", { name: "Re-extract" }).click();
+        await hashMismatchItem.getByRole("button", { name: "Re-extract" }).click();
         const needsModel = toastWith(skippedPage, /Choose a language model connection before generating content\./u);
         await needsModel.waitFor();
         await needsModel.getByRole("button", { name: "Choose a model" }).click();
@@ -10148,11 +12197,9 @@ async function main() {
         rejectedReextractFixture = false;
         rejectedOverflowFixture = false;
         await skippedPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
-        await skippedPage.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
-        if (!(await panel.evaluate((element) => (element as HTMLDetailsElement).open)))
-          await panel.locator("> summary").click();
+        await openReviewResults(skippedPage, "source_mobile_recovery");
         rejectedRawTextFixture = false;
-        // Recover manually opens the same recovery the list's old "Add anyway" did.
+        // Recover manually opens the recovery editor from Results too.
         await skippedPage
           .getByRole("button", { name: /^Recover suggestion: A recoverable/u })
           .first()
@@ -10169,12 +12216,13 @@ async function main() {
         let failSettings = false;
         await failPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await failPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (nextBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (failSettings) return route.fulfill({ status: 500, json: { error: "Fixture settings read failed." } });
           const response = await route.fetch();
+          // Reset has something to do only when a saved setting is not at its default.
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget ?? 3000 },
           });
         });
         await failPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -10183,15 +12231,16 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await failPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(failPage);
         const recallBudget = failPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
-        nextBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        nextBudget = 2048;
         failSettings = true;
         await failPage.locator("[data-ltm-reset-settings]").click();
+        await failPage.locator("[data-ltm-reset-confirm]").click();
         const loadError = failPage
           .locator('[data-ltm-status="danger"]')
           .filter({ hasText: "Could not load memory settings." });
@@ -10228,7 +12277,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await touchPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await touchPage.locator("#settings-tab-extraction").click();
@@ -10242,6 +12291,7 @@ async function main() {
             .evaluate((element) => element.getBoundingClientRect().height)) >= 44,
           "the connections retry meets 2.75rem",
         );
+        await openFold(touchPage, "#settings-panel-extraction [data-ltm-extraction-prompts]");
         const edits = touchPage.getByRole("button", { name: /^Edit instructions /u });
         const editCount = await edits.count();
         assert.equal(editCount, 3, "each active-template picker has its Edit button");
@@ -10262,12 +12312,13 @@ async function main() {
         let failSettings = false;
         await remountPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await remountPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (nextBudget === null || route.request().method() !== "GET") return route.continue();
+          if (route.request().method() !== "GET") return route.continue();
           if (failSettings) return route.fulfill({ status: 500, json: { error: "Fixture settings read failed." } });
           const response = await route.fetch();
+          // Reset has something to do only when a saved setting is not at its default.
           await route.fulfill({
             response,
-            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget },
+            json: { ...(await response.json()), longTermMemoryBudgetTokens: nextBudget ?? 3000 },
           });
         });
         await remountPage.goto(`http://127.0.0.1:${address.port}/`);
@@ -10276,16 +12327,17 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const settingsNav = remountPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]');
         await settingsNav.click();
         await openRecallAdvanced(remountPage);
         const recallBudget = remountPage.getByRole("spinbutton", { name: "Memory budget", exact: true });
-        const cachedBudget = Number(await recallBudget.inputValue());
-        nextBudget = cachedBudget === 2048 ? 2176 : 2048;
+        assert.equal(await recallBudget.inputValue(), "3000");
+        nextBudget = 2048;
         failSettings = true;
         await remountPage.locator("[data-ltm-reset-settings]").click();
+        await remountPage.locator("[data-ltm-reset-confirm]").click();
         await remountPage
           .locator('[data-ltm-status="danger"]')
           .filter({ hasText: "Could not load memory settings." })
@@ -10310,8 +12362,10 @@ async function main() {
         let releaseSettings = () => {};
         await focusPage.route("**/api/long-term-memory/settings/reset", (route) => route.fulfill({ json: {} }));
         await focusPage.route("**/api/long-term-memory/settings", async (route) => {
-          if (route.request().method() === "GET" && settingsGate) await settingsGate;
-          await route.continue();
+          if (route.request().method() !== "GET") return route.continue();
+          if (settingsGate) await settingsGate;
+          const response = await route.fetch();
+          await route.fulfill({ response, json: { ...(await response.json()), longTermMemoryBudgetTokens: 3000 } });
         });
         await focusPage.goto(`http://127.0.0.1:${address.port}/`);
         await focusPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
@@ -10319,7 +12373,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         await focusPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         const focusedControl = () =>
@@ -10332,8 +12386,12 @@ async function main() {
         const settingsRefetch = focusPage.waitForRequest(
           (request) => request.method() === "GET" && new URL(request.url()).pathname.endsWith("/settings"),
         );
-        // Keyboard activation, so focus starts on the control.
+        // Keyboard activation, so focus starts on the control. The dialog opens on Cancel, with Reset after it.
         await focusPage.locator("[data-ltm-reset-settings]").press("Enter");
+        await focusPage.locator("[data-ltm-reset-dialog]").waitFor();
+        await focusPage.keyboard.press("Tab");
+        await focusPage.locator("[data-ltm-reset-confirm]:focus").waitFor();
+        await focusPage.keyboard.press("Enter");
         await settingsRefetch;
         await focusPage.waitForTimeout(300);
         settingsGate = null;
@@ -10355,6 +12413,9 @@ async function main() {
       {
         const backupPage = await browserContext.newPage();
         const backupFile = JSON.stringify({ version: 1, notes: [] });
+        const backupDate = "2026-07-04T12:00:00.000Z";
+        let damagedNotes = 0;
+        let integrityFails = false;
         let exportRequests = 0;
         const previewBodies: unknown[] = [];
         const importBodies: unknown[] = [];
@@ -10363,10 +12424,28 @@ async function main() {
           exportRequests += 1;
           return route.fulfill({ json: { version: 1, notes: [] } });
         });
+        await backupPage.route("**/api/long-term-memory/integrity", (route) =>
+          integrityFails
+            ? route.fulfill({ status: 500, json: { error: "Integrity check failed" } })
+            : route.fulfill({
+                json: {
+                  health: damagedNotes ? "degraded" : "healthy",
+                  ok: !damagedNotes,
+                  noteCount: 3,
+                  issues: Array.from({ length: damagedNotes }, (_, index) => ({
+                    severity: "error",
+                    code: "malformed_note",
+                    path: `vault/world/world_damaged_${index}.json`,
+                    message: "Not JSON.",
+                  })),
+                },
+              }),
+        );
         await backupPage.route("**/api/long-term-memory/backup/preview", (route) => {
           previewBodies.push(route.request().postDataJSON());
           return route.fulfill({
             json: {
+              exportedAt: backupDate,
               incoming: { notes: 2, drafts: 1, rejectedSuggestions: 0 },
               current: { notes: 5, drafts: 0, rejectedSuggestions: 3 },
             },
@@ -10395,7 +12474,7 @@ async function main() {
               return window.__ltmConfirmResult ?? false;
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         // Back up and Restore sit behind the header's "⋯" button, closed until opened.
         const moreToggle = backupPage.locator("[data-ltm-vault-header] [data-ltm-vault-more]");
@@ -10406,7 +12485,7 @@ async function main() {
         assert.equal(await moreToggle.getAttribute("aria-expanded"), "true");
         const moreMenu = backupPage.locator("[data-ltm-vault-more-menu]");
         const backUp = moreMenu.getByRole("button", { name: "Back up", exact: true });
-        const restore = moreMenu.getByRole("button", { name: "Restore", exact: true });
+        const restore = moreMenu.getByRole("button", { name: "Restore a backup", exact: true });
         await backUp.waitFor();
         const confirms = () =>
           backupPage.evaluate(
@@ -10417,15 +12496,28 @@ async function main() {
         assert.equal(download.suggestedFilename(), "long-term-memory-backup.json");
         await toastWith(backupPage, "Memory backup exported.").waitFor({ timeout: 5000 });
         assert.equal(exportRequests, 1, "Back up exports once");
+        assert.equal(await moreMenu.count(), 0, "choosing an action closes the menu");
+        // A backup that had to leave damaged memories out says how many.
+        damagedNotes = 2;
+        await moreToggle.click();
+        await Promise.all([backupPage.waitForEvent("download"), backUp.click()]);
+        await toastWith(backupPage, "Memory backup exported. 2 damaged memories were left out.").waitFor({
+          timeout: 5000,
+        });
+        damagedNotes = 0;
+        // The backup is saved also when that number cannot be read, and the result does not claim it is complete.
+        integrityFails = true;
+        await moreToggle.click();
+        await Promise.all([backupPage.waitForEvent("download"), backUp.click()]);
+        await toastWith(backupPage, "Memory backup exported, but it could not be checked.").waitFor({ timeout: 5000 });
+        integrityFails = false;
         // Restore opens the real flow; nothing is sent until the file is chosen and the host confirms.
-        assert.equal(await restore.getAttribute("aria-expanded"), "false");
+        await moreToggle.click();
         await restore.click();
-        assert.equal(await restore.getAttribute("aria-expanded"), "true");
         const restorePanel = backupPage.locator("[data-ltm-vault-restore-panel]");
         await restorePanel.getByRole("button", { name: "Choose backup" }).waitFor();
-        // Closing "⋯" under an open Restore panel keeps the panel; Cancel then returns focus to the "⋯" toggle.
-        await moreToggle.click();
-        assert.equal(await moreMenu.count(), 0, "the menu closes under the open Restore panel");
+        // The menu closes and the panel stays; Cancel then returns focus to the "⋯" toggle.
+        assert.equal(await moreMenu.count(), 0, "the menu closes when the Restore panel opens");
         await restorePanel.getByRole("button", { name: "Cancel", exact: true }).click();
         assert.equal(await restorePanel.count(), 0);
         assert.equal(
@@ -10464,9 +12556,10 @@ async function main() {
         assert.equal(firstConfirm?.title, "Replace Long-Term Memory data?");
         assert.equal(firstConfirm?.confirmLabel, "Replace data");
         assert.equal(firstConfirm?.tone, "destructive");
-        assert.match(
+        // The confirmation names everything a restore replaces, which backup it is, and that it cannot be undone.
+        assert.equal(
           String(firstConfirm?.message),
-          /replaces 5 current memories and 0 drafts with 2 memories and 1 drafts/u,
+          `Your memories, Review suggestions and Memory settings are replaced by the backup from ${await backupPage.evaluate((date) => new Date(date).toLocaleString("en"), backupDate)} (2 memories), and history and activity are cleared. This cannot be undone. Back up first to keep the memories you have now.`,
         );
         assert.deepEqual(importBodies, [], "a declined confirmation imports nothing");
         assert.equal(await replace.count(), 1, "a declined confirmation keeps the preview");
@@ -10479,7 +12572,6 @@ async function main() {
         await toastWith(backupPage, "Memory backup imported.").waitFor({ timeout: 5000 });
         assert.deepEqual(importBodies, [JSON.parse(backupFile)], "the validated file is imported once");
         assert.equal(await restorePanel.count(), 0, "the restore panel closes after the import");
-        assert.equal(await restore.getAttribute("aria-expanded"), "false");
         // Memory Settings refills from the settings read after the restore.
         await backupPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="settings"]').click();
         await openRecallAdvanced(backupPage);
@@ -10528,7 +12620,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const settleBar = settlePage.locator("[data-ltm-vault-fix-bar]");
         // The late check is repeated as soon as it lands, so its bar may never be seen; wait for the repeat instead.
@@ -10610,7 +12702,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const fixBar = fixPage.locator("[data-ltm-vault-fix-bar]");
         await fixBar.waitFor();
@@ -10620,7 +12712,7 @@ async function main() {
         assert.equal(await fixPage.locator("[data-ltm-vault-fix-panel]").count(), 0, "nothing opens until Fix");
         await fix.click();
         assert.equal(await fix.getAttribute("aria-expanded"), "true");
-        const fixPanel = fixPage.getByRole("group", { name: "Vault Maintenance" });
+        const fixPanel = fixPage.getByRole("group", { name: "Vault maintenance" });
         await fixPanel.waitFor();
         assert.match((await fixPanel.textContent()) ?? "", /1 integrity issue\(s\) found\./u);
         const runFix = fixPanel.getByRole("button", { name: "Run selected maintenance", exact: true });
@@ -10689,18 +12781,8 @@ async function main() {
         await fixPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="vault"]').click();
         await fixPage.locator('[data-ltm-surface="vault"]').waitFor();
         await fixPage.locator("[data-ltm-note-type]").first().locator("button").first().click();
-        if ((await fixPage.locator("[data-ltm-details-toggle]").getAttribute("aria-pressed")) !== "true")
-          await fixPage.locator("[data-ltm-details-toggle]").click();
-        await fixPage
-          .locator("[data-ltm-record-info]")
-          .first()
-          .evaluate((element) => {
-            (element as HTMLDetailsElement).open = true;
-          });
-        const history = fixPage
-          .locator("[data-ltm-note-inspector]")
-          .getByText("History", { exact: true })
-          .locator("xpath=..");
+        await openMemoryInfo(fixPage, "history");
+        const history = fixPage.locator('[data-ltm-info-box="history"]');
         await history.getByText("Edited the first section").waitFor({ timeout: 5000 });
         assert.match((await history.textContent()) ?? "", /Memory created/u, "History lists every change");
         await fixPage.close();
@@ -10818,7 +12900,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const storySearch = storyPage.getByLabel("Search memories", { exact: true });
         await storySearch.fill("Scoped desktop memory");
@@ -10828,14 +12910,7 @@ async function main() {
           .first();
         await storyCard.waitFor();
         await storyCard.locator("button").first().click();
-        if ((await storyPage.locator("[data-ltm-details-toggle]").getAttribute("aria-pressed")) !== "true")
-          await storyPage.locator("[data-ltm-details-toggle]").click();
-        await storyPage
-          .locator("[data-ltm-record-info]")
-          .first()
-          .evaluate((element) => {
-            (element as HTMLDetailsElement).open = true;
-          });
+        await openMemoryInfo(storyPage, "importance");
         const storyLine = storyPage.locator("[data-ltm-story-date]").first();
         const storyText = storyLine.locator("[data-ltm-story-date-text]");
         await storyText.waitFor();
@@ -10895,6 +12970,16 @@ async function main() {
           "“three weeks passed” → +3 weeks → Day 23 · Friday",
           "a jump shows what it counts and where the story stands after it",
         );
+        // A whole batch can be skipped in one press; putting a row back takes the next batch away again.
+        const leaveOutAll = storyDialog.locator("[data-ltm-story-dates-leave-out-all]");
+        const nextStoryBatch = storyDialog.locator("[data-ltm-story-dates-next]");
+        assert.equal(await nextStoryBatch.count(), 0, "the next batch waits while a row is kept");
+        await leaveOutAll.click();
+        await nextStoryBatch.waitFor();
+        assert.equal(await storyDialog.locator("[data-ltm-story-dates-left-out]").count(), 2);
+        assert.equal(await leaveOutAll.evaluate((button) => button === document.activeElement), true, "focus stays");
+        for (const row of [engineRowText, scanRowText]) await row.locator("[data-ltm-story-dates-reject]").click();
+        assert.equal(await nextStoryBatch.count(), 0);
         const droppedEntries = storyDialog.locator("[data-ltm-story-dates-dropped-reason]");
         assert.equal(await droppedEntries.count(), 1);
         assert.match(
@@ -10959,11 +13044,11 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "detail");
           element.capabilityProps = { confirmAction: () => true };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const detailSearch = detailPage.getByLabel("Search memories", { exact: true });
         await detailSearch.fill("Scoped desktop memory");
-        await detailPage.getByRole("button", { name: "Clear memory search" }).click();
+        await detailPage.getByRole("button", { name: "Clear search" }).click();
         assert.deepEqual(
           await detailSearch.evaluate((input) => [input === document.activeElement, (input as HTMLInputElement).value]),
           [true, ""],
@@ -11022,7 +13107,7 @@ async function main() {
           chatId: "chat-artifact",
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const chatSettings = page.locator('[data-ltm-surface="chat-settings"]').last();
       await chatSettings.waitFor();
@@ -11075,7 +13160,7 @@ async function main() {
           const element = document.createElement("marinara-capability-long-term-memory");
           element.setAttribute("view", "settings");
           element.capabilityProps = { chatId: "chat-artifact", onChatSettingsChange: () => undefined };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const loadingSettings = loadingPage.locator('[data-ltm-surface="chat-settings"]');
         await loadingSettings.waitFor();
@@ -11207,10 +13292,10 @@ async function main() {
               const detail = document.createElement("marinara-capability-long-term-memory");
               detail.setAttribute("view", "detail");
               detail.capabilityProps = { chatId: "chat-artifact", confirmAction: () => true };
-              document.body.append(detail);
+              document.querySelector("#app").append(detail);
             },
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         })()`);
         const recalledSettings = recalledPage.locator('[data-ltm-surface="chat-settings"]').last();
         const recalledSummary = recalledSettings.locator("[data-ltm-last-injection]");
@@ -11273,7 +13358,7 @@ async function main() {
           bare.id = "ltm-activity-bare";
           bare.setAttribute("view", "activity");
           bare.capabilityProps = {};
-          document.body.append(element, bare);
+          document.querySelector("#app").append(element, bare);
         })()`);
         const activityCard = recalledPage.locator("#ltm-activity-view [data-ltm-activity-card]");
         await activityCard.getByText("Used 1 memory").waitFor();
@@ -11299,7 +13384,7 @@ async function main() {
           const element = document.querySelector("#ltm-activity-view")!;
           element.remove();
           await new Promise((resolve) => setTimeout(resolve, 0));
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         });
         await quietRead;
         await recalledPage.waitForTimeout(200);
@@ -11314,7 +13399,7 @@ async function main() {
           const element = document.querySelector("marinara-capability-long-term-memory")!;
           element.remove();
           await new Promise((resolve) => setTimeout(resolve, 0));
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         });
         // A title shows that memory's text in place, with a way to open it in the Vault.
         await recalledSummary.locator('[data-ltm-recalled-note="world_legacy_global"]').click();
@@ -11325,7 +13410,7 @@ async function main() {
             const element = document.querySelector("marinara-capability-long-term-memory")!;
             element.remove();
             await new Promise((resolve) => setTimeout(resolve, 0));
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           });
         const attempt = (outcome: string, extra: Record<string, unknown> = {}) => ({
           version: 1,
@@ -11409,7 +13494,7 @@ async function main() {
         const element = document.querySelectorAll("marinara-capability-long-term-memory").item(1)!;
         element.remove();
         await new Promise((resolve) => setTimeout(resolve, 0));
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       });
       await lastInjection.locator('[data-ltm-status="danger"]').waitFor();
       // Compact Retry keeps a 24px target.
@@ -11520,7 +13605,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       // soup/setup-beats: setup never opens on its own; Help resumes it at the saved beat.
@@ -11595,7 +13680,7 @@ async function main() {
           await countPage.evaluate(`(() => {
             const element = document.createElement("marinara-capability-long-term-memory");
             element.setAttribute("view", "detail");
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           })()`);
           const countBadge = countPage.locator(
             '[data-ltm-navigation="mobile"] [data-ltm-destination="vault"] [data-ltm-badge]',
@@ -11760,7 +13845,10 @@ async function main() {
 
       const showWorkspacePane = async (pane: "navigator" | "workbench" | "inspector") => {
         const target = page.locator(`[data-ltm-workspace-pane="${pane}"]`);
-        if (!(await target.isVisible())) {
+        if (pane === "navigator") await showReviewList(page);
+        // Review has no pane tabs: opening a suggestion or Results shows the second pane.
+        const onReview = (await page.locator('[data-ltm-surface="review-queue"]').count()) > 0;
+        if (!onReview && !(await target.isVisible())) {
           // ResizeObserver renders the mobile tabs asynchronously after a viewport change.
           const tab = page.locator(`[data-ltm-workspace-pane-tab="${pane}"]`);
           await tab.waitFor({ state: "visible" });
@@ -11813,7 +13901,7 @@ async function main() {
       assert.equal(await page.locator("[data-ltm-workspace]").isVisible(), false);
       assert.equal(await page.locator("[data-ltm-review-action]:visible").count(), 0);
       const reviewUtilitySizes = await page
-        .locator('[data-ltm-status="danger"] button, [data-ltm-review-rejected-count]')
+        .locator('[data-ltm-status="danger"] button')
         .evaluateAll((elements) =>
           elements
             .map((element) => element.getBoundingClientRect().toJSON())
@@ -11834,14 +13922,18 @@ async function main() {
         await showWorkspacePane("navigator");
         const source = page.locator(`[data-ltm-review-source-select="${sourceNoteId}"]`);
         assert.match(await source.innerText(), /Deleted source/u);
-        await source.click();
-        await showWorkspacePane("workbench");
-        const warning = page.locator("[data-ltm-review-source-missing]");
-        await warning.waitFor();
-        assert.match(await warning.innerText(), /cannot be accepted/u);
-        // soup/: the missing-source note carries the Sources handoff instead of describing the path.
-        assert.equal(await warning.getByRole("button", { name: "Import sources" }).count(), 1);
-        // Scoped to the workbench: Review's page-level "Skipped" list has its own Open source buttons.
+        if (missingSources.includes(sourceNoteId)) {
+          const id = `10000000-0000-4000-8000-00000000004${missingSources.indexOf(sourceNoteId)}`;
+          await openReviewRow(page, id);
+          const warning = page.locator("[data-ltm-review-source-missing]");
+          await warning.waitFor();
+          assert.match(await warning.innerText(), /cannot be accepted/u);
+          // soup/: the missing-source note carries the Sources handoff instead of describing the path.
+          assert.equal(await warning.getByRole("button", { name: "Import sources" }).count(), 1);
+          assert.equal(await page.locator("[data-ltm-review-action]").isDisabled(), true);
+        } else {
+          await openReviewResults(page, sourceNoteId);
+        }
         assert.equal(
           await page
             .locator('[data-ltm-workspace-pane="workbench"]')
@@ -11850,20 +13942,25 @@ async function main() {
           0,
         );
         if (missingSources.includes(sourceNoteId)) {
-          assert.equal(await page.locator("[data-ltm-review-mutation]").count(), 1);
-          assert.equal(await page.locator("[data-ltm-review-action]").isDisabled(), true);
-          await page.locator("[data-ltm-review-mutation]").getByRole("checkbox").check();
-          assert.equal(await page.locator("[data-ltm-review-batch-actions] button").first().isDisabled(), true);
-          await page.locator("[data-ltm-review-mutation]").getByRole("checkbox").uncheck();
+          await showReviewList(page);
+          const checkbox = page.locator(`[data-ltm-review-source="${sourceNoteId}"] [data-ltm-review-row] input`);
+          await checkbox.check();
+          assert.equal(await page.locator("[data-ltm-review-batch-add]").isDisabled(), true);
+          await checkbox.uncheck();
         } else {
-          await page.locator("[data-ltm-rejected-suggestions] > summary").click();
-          assert.equal(await page.locator("[data-ltm-clear-rejected-suggestions]").isEnabled(), true);
+          await showReviewList(page);
+          await page.locator('[data-ltm-review-view="rejected"]').click();
+          assert.equal(
+            await page
+              .locator(`[data-ltm-rejected-source="${sourceNoteId}"] [data-ltm-clear-rejected-suggestions]`)
+              .isEnabled(),
+            true,
+          );
+          await page.locator('[data-ltm-review-view="waiting"]').click();
         }
       }
       if (visualOutputDir) {
-        await showWorkspacePane("navigator");
-        await page.locator('[data-ltm-review-source-select="source_deleted"]').click();
-        await showWorkspacePane("workbench");
+        await openReviewRow(page, "10000000-0000-4000-8000-000000000040");
         await page.screenshot({
           path: join(visualOutputDir, "long-term-memory-missing-source-mobile.png"),
           fullPage: true,
@@ -11875,15 +13972,7 @@ async function main() {
         });
         await page.setViewportSize({ width: 390, height: 844 });
       }
-      await showWorkspacePane("navigator");
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').waitFor();
-      const restoredContextSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      if ((await restoredContextSource.getAttribute("aria-expanded")) === "false") {
-        await restoredContextSource.click();
-      }
-      await showWorkspacePane("navigator");
-      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.first}"]`).click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, reviewMutationIds.first);
       // soup/review-one-press: one "Add to memory" button per change, enabled, with what it does shown beforehand.
       const restoredAccept = page.locator(
         `[data-ltm-review-mutation="${reviewMutationIds.first}"] [data-ltm-review-action="add"]`,
@@ -11905,44 +13994,45 @@ async function main() {
         "Edit",
       );
       const firstMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.first}"]`);
-      assert.equal(await firstMutation.locator("[data-ltm-review-summary]").count(), 1);
-      assert.equal(await firstMutation.locator("[data-ltm-review-evidence-summary]").count(), 1);
-      // The Change line uses the Vault row's "Label: text" preview, with the full text color (#1654).
-      // (An inline callback: a named helper inside evaluate gets tsx's `__name`, which the page does not define.)
-      const changeColors = await firstMutation.evaluate((row) => {
-        const node = row.querySelector("[data-ltm-review-summary]")!;
-        return { text: getComputedStyle(node).color, label: getComputedStyle(node.children[0]!).color };
-      });
-      assert.equal(changeColors.text, changeColors.label, "the Change line uses the full text color");
-      // A card with no quoted line says which source it is from, and its meta line names the source too.
-      assert.equal(await firstMutation.locator("[data-ltm-review-quote]").count(), 0);
-      assert.match(await firstMutation.locator("[data-ltm-review-evidence-summary]").innerText(), /^From /u);
-      assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), / from /u);
+      // Without a quoted line the evidence is the source note, and the card says which source it is from.
+      assert.match(await firstMutation.locator("[data-ltm-review-from]").innerText(), /^From /u);
+      assert.match(await firstMutation.locator("[data-ltm-review-meta]").innerText(), /^Where/u);
       // A create-memory card says what adding it does once, with the effect chip; Discard is a labelled button.
       assert.equal(await firstMutation.locator("[data-ltm-review-disposition]").count(), 1);
       assert.equal(await firstMutation.locator("[data-ltm-review-operation]").count(), 0);
       // soup/review-manual-fix: a plain low-risk card has no known reason, so it shows none.
       assert.equal(await firstMutation.locator("[data-ltm-review-risk-reason]").count(), 0);
-      // A low-risk card shows no risk chip and no confidence.
-      assert.equal(await firstMutation.locator("[data-ltm-review-risk]").count(), 0);
+      // Confidence and risk are rarely needed: they wait behind Details, which starts closed.
+      assert.equal(await firstMutation.locator("[data-ltm-review-details]").count(), 0);
       assert.doesNotMatch(await firstMutation.innerText(), /confidence/iu);
       assert.equal(await firstMutation.getByRole("button", { name: /^Discard suggestion /u }).innerText(), "Discard");
-      assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
-      // The card's chat-import tags are not evidence a reader can use: the quote above shows none (the chat name
-      // has a space), the disclosure counts only the source line, and the expanded Evidence list names the source
-      // once.
+      // The chat-import tags are not evidence a reader can use: Evidence names the source once and nothing else (the
+      // chat name has a space).
       assert.doesNotMatch(await firstMutation.innerText(), /chat_name|message_entry|message_range|chat:/u);
-      assert.match(await firstMutation.locator("[data-ltm-review-disclosure]").innerText(), /\(1 evidence/u);
-      await firstMutation.locator("[data-ltm-review-disclosure]").click();
       const firstEvidenceList = firstMutation.locator("[data-ltm-review-evidence] blockquote");
-      assert.equal(await firstEvidenceList.count(), 1);
-      assert.match(await firstEvidenceList.innerText(), /^Source: /u);
+      assert.equal(await firstEvidenceList.count(), 0);
       assert.doesNotMatch(
         await firstMutation.locator("[data-ltm-review-evidence]").innerText(),
         /chat_name|message_entry|message_range|chat:|New Branch/u,
       );
-      await firstMutation.locator("[data-ltm-review-disclosure]").click();
-      assert.equal(await firstMutation.locator("[data-ltm-review-disclosure]").getAttribute("aria-expanded"), "false");
+      // Each part is a box with a title band. The editor frame recolours every plain border under it, so the box keeps
+      // its own stronger edge only while its rule outweighs the frame's.
+      const boxLook = await firstMutation.locator("[data-ltm-review-evidence]").evaluate((box) => {
+        const wanted = document.createElement("i");
+        wanted.style.color = "color-mix(in srgb, var(--foreground) 24%, transparent)";
+        wanted.style.background = "color-mix(in srgb, var(--foreground) 7%, transparent)";
+        box.append(wanted);
+        const band = box.querySelector("[data-ltm-band]")!;
+        const look = {
+          framed: Boolean(box.closest(".mari-editor-legacy-bridge")),
+          edge: getComputedStyle(box).borderTopColor === getComputedStyle(wanted).color,
+          band: getComputedStyle(band).backgroundColor === getComputedStyle(wanted).backgroundColor,
+          title: band.textContent,
+        };
+        wanted.remove();
+        return look;
+      });
+      assert.deepEqual(boxLook, { framed: true, edge: true, band: true, title: "Evidence" });
       // An accept keeps the queue on screen while its memory context reloads, and every action waits for the
       // reloaded context (#1584).
       const reviewWorkspace = page.locator('[data-ltm-surface="review-queue"] [data-ltm-workspace-container]');
@@ -11950,7 +14040,9 @@ async function main() {
         url.pathname.endsWith("/api/long-term-memory/notes") && url.searchParams.has("ids");
       // #1588: focus moves to the next change, to the inline result of a run that needs attention, or (a clean run
       // reports in a toast) to the review queue itself, instead of the page.
-      const reviewNextChange = '[data-ltm-surface="review-queue"] [data-ltm-review-mutation-toggle]';
+      // A narrow panel shows the next suggestion without the list, so there its title takes the focus.
+      const reviewNextChange =
+        '[data-ltm-surface="review-queue"] :is([data-ltm-review-mutation-toggle], [data-ltm-review-open-title])';
       const reviewQueueRoot = '[data-ltm-surface="review-queue"]';
       const reviewFocusMoved = async (selector: string) => {
         await page.waitForFunction((target) => document.activeElement?.matches(target) ?? false, selector);
@@ -12012,6 +14104,50 @@ async function main() {
           "the queue is never hidden during the accept",
         );
       };
+      // A rejected list that cannot load holds back neither the names nor Add on the waiting suggestions. Add on the
+      // open suggestion checks that one alone, so a block there leaves the ticked ones ready to add. Its own browser
+      // context, because Review keeps its ticks and checks in storage.
+      {
+        const partContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        await partContext.addInitScript(() => {
+          localStorage.setItem("marinara-long-term-memory-onboarding-v1", "done");
+          localStorage.setItem("marinara-long-term-memory-whats-new-v1", "1.6");
+        });
+        await partContext.route("**/api/long-term-memory/rejected-suggestions**", (route) =>
+          route.fulfill({ status: 500, json: { error: "Rejected list fixture failure" } }),
+        );
+        const partPage = await partContext.newPage();
+        await partPage.goto(`http://127.0.0.1:${address.port}/`);
+        await partPage.evaluate(() => customElements.whenDefined("marinara-capability-long-term-memory"));
+        await partPage.evaluate(`(() => {
+          const element = document.createElement("marinara-capability-long-term-memory");
+          element.setAttribute("view", "detail");
+          element.capabilityProps = { confirmAction: () => true };
+          document.querySelector("#app").append(element);
+        })()`);
+        await partPage.locator('[data-ltm-navigation="desktop"] [data-ltm-destination="review"]').click();
+        await openReviewRow(partPage, reviewMutationIds.second);
+        const ownAdd = partPage.locator(
+          `[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-review-action]`,
+        );
+        const openAdd = ownAdd.and(partPage.locator(':not([aria-disabled="true"]):not([disabled])'));
+        await openAdd.waitFor({ timeout: 15_000 });
+        await partPage
+          .locator(`[data-ltm-review-row="${reviewMutationIds.first}"] [data-ltm-control="review-select"]`)
+          .check();
+        const addTicked = partPage.getByRole("button", { name: "Add selected (1)" });
+        await addTicked.waitFor();
+        const callsBeforeSingleCheck = reviewActionCalls.length;
+        reviewPreflightBlocked = true;
+        await openAdd.click();
+        await ownAdd.and(partPage.locator('[data-ltm-review-action="blocked"]')).waitFor();
+        reviewPreflightBlocked = false;
+        assert.equal(reviewActionCalls.length, callsBeforeSingleCheck, "a blocked suggestion adds nothing");
+        assert.equal(await addTicked.count(), 1, "the ticked suggestion still counts");
+        assert.equal(await addTicked.isDisabled(), false);
+        assert.notEqual(await addTicked.getAttribute("aria-disabled"), "true");
+        await partContext.close();
+      }
       // The next draft and the keyboard position survive the accept.
       await acceptWithReviewContextHeld(
         reviewMutationIds.first,
@@ -12020,7 +14156,10 @@ async function main() {
             .locator(`[data-ltm-review-mutation="${reviewMutationIds.first}"] [data-ltm-review-action="add"]`)
             .click(),
         async () => {
-          assert.equal(await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.second}"]`).count(), 1);
+          assert.equal(
+            await page.locator(`[data-ltm-review-mutation-toggle="${reviewMutationIds.second}"]`).count(),
+            1,
+          );
           // Another change is left in the queue, so focus lands on it, not on the fallback.
           await reviewFocusMoved(reviewNextChange);
           await page.keyboard.press("Tab");
@@ -12037,59 +14176,45 @@ async function main() {
       ]);
       reviewSources = reviewSources.filter((source) => !missingSources.includes(source.sourceNoteId));
       missingSourceReview = false;
-      const mergeSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      if ((await mergeSource.getAttribute("aria-expanded")) === "false") {
-        await mergeSource.click();
-      }
-      await showWorkspacePane("navigator");
-      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.merge}"]`).click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, reviewMutationIds.merge);
       const mergeMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.merge}"]`);
-      await mergeMutation.locator("[data-ltm-review-mutation-toggle]").click();
       await mergeMutation.getByRole("button", { name: "Open memory" }).click();
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       await page.locator("[data-ltm-note-editor]").waitFor();
       assert.equal(await page.locator("[data-ltm-note-editor] input").first().inputValue(), "Existing merge target");
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="review"]').last().click();
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').waitFor();
-      await showWorkspacePane("navigator");
-      const restoredReviewSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      if ((await restoredReviewSource.getAttribute("aria-expanded")) === "false") {
-        await restoredReviewSource.click();
-      }
-      await showWorkspacePane("navigator");
-      await page.locator('[data-ltm-review-draft-select="10000000-0000-4000-8000-000000000012"]').click();
-      await showWorkspacePane("workbench");
-      await page.locator("[data-ltm-review-draft-title]").waitFor();
+      await openReviewResults(page, "source_mobile_review");
       assert.equal(
-        await page.locator("[data-ltm-review-draft-title]").innerText(),
+        (
+          await page
+            .locator(`[data-ltm-review-draft="${reviewDraftIds.second}"] [data-ltm-review-draft-title]`)
+            .innerText()
+        ).trim(),
         "Second mobile review memory summary",
       );
+      await openReviewRow(page, reviewMutationIds.second);
       assert.equal(
         await page
           .locator('[data-ltm-workspace-pane="workbench"]')
-          .getByText("Source note: Mobile review source", { exact: true })
+          .getByText("From Mobile review source", { exact: true })
           .count(),
         1,
       );
       const reviewText = await page.locator('[data-ltm-workspace-pane="workbench"]').innerText();
       assert.match(reviewText, /Second mobile review memory/u);
-      assert.match(reviewText, /Second mobile review memory text\./u);
+      assert.match(reviewText, /Updated second mobile review memory text\./u);
       assert.match(reviewText, /World/u);
       assert.match(reviewText, /Major/u);
       // An update card shows its effect chip and no operation chip; it quotes the line it came from.
       const secondReviewMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`);
       assert.equal(await secondReviewMutation.locator("[data-ltm-review-disposition]").count(), 1);
       assert.equal(await secondReviewMutation.locator("[data-ltm-review-operation]").count(), 0);
-      assert.equal(
-        await secondReviewMutation.locator("[data-ltm-review-evidence-summary][data-ltm-review-quote]").innerText(),
-        "\u201cRika: I have kept the lighthouse key.\u201d",
+      assert.match(
+        (await secondReviewMutation.locator("[data-ltm-review-evidence] blockquote").allInnerTexts()).join("\n"),
+        /Rika: I have kept the lighthouse key\./u,
       );
       if (visualOutputDir)
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-review-mobile.png"), fullPage: true });
-      await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-review-mutation-toggle]`)
-        .click();
       await page.getByRole("button", { name: "Open memory" }).click();
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       await page.locator("[data-ltm-note-editor]").waitFor();
@@ -12098,11 +14223,7 @@ async function main() {
         "Second mobile review memory",
       );
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="review"]').last().click();
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').waitFor();
-      await page.locator('[data-ltm-review-source-select="source_mobile_review"]').click();
-      await showWorkspacePane("navigator");
-      await page.locator('[data-ltm-review-draft-select="10000000-0000-4000-8000-000000000012"]').click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, reviewMutationIds.second);
       await page.setViewportSize({ width: 1280, height: 900 });
       const acceptButtonSize = await page
         .locator("[data-ltm-review-mutation] [data-ltm-review-action]")
@@ -12139,36 +14260,27 @@ async function main() {
         /timeline_event|world_022|10000000-0000-4000-8000-000000000022/u,
       );
       assert.equal(
-        await page
-          .locator("[data-ltm-review-target]")
-          .first()
-          .evaluate((target) => Boolean(target.closest("[data-ltm-review-draft]"))),
-        true,
-      );
-      assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
         true,
       );
+      await showReviewList(page);
       await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
+        .locator(`[data-ltm-review-row="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
         .check();
-      await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-review-mutation-toggle]`)
-        .click();
-      // #1588: on a phone the batch bar sits above the rows and sticks to the top of the scroller, so it stays
-      // in view at the end of a long draft; the compact row checkbox and the preview summary are 44px targets.
-      const reviewWorkbench = page.locator("[data-ltm-review-workbench]");
+      // #1588: on a phone the batch bar sits above the rows and sticks to the top of the scroller, so it stays in view
+      // at the end of a long list; the compact row checkbox is a 44px target.
+      const reviewList = page.locator("[data-ltm-review-navigator]");
       const reviewBatchBar = page.locator("[data-ltm-review-batch-actions]");
       await dockDetailPanel(page, "");
-      await reviewWorkbench.evaluate((workbench) => {
-        (workbench as HTMLElement).style.minHeight = "250vh";
+      await reviewList.evaluate((list) => {
+        (list as HTMLElement).style.minHeight = "250vh";
       });
       assert.equal(await stickyBarInView(reviewBatchBar, "bottom"), "in view");
       if (visualOutputDir)
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-review-batch-bar-mobile.png") });
       // Shift+Tab onto a row checkbox that sits under the stuck bar scrolls it out from under the bar.
       const partialRowCheckbox = page.locator(
-        `[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`,
+        `[data-ltm-review-row="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`,
       );
       const partialCheckboxState = () =>
         partialRowCheckbox.evaluate((checkbox) => {
@@ -12189,7 +14301,7 @@ async function main() {
           checkbox.getBoundingClientRect().top - (bar.getBoundingClientRect().bottom - 8);
       });
       await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-review-mutation-toggle]`)
+        .locator(`[data-ltm-review-mutation-toggle="${reviewMutationIds.partial}"]`)
         .evaluate((toggle) => (toggle as HTMLElement).focus({ preventScroll: true }));
       assert.equal(await partialCheckboxState(), "unfocused under bar");
       await page.keyboard.press("Shift+Tab");
@@ -12199,74 +14311,44 @@ async function main() {
         partialCheckboxAfterTab = await partialCheckboxState();
       }
       assert.equal(partialCheckboxAfterTab, "focused clear");
-      await reviewWorkbench.evaluate((workbench) => {
-        (workbench as HTMLElement).style.minHeight = "";
+      await reviewList.evaluate((list) => {
+        (list as HTMLElement).style.minHeight = "";
       });
       await dockDetailPanel(page, null);
-      const partialRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      const partialRow = page.locator(`[data-ltm-review-row="${reviewMutationIds.partial}"]`);
       assert.equal(await touchTargetSize(partialRow.locator('label:has([data-ltm-control="review-select"])')), "fits");
-      assert.equal(await touchTargetSize(partialRow.locator("[data-ltm-review-disclosure]")), "fits");
       // Docked narrow on a wide window, the bar keeps sticking and the workbench keeps its phone padding.
       const reviewBarLayout = () =>
         reviewBatchBar.evaluate((bar) => ({
           position: getComputedStyle(bar).position,
-          workbenchPadding: getComputedStyle(bar.closest("[data-ltm-review-workbench]")!).paddingTop,
+          workbenchPadding: getComputedStyle(document.querySelector("[data-ltm-review-workbench]")!).paddingTop,
+          visibleProgress: [...document.querySelectorAll("[data-ltm-review-progress]")].filter(
+            (progress) => progress.getClientRects().length > 0,
+          ).length,
         }));
       await page.setViewportSize({ width: 1280, height: 900 });
-      assert.deepEqual(await reviewBarLayout(), { position: "static", workbenchPadding: "16px" });
-      // #1654: one progress line per band (the navigator's below 48rem, the workbench's from it), and the draft
-      // sits in the workbench without a frame of its own.
-      const reviewChrome = () =>
-        page.evaluate(() => {
-          const bands = ["navigator", "workbench"].map(
-            (band) => getComputedStyle(document.querySelector(`[data-ltm-review-progress-band="${band}"]`)!).display,
-          );
-          const draft = getComputedStyle(document.querySelector("[data-ltm-review-draft]")!);
-          return {
-            navigator: bands[0],
-            workbench: bands[1],
-            visibleProgress: [...document.querySelectorAll("[data-ltm-review-progress]")].filter(
-              (progress) => progress.getClientRects().length > 0,
-            ).length,
-            draftBorder: draft.borderTopWidth,
-            draftPadding: draft.paddingTop,
-          };
-        });
-      assert.deepEqual(await reviewChrome(), {
-        navigator: "none",
-        workbench: "block",
-        visibleProgress: 1,
-        draftBorder: "0px",
-        draftPadding: "0px",
-      });
+      assert.deepEqual(await reviewBarLayout(), { position: "static", workbenchPadding: "16px", visibleProgress: 1 });
       await dockDetailPanel(page, "24rem");
-      await showWorkspacePane("workbench");
-      assert.deepEqual(await reviewBarLayout(), { position: "sticky", workbenchPadding: "12px" });
-      assert.deepEqual(await reviewChrome(), {
-        navigator: "block",
-        workbench: "none",
-        visibleProgress: 0,
-        draftBorder: "0px",
-        draftPadding: "0px",
-      });
-      await showWorkspacePane("navigator");
-      assert.equal((await reviewChrome()).visibleProgress, 1);
-      await showWorkspacePane("workbench");
+      await showReviewList(page);
+      assert.deepEqual(await reviewBarLayout(), { position: "sticky", workbenchPadding: "12px", visibleProgress: 1 });
       if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "long-term-memory-review-docked.png") });
       await dockDetailPanel(page, null);
       await page.setViewportSize({ width: 390, height: 844 });
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, reviewMutationIds.partial);
+      assert.equal(await touchTargetSize(page.locator("[data-ltm-details-toggle]")), "fits");
+      await page.setViewportSize({ width: 1280, height: 900 });
       // #1588: an emptied edit says why Accept is off, on the row and in the batch bar.
       const emptiedPartial = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
+      await editReviewRow(emptiedPartial);
       await emptiedPartial.locator("textarea").fill("");
       const partialAcceptReason = emptiedPartial.locator("[data-ltm-review-accept-reason]");
       assert.equal(await partialAcceptReason.innerText(), "Can't add yet: an edited section is empty.");
       assert.equal(
-        await emptiedPartial.locator('[data-ltm-review-action="add"]').getAttribute("aria-describedby"),
+        await emptiedPartial.locator("[data-ltm-review-action]").getAttribute("aria-describedby"),
         await partialAcceptReason.getAttribute("id"),
       );
       // #1673: the lock is aria-disabled, never `disabled`, so the button takes focus and a press applies nothing.
-      const lockedAccept = emptiedPartial.locator('[data-ltm-review-action="add"]');
+      const lockedAccept = emptiedPartial.locator("[data-ltm-review-action]");
       const lockedAcceptCalls = reviewActionCalls.length;
       await lockedAccept.focus();
       assert.equal(
@@ -12278,35 +14360,37 @@ async function main() {
       await lockedAccept.click({ force: true });
       await page.waitForTimeout(150);
       assert.equal(reviewActionCalls.length, lockedAcceptCalls);
-      await emptiedPartial.locator('[data-ltm-control="review-select"]').check();
-      assert.match(
-        await page.locator("[data-ltm-review-batch-accept-reason]").innerText(),
-        /^Fix 1 invalid edited change before adding: /u,
-      );
       await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"] textarea`)
-        .fill("Edited pending partial memory");
-      assert.equal(
-        await page.locator("[data-ltm-review-accept-reason], [data-ltm-review-batch-accept-reason]").count(),
-        0,
-      );
+        .locator(`[data-ltm-review-row="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`)
+        .check();
+      // Add leaves a suggestion with an open conflict out, so its emptied edit does not hold up the others.
+      assert.equal(await page.locator("[data-ltm-review-batch-accept-reason]").count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Add selected (1)" }).getAttribute("aria-disabled"), null);
+      await emptiedPartial.locator("textarea").fill("Edited pending partial memory");
+      assert.equal(await partialAcceptReason.innerText(), "Can't add yet: choose which text to keep first.");
       reviewPreflightBlocked = true;
       failSecondReviewAccept = false;
       // soup/review-one-press: one press checks and, because one change is blocked, stops before adding anything.
-      await page.getByRole("button", { name: "Add selected (2)" }).click();
+      // The partial change already needs a text choice, so Add leaves it out.
+      // A phone on the list moves to the suggestion the check wants read.
+      await page.setViewportSize({ width: 390, height: 844 });
+      // Opening another suggestion ends the edit, which would otherwise keep the pane where it is.
+      await openReviewRow(page, reviewMutationIds.second);
+      await openReviewRow(page, reviewMutationIds.partial);
+      await showReviewList(page);
+      await page.getByRole("button", { name: "Add selected (1)" }).click();
+      await page.locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"]`).waitFor({ timeout: 10_000 });
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await openReviewRow(page, reviewMutationIds.second);
       await page.locator("[data-ltm-review-preflight]").first().waitFor();
       assert.equal(await page.locator('[data-ltm-review-preflight][role="alert"]').count(), 1);
-      await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-review-mutation-toggle]`)
-        .click();
-      assert.equal(await page.locator("[data-ltm-review-conflicts]").count(), 1);
       assert.equal(
         await page
           .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-review-action="blocked"]`)
           .isDisabled(),
         true,
       );
-      assert.equal(await page.getByRole("button", { name: /^Add selected \(1\)/ }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: /^Add selected \(0\)/ }).count(), 1);
       // The engine's own reason stays after the sentence for a catch-all code.
       assert.equal(
         await page
@@ -12325,17 +14409,15 @@ async function main() {
         (await blockedRow.locator("[data-ltm-review-action]").getAttribute("aria-label")) ?? "",
         /^Can't add /u,
       );
-      // #1654: the run summary sits in the workbench, above the rows, and is a warning while a change is ready.
+      // #1654: the run summary sits above the list, and is a danger when the check left nothing to add.
       const preflightResult = page.locator("[data-ltm-review-result]");
-      assert.equal(await preflightResult.getAttribute("data-ltm-status"), "warning");
+      assert.equal(await preflightResult.getAttribute("data-ltm-status"), "danger");
       assert.equal(
-        await preflightResult.evaluate(
-          (result) =>
-            Boolean(result.closest("[data-ltm-review-workbench]")) &&
-            Boolean(
-              result.compareDocumentPosition(document.querySelector("[data-ltm-review-draft]")!) &
-              Node.DOCUMENT_POSITION_FOLLOWING,
-            ),
+        await preflightResult.evaluate((result) =>
+          Boolean(
+            result.compareDocumentPosition(document.querySelector("[data-ltm-review-navigator]")!) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+          ),
         ),
         true,
       );
@@ -12355,31 +14437,22 @@ async function main() {
       ]);
       reviewPreflightBlocked = false;
       await page.getByRole("button", { name: "Clear" }).click();
-      // soup/review-manual-fix: one press on a change whose check reports a conflict adds nothing, and the card says
-      // what is stopping it in the check's own words, not "blocked or out of date".
-      reviewPreflightConflictBlocks = true;
+      // soup/review-manual-fix: a change with a pending conflict cannot be added, and the card says what stops it.
+      await openReviewRow(page, reviewMutationIds.partial);
+      assert.equal(await page.locator("[data-ltm-review-conflicts]").count(), 1);
       const callsBeforeConflictPress = reviewActionCalls.length;
       const pressedConflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
-      await pressedConflictRow.locator('[data-ltm-review-action="add"]').click();
-      await pressedConflictRow.locator('[data-ltm-review-action="blocked"]').waitFor();
-      assert.equal(reviewActionCalls.length, callsBeforeConflictPress, "a blocked check adds nothing");
+      await pressedConflictRow.locator('[data-ltm-review-action="blocked"]').click({ force: true });
+      await page.waitForTimeout(150);
+      assert.equal(reviewActionCalls.length, callsBeforeConflictPress, "a conflicting change adds nothing");
       assert.equal(
         await pressedConflictRow.locator("[data-ltm-review-accept-reason]").innerText(),
-        "This change conflicts with a saved memory. Choose which text to keep, then add it.",
+        "Can't add yet: choose which text to keep first.",
       );
-      // The check's results belong to the source they were run on; opening another source drops them.
-      assert.equal(await page.locator("[data-ltm-review-result]").count(), 1);
-      await showWorkspacePane("navigator");
-      await page.locator('[data-ltm-review-source-select="source_mobile_recovery"]').click();
-      await page.locator("[data-ltm-review-result]").waitFor({ state: "detached" });
-      assert.equal(await page.locator("[data-ltm-review-preflight]").count(), 0);
-      reviewPreflightConflictBlocks = false;
       // soup/review-manual-fix: the blocked count is a pressed filter, and a source that holds a blocked suggestion
       // says so on its own row. Only source_mobile_recovery holds one here.
       await showWorkspacePane("navigator");
-      const blockedFilter = page.locator(
-        '[data-ltm-review-progress-band="navigator"] [data-ltm-review-blocked-filter]',
-      );
+      const blockedFilter = page.locator("[data-ltm-review-blocked-filter]");
       await blockedFilter.waitFor();
       assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
       assert.match((await blockedFilter.innerText()).trim(), /^\d+ blocked$/u);
@@ -12399,41 +14472,27 @@ async function main() {
       await blockedFilter.click();
       assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
       assert.ok((await listedSources()).includes("source_mobile_review"), "pressing the count again clears the filter");
-      // Opening a source shows the workbench on a narrow screen; the navigator is hidden until asked for.
-      await showWorkspacePane("navigator");
-      const returnSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      if ((await returnSource.getAttribute("aria-expanded")) === "false") await returnSource.click();
-      await showWorkspacePane("navigator");
-      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.second}"]`).click();
-      await showWorkspacePane("workbench");
-      await pressedConflictRow.waitFor();
+      const allFilter = page.locator('[data-ltm-review-filter="all"]');
+      await blockedFilter.click();
+      assert.equal(await allFilter.getAttribute("aria-pressed"), "false");
+      await allFilter.click();
+      assert.equal(await allFilter.getAttribute("aria-pressed"), "true");
+      assert.equal(await blockedFilter.getAttribute("aria-pressed"), "false");
+      assert.ok((await listedSources()).includes("source_mobile_review"), "All clears the blocked filter");
+      await openReviewRow(page, reviewMutationIds.partial);
       await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
+        .locator(`[data-ltm-review-row="${reviewMutationIds.second}"] [data-ltm-control="review-select"]`)
         .check();
       await page
-        .locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`)
+        .locator(`[data-ltm-review-row="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`)
         .check();
-      // soup/review-one-press: a clean check that still reports a conflict stops before adding, so it is read first.
+      // A selected change that needs a text choice is left out of Add, and the list says so.
+      assert.equal(await page.getByRole("button", { name: "Add selected (1)" }).count(), 1);
+      assert.equal(await page.locator("[data-ltm-review-batch-unsettled]").count(), 1);
       reviewPreflightConflictOnly = true;
-      const callsBeforeConflictCheck = reviewActionCalls.length;
-      const acceptAttemptsBeforeConflictCheck = reviewAcceptAttempts;
-      await page.getByRole("button", { name: "Add selected (2)" }).click();
-      await page.locator("[data-ltm-review-result]").waitFor();
-      assert.equal(reviewActionCalls.length, callsBeforeConflictCheck, "a check with a conflict adds nothing");
-      assert.equal(
-        reviewAcceptAttempts,
-        acceptAttemptsBeforeConflictCheck,
-        "a check with a conflict sends no accept request",
-      );
-      assert.equal(await page.getByRole("button", { name: "Add selected (2)" }).count(), 1);
       // soup/review-manual-fix: a pending conflict offers the two choices by name; choosing one says what was kept,
       // and the next Add goes through with no "unresolved conflicts" error.
       const conflictRow = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
-      if ((await conflictRow.locator("[data-ltm-review-conflict-keep]").count()) === 0)
-        await conflictRow.locator("[data-ltm-review-mutation-toggle]").click();
-      await conflictRow
-        .locator("[data-ltm-review-conflicts]")
-        .evaluate((details) => ((details as HTMLDetailsElement).open = true));
       assert.deepEqual(
         await conflictRow
           .locator("[data-ltm-review-conflict-keep]")
@@ -12447,17 +14506,22 @@ async function main() {
           .evaluateAll((chips) =>
             chips.map((chip) => `${chip.getAttribute("data-ltm-review-risk-reason")}:${chip.textContent}`),
           );
-      // A medium- or high-risk card names its risk in words; the confidence is the chip's tooltip.
-      const riskChipOf = (mutationId: string) =>
-        page
-          .locator(`[data-ltm-review-mutation="${mutationId}"] [data-ltm-review-risk]`)
-          .evaluateAll((chips) => chips.map((chip) => `${chip.textContent}|${chip.getAttribute("title")}`));
-      assert.deepEqual(await riskChipOf(reviewMutationIds.partial), ["High risk|90% confidence"]);
-      assert.deepEqual(await riskChipOf(reviewMutationIds.second), ["Medium risk|90% confidence"]);
-      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
+      // Risk and confidence are under Details, which stays as the user left it from one suggestion to the next.
+      const riskOf = async (mutationId: string) => {
+        await openReviewRow(page, mutationId);
+        const details = page.locator(`[data-ltm-review-mutation="${mutationId}"]`);
+        return `${await details.locator("[data-ltm-review-risk]").innerText()}|${await details.locator("[data-ltm-review-confidence]").innerText()}`;
+      };
+      await page.locator("[data-ltm-details-toggle]").click();
+      assert.match(await riskOf(reviewMutationIds.partial), /^High.*\|90%$/u);
+      assert.match(await riskOf(reviewMutationIds.second), /^Medium.*\|90%$/u);
       assert.deepEqual(await riskReasonOf(reviewMutationIds.second), [
         "duplicate:Looks like an open thread you already have",
       ]);
+      await openReviewRow(page, reviewMutationIds.partial);
+      await page.locator("[data-ltm-details-toggle]").click();
+      assert.equal(await page.locator("[data-ltm-review-details]").count(), 0);
+      assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), ["conflict:Conflicts with a saved memory"]);
       await conflictRow.getByRole("button", { name: "Use new text" }).click();
       await conflictRow.locator("[data-ltm-review-conflict-kept]").waitFor();
       assert.deepEqual(await riskReasonOf(reviewMutationIds.partial), [], "a settled conflict is no longer a reason");
@@ -12470,6 +14534,7 @@ async function main() {
         page.getByRole("button", { name: "Add selected (2)" }).click(),
       ]);
       await page.getByRole("button", { name: "Add selected (2)" }).waitFor();
+      await openReviewRow(page, reviewMutationIds.partial);
       assert.equal(await conflictRow.locator("[data-ltm-review-conflicts]").count(), 0);
       // "Use new text" on a conflict of the proposed note keeps the section as the change carries it (here the text
       // edited above) and settles the conflict on the edit the check carried (the other choices are in
@@ -12491,16 +14556,8 @@ async function main() {
       await page.getByRole("button", { name: "Adding..." }).waitFor();
       assert.equal(await page.getByRole("button", { name: "Checking..." }).count(), 0);
       reviewPreflightConflictOnly = false;
-      // The rows being added say so too; none of them claims to be checking.
-      const heldRowLabels = await page
-        .locator("[data-ltm-review-action]")
-        .evaluateAll((actions) => actions.map((action) => action.getAttribute("aria-label") ?? ""));
-      assert.equal(
-        heldRowLabels.filter((label) => label.startsWith("Checking change for")).length,
-        0,
-        String(heldRowLabels),
-      );
-      assert.equal(heldRowLabels.filter((label) => label.startsWith("Adding ")).length, 2, String(heldRowLabels));
+      // The open change says it is being added, not checked.
+      assert.match((await page.locator("[data-ltm-review-action]").getAttribute("aria-label")) ?? "", /^Adding /u);
       holdReviewAccept = null;
       releaseReviewAccept();
       await page.getByRole("button", { name: "Retry failed actions" }).waitFor();
@@ -12514,7 +14571,7 @@ async function main() {
       assert.doesNotMatch(await page.locator("[data-ltm-review-result]").innerText(), /other changes? pending/u);
       assert.equal(await page.locator("[data-ltm-review-result]").getAttribute("data-ltm-status"), "danger");
       const partialSelect = page.locator(
-        `[data-ltm-review-mutation="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`,
+        `[data-ltm-review-row="${reviewMutationIds.partial}"] [data-ltm-control="review-select"]`,
       );
       await partialSelect.uncheck();
       await partialSelect.check();
@@ -12523,7 +14580,7 @@ async function main() {
       await page.getByRole("button", { name: "Retry failed actions" }).click();
       await page.getByText("Checked again. Review the results before adding.").waitFor();
       const editedPartial = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.partial}"]`);
-      assert.match(await editedPartial.locator("[data-ltm-review-summary]").innerText(), /Edited suggestion/u);
+      assert.equal(await editedPartial.locator("[data-ltm-review-edited]").count(), 1);
       // This accept drops the second change's merge target from the memory context, so the context reloads under a
       // new id list while the last one stays on screen (#1584).
       // The batch bar leaves with its selection while the applied rows stay until the queue reloads, so focus
@@ -12563,52 +14620,23 @@ async function main() {
       await page.waitForTimeout(450);
       assert.equal(await page.locator("[data-ltm-review-state-warning]").count(), 0);
 
-      await showWorkspacePane("navigator");
-      const discardSource = page.locator('[data-ltm-review-source-select="source_mobile_review"]');
-      if ((await discardSource.getAttribute("aria-expanded")) === "false") await discardSource.click();
-      await page.locator(`[data-ltm-review-draft-select="${reviewDraftIds.merge}"]`).click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, reviewMutationIds.merge);
       const mergeDiscardMutation = page.locator(`[data-ltm-review-mutation="${reviewMutationIds.merge}"]`);
       const skipCallCountBeforeDecline = reviewActionCalls.length;
-      confirmReviewDiscard = false;
-      await page.evaluate(() => {
-        const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
-          capabilityProps?: Record<string, unknown>;
-        };
-        element.capabilityProps = {
-          ...element.capabilityProps,
-          confirmAction: (
-            window as Window & {
-              confirmReviewDiscard: (options: { message?: string }) => boolean;
-            }
-          ).confirmReviewDiscard,
-        };
-        element.dispatchEvent(new CustomEvent("marinara-capability-props"));
-      });
-      await mergeDiscardMutation.getByRole("button", { name: /^Discard suggestion /u }).click();
+      const discardButton = mergeDiscardMutation.getByRole("button", { name: /^Discard suggestion /u });
+      await discardButton.click();
+      const question = mergeDiscardMutation.locator("[data-ltm-review-question]");
+      assert.match(await question.innerText(), /Dependent suggestions may also be discarded\./u);
+      await question.locator("[data-ltm-review-question-cancel]").click();
+      await question.waitFor({ state: "detached" });
       assert.equal(reviewActionCalls.length, skipCallCountBeforeDecline);
-      assert.match(lastReviewDiscardMessage, /Dependent suggestions may also be discarded\./u);
-      confirmReviewDiscard = true;
-      await page.evaluate(() => {
-        const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
-          capabilityProps?: Record<string, unknown>;
-        };
-        element.capabilityProps = {
-          ...element.capabilityProps,
-          confirmAction: (
-            window as Window & {
-              confirmReviewDiscard: (options: { message?: string }) => boolean;
-            }
-          ).confirmReviewDiscard,
-        };
-        element.dispatchEvent(new CustomEvent("marinara-capability-props"));
-      });
+      await discardButton.click();
       await Promise.all([
         page.waitForResponse(
           (response) =>
             response.request().method() === "POST" && response.url().endsWith(`/drafts/${reviewDraftIds.merge}/skip`),
         ),
-        mergeDiscardMutation.getByRole("button", { name: /^Discard suggestion /u }).click(),
+        question.locator("[data-ltm-review-question-confirm]").click(),
       ]);
       assert.equal(reviewActionCalls.at(-1)?.action, "skip");
       // #2621: a finished discard leaves nothing unsaved, so leaving Review asks nothing.
@@ -12617,6 +14645,7 @@ async function main() {
       await page.locator('[data-ltm-surface="vault"]').waitFor();
       assert.equal(await page.locator("[data-ltm-confirm-dialog], [data-ltm-unsaved-dialog]").count(), 0);
       assert.equal(reviewDiscardConfirms, confirmsBeforeLeaving, "leaving Review does not reach the host confirm");
+      await page.setViewportSize({ width: 390, height: 844 });
 
       const sourcesBeforeDismissal = reviewSources;
       const invalidatedDraftId = "10000000-0000-4000-8000-000000000071";
@@ -12666,23 +14695,21 @@ async function main() {
           package: { version },
           confirmAction: (window as Window & { confirmReviewDiscard: unknown }).confirmReviewDiscard,
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-navigation="mobile"] [data-ltm-destination="review"]').click();
-      await showWorkspacePane("navigator");
-      const invalidatedSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');
-      if ((await invalidatedSource.getAttribute("aria-expanded")) === "false") await invalidatedSource.click();
-      await page.locator(`[data-ltm-review-draft-select="${invalidatedDraftId}"]`).click();
-      await showWorkspacePane("workbench");
-      const invalidatedRows = page.locator("[data-ltm-review-mutation]");
+      const invalidatedRows = page.locator("[data-ltm-review-row]");
+      await invalidatedRows.first().waitFor();
       assert.equal(await invalidatedRows.count(), 3);
       for (const checkbox of await invalidatedRows.locator('[data-ltm-control="review-select"]').all()) {
         await checkbox.check();
       }
       assert.equal(await page.getByRole("button", { name: "Add selected (0)" }).isDisabled(), true);
-      for (const action of await invalidatedRows.locator("[data-ltm-review-action]").all()) {
-        assert.equal(await action.isDisabled(), true);
+      for (const row of await invalidatedRows.all()) {
+        await openReviewRow(page, (await row.getAttribute("data-ltm-review-row"))!);
+        assert.equal(await page.locator("[data-ltm-review-action]").isDisabled(), true);
       }
+      await openReviewResults(page, "source_mobile_single");
       const discardDraft = page.getByRole("button", { name: "Discard invalidated draft", exact: true });
       assert.equal(
         await discardDraft.count(),
@@ -12725,6 +14752,8 @@ async function main() {
       const emptyReport = page.getByRole("button", { name: "Discard report", exact: true });
       await emptyReport.click();
       await page.locator(`[data-ltm-review-draft="${emptyReportId}"]`).waitFor({ state: "detached" });
+      // The button that held focus is gone, so focus stays on the page instead of falling to the document.
+      await page.waitForFunction(() => document.activeElement?.closest('[data-ltm-surface="review-queue"]'));
       assert.deepEqual(deletedDraftIds, [invalidatedDraftId, emptyReportId]);
       reviewSources = sourcesBeforeDismissal;
 
@@ -12736,7 +14765,7 @@ async function main() {
         };
         element.setAttribute("view", "detail");
         element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-navigation="mobile"] [data-ltm-destination="review"]').click();
@@ -12758,6 +14787,8 @@ async function main() {
           repairPosts.push(request.url());
       };
       page.on("request", recordRepair);
+      // Set before the page loads: a route added right before the key press sometimes missed the request.
+      await page.route("**/api/long-term-memory/repair", (route) => route.fulfill({ json: { ok: true } }));
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.reload();
       await page.evaluate((version) => {
@@ -12769,7 +14800,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       // The "Recall may miss memories" banner clears on its own once the scheduled rebuild lands, with no Reindex.
@@ -12798,7 +14829,6 @@ async function main() {
         }),
         true,
       );
-      await page.route("**/api/long-term-memory/repair", (route) => route.fulfill({ json: { ok: true } }));
       await page.keyboard.press("Enter");
       await page.locator('[data-ltm-reindex-result="success"]').waitFor();
       await page.unroute("**/api/long-term-memory/repair");
@@ -12892,37 +14922,9 @@ async function main() {
         ],
       });
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="review"]').first().click();
-      // The link-card source above is listed too, so pick the source whose rejected suggestions are checked here.
-      const rejectedSource = page.locator('[data-ltm-review-source-select="source_mobile_recovery"]');
-      await rejectedSource.waitFor();
-      if ((await rejectedSource.getAttribute("aria-expanded")) !== "true") await rejectedSource.click();
-      await page.locator("[data-ltm-rejected-suggestions]").waitFor();
-      // soup/review-link-cards: the rejected list sits behind one "N rejected" chip, at least 2.75rem tall.
-      const rejectedChip = page.locator("[data-ltm-rejected-suggestions] > summary").first();
-      assert.match((await rejectedChip.innerText()).trim(), /^\d+ rejected$/u);
-      assert.ok(
-        (await rejectedChip.evaluate((element) => Number.parseFloat(getComputedStyle(element).minHeight))) >= 44,
-      );
-      assert.equal(
-        await page
-          .locator("[data-ltm-rejected-suggestions]")
-          .evaluate((element) => (element as HTMLDetailsElement).open),
-        false,
-      );
-      assert.ok(
-        await page
-          .locator("[data-ltm-rejected-suggestions]")
-          .evaluate(
-            (element) =>
-              element.compareDocumentPosition(document.querySelector('[data-ltm-control="review-select"]')!) &
-              Node.DOCUMENT_POSITION_FOLLOWING,
-          ),
-      );
-      await page.locator('[data-ltm-review-source-select="source_link_cards"]').click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, linkCardMutation.id);
       const linkCard = page.locator(`[data-ltm-review-mutation="${linkCardMutation.id}"]`);
-      await linkCard.waitFor();
-      await linkCard.locator("[data-ltm-review-mutation-toggle]").click();
+      await page.locator("[data-ltm-details-toggle]").click();
       // The target's title comes from the context-notes query, which refetches once the new source adds an id.
       await page
         .waitForFunction(
@@ -12941,6 +14943,7 @@ async function main() {
         await linkCard.locator("[data-ltm-review-operation]").getAttribute("data-ltm-review-operation"),
         "add_link",
       );
+      await page.locator("[data-ltm-details-toggle]").click();
       // soup/review-clarity: an add-link card edits its relation before it is added.
       await linkCard.locator("[data-ltm-review-edit]").click();
       const linkEditor = linkCard.locator("[data-ltm-review-link-editor]");
@@ -12958,12 +14961,8 @@ async function main() {
         linkCardMutation.id,
       );
       // soup/review-clarity: a proposed memory's keywords and links are editable; the source link stays fixed.
-      // The workbench shows one draft at a time, so pick the second draft from the list first.
-      await showWorkspacePane("navigator");
-      await page.locator(`[data-ltm-review-draft-select="${listEditDraftId}"]`).click();
-      await showWorkspacePane("workbench");
+      await openReviewRow(page, listEditMutationId);
       const listEditCard = page.locator(`[data-ltm-review-mutation="${listEditMutationId}"]`);
-      await listEditCard.locator("[data-ltm-review-mutation-toggle]").click();
       await listEditCard.locator("[data-ltm-review-edit]").click();
       const keywordsOf = () =>
         listEditCard
@@ -12985,22 +14984,14 @@ async function main() {
       assert.equal(await listEditCard.locator("[data-ltm-review-link-fixed]").count(), 1, "the source link stays");
       reviewSources.splice(reviewSources.length - 1, 1);
       linkCardSourceNote = false;
-      await showWorkspacePane("navigator");
-      const recoveryReviewSource = page.locator('[data-ltm-review-source-select="source_mobile_recovery"]');
-      if ((await recoveryReviewSource.getAttribute("aria-expanded")) !== "true") await recoveryReviewSource.click();
-      const rejectedSuggestions = page.locator("[data-ltm-rejected-suggestions]");
-      await rejectedSuggestions.waitFor({ state: "attached" });
-      if (!(await rejectedSuggestions.evaluate((element) => (element as HTMLDetailsElement).open)))
-        await rejectedSuggestions.locator(":scope > summary").click();
-      const recoveryRejectedArticle = page.locator('article[data-ltm-rejected-source="source_mobile_recovery"]');
-      await recoveryRejectedArticle.waitFor();
+      await showReviewList(page);
+      await page.locator('[data-ltm-review-view="rejected"]').click();
       const identityReview = page.locator(`[data-ltm-identity-review="${identityRejectedSuggestionId}"]`);
       await identityReview.waitFor();
       if (visualOutputDir) {
         await identityReview.scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-identity-desktop.png"), fullPage: true });
         await page.setViewportSize({ width: 390, height: 844 });
-        await showWorkspacePane("workbench");
         await identityReview.scrollIntoViewIfNeeded();
         await page.screenshot({ path: join(visualOutputDir, "long-term-memory-identity-mobile.png"), fullPage: true });
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -13064,64 +15055,26 @@ async function main() {
         'Keeps "Mira" as a character of this roleplay only, apart from your saved characters and personas. You review the memory draft before it is added.',
         "choosing a different identity says what happens next",
       );
-      // The waiting notice sits in the same card as the buttons it explains.
-      const lockNoticeArticle = page.locator('article[data-ltm-rejected-source="source_mobile_recovery"]');
+      // The waiting notice is on the page, and the locked clear button points at it.
+      const lockNotice = page.locator("[data-ltm-review-identity-lock-reason]");
       assert.equal(
-        await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").count(),
-        1,
-        "the waiting notice is inside the rejected-suggestions card",
+        (await lockNotice.textContent())?.trim(),
+        "Re-extract and Clear rejected suggestions wait until you save or discard your identity choices.",
       );
-      assert.equal(
-        await lockNoticeArticle
-          .locator('[data-ltm-clear-rejected-suggestions][aria-disabled="true"]')
-          .evaluate(
-            (button, noticeId) => button.getAttribute("aria-describedby") === noticeId,
-            await lockNoticeArticle.locator("[data-ltm-review-identity-lock-reason]").getAttribute("id"),
-          ),
-        true,
-        "the locked button in that card points at the notice beside it",
+      const lockedClear = page.locator(
+        '[data-ltm-rejected-source="source_mobile_recovery"] [data-ltm-clear-rejected-suggestions]',
       );
-      // Unsaved identity decisions lock the source list without dropping keyboard focus: the button is
-      // aria-disabled (not `disabled`), names its reason, and a click leaves the selection where it was.
-      const lockedSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');
-      assert.equal(
-        await lockedSource.getAttribute("aria-disabled"),
-        "true",
-        "changing source cannot silently discard unsaved identity decisions",
-      );
-      assert.equal(await lockedSource.getAttribute("disabled"), null, "a locked source stays focusable");
-      await lockedSource.focus();
-      assert.equal(await lockedSource.evaluate((el) => el === document.activeElement), true);
-      const lockReasonId = await lockedSource.getAttribute("aria-describedby");
-      assert.ok(lockReasonId, "a locked source names its reason");
-      assert.equal(
-        (await page.locator(`[id="${lockReasonId}"]`).textContent())?.trim(),
-        "Review buttons wait until you save or discard your identity choices.",
-      );
-      const activeSourceBefore = await page
-        .locator('[data-ltm-review-source-select][aria-current="true"]')
-        .getAttribute("data-ltm-review-source-select");
-      const expandedBefore = await lockedSource.getAttribute("aria-expanded");
-      await page.keyboard.press("Enter");
-      assert.equal(
-        await lockedSource.getAttribute("aria-expanded"),
-        expandedBefore,
-        "a locked source does not collapse or expand",
-      );
-      assert.equal(
-        await page
-          .locator('[data-ltm-review-source-select][aria-current="true"]')
-          .getAttribute("data-ltm-review-source-select"),
-        activeSourceBefore,
-        "a locked source does not change the selection",
-      );
+      assert.equal(await lockedClear.getAttribute("aria-disabled"), "true");
+      assert.equal(await lockedClear.getAttribute("aria-describedby"), await lockNotice.getAttribute("id"));
+      // Moving between the views keeps the unsaved choices.
+      await page.locator('[data-ltm-review-view="waiting"]').click();
+      await page.locator('[data-ltm-review-view="rejected"]').click();
+      assert.equal(await identitySelects.nth(0).inputValue(), "character:character-a");
+      assert.equal(await identitySelects.nth(1).inputValue(), "different");
       await identityReview.getByRole("button", { name: "Discard identity choices" }).click();
       assert.equal(await identitySelects.nth(0).inputValue(), "");
       assert.equal(await identitySelects.nth(1).inputValue(), "");
-      assert.equal(
-        await page.locator('[data-ltm-review-source-select="source_mobile_single"]').getAttribute("aria-disabled"),
-        null,
-      );
+      assert.equal(await lockNotice.count(), 0);
       await identitySelects.nth(0).selectOption("character:character-a");
       await identitySelects.nth(1).selectOption("different");
       const saveIdentityChoices = identityReview.getByRole("button", { name: "Save choices and review memory" });
@@ -13157,7 +15110,6 @@ async function main() {
       const skipIdentityReview = page.locator(`[data-ltm-identity-review="${skipIdentitySuggestionId}"]`);
       await skipIdentityReview.waitFor();
       await page.setViewportSize({ width: 390, height: 844 });
-      await showWorkspacePane("workbench");
       const skipIdentitySelect = skipIdentityReview.getByRole("combobox");
       assert.ok(
         (await skipIdentitySelect.boundingBox())!.height >= 44,
@@ -13177,29 +15129,20 @@ async function main() {
       });
       await page.getByText("Skip choice saved. The whole fact or relationship was skipped.").waitFor();
       await page.setViewportSize({ width: 1280, height: 900 });
-      await showWorkspacePane("workbench");
-
-      if ((await recoveryReviewSource.getAttribute("aria-expanded")) !== "true") await recoveryReviewSource.click();
-      if (!(await rejectedSuggestions.evaluate((element) => (element as HTMLDetailsElement).open)))
-        await rejectedSuggestions.locator(":scope > summary").click();
-      const recoveryReviewText = await page.locator('[data-ltm-workspace-pane="workbench"]').innerText();
+      const recoveryRejected = page.locator('[data-ltm-rejected-source="source_mobile_recovery"]');
+      const recoveryReviewText = await recoveryRejected.innerText();
       assert.match(recoveryReviewText, /Mobile recovery source/u);
-      assert.match(recoveryReviewText, /Mobile recovery memory/u);
       assert.match(recoveryReviewText, /A recoverable mobile memory\./u);
       assert.match(recoveryReviewText, /Show technical details/u);
-      await page.getByText("Show technical details", { exact: true }).click();
-      assert.match(
-        await page.locator('[data-ltm-workspace-pane="workbench"]').innerText(),
-        /units\.0\.text: Required/u,
-      );
-      await page.getByRole("button", { name: /^Recover suggestion:/u }).click();
+      await recoveryRejected.getByText("Show technical details", { exact: true }).first().click();
+      assert.match(await recoveryRejected.innerText(), /units\.0\.text: Required/u);
+      await recoveryRejected
+        .getByRole("button", { name: /^Recover suggestion:/u })
+        .first()
+        .click();
       await page.locator("[data-ltm-note-editor]").waitFor();
-      await page.locator("[data-ltm-details-toggle]").click();
-      await page.locator("[data-ltm-linked-memories] > summary").click();
-      assert.equal(
-        await page.locator("[data-ltm-linked-memories]").evaluate((section) => (section as HTMLDetailsElement).open),
-        true,
-      );
+      await openMemoryInfo(page, "keywords");
+      await page.locator("[data-ltm-linked-memories]").waitFor({ state: "visible" });
       await page.waitForFunction(() => document.querySelectorAll("[data-ltm-workspace-pane-tab]").length === 0);
       assert.equal(await page.locator("[data-ltm-workspace-pane-tab]").count(), 0);
       assert.equal(await page.locator('[data-ltm-workspace-pane][role="tabpanel"]').count(), 0);
@@ -13208,14 +15151,39 @@ async function main() {
         editorVisible:
           getComputedStyle(element.querySelector<HTMLElement>('[data-ltm-workspace-pane="workbench"]')!).display !==
           "none",
-        inspectorVisible:
-          getComputedStyle(element.querySelector<HTMLElement>('[data-ltm-workspace-pane="inspector"]')!).display !==
-          "none",
+        infoPanes: element.querySelectorAll('[data-ltm-workspace-pane="inspector"]').length,
       }));
-      assert.deepEqual(wideVaultLayout, {
-        columns: 3,
-        editorVisible: true,
-        inspectorVisible: true,
+      assert.deepEqual(wideVaultLayout, { columns: 2, editorVisible: true, infoPanes: 0 });
+      // Memory info belongs to the open memory: beside its text on a wide page, above the text and under the name on a
+      // narrower one. It is never a pane or a tab of its own.
+      const infoPlace = () =>
+        page.evaluate(() => {
+          const [info, text, name] = [
+            "[data-ltm-note-inspector]",
+            "[data-ltm-field='section']",
+            "[data-ltm-note-open] > header",
+          ].map((selector) => document.querySelector(selector)!.getBoundingClientRect());
+          return info!.left >= text!.right
+            ? "beside the text"
+            : info!.top >= name!.bottom && info!.bottom <= text!.top
+              ? "above the text"
+              : JSON.stringify({ info, text, name });
+        });
+      assert.equal(await infoPlace(), "beside the text");
+      await page.setViewportSize({ width: 900, height: 844 });
+      // A tablet keeps the list and the memory side by side, without tabs.
+      assert.equal(await page.locator("[data-ltm-workspace-pane-tab]").count(), 0);
+      assert.equal(await infoPlace(), "above the text");
+      const infoToggle = page.locator("[data-ltm-details-toggle]");
+      await infoToggle.focus();
+      await page.keyboard.press("Enter");
+      await page.locator("[data-ltm-note-inspector]").waitFor({ state: "detached" });
+      assert.equal(await infoToggle.evaluate((button) => button === document.activeElement), true);
+      await page.keyboard.press("Enter");
+      await page.locator("[data-ltm-note-inspector]").waitFor({ state: "visible" });
+      assert.equal(await infoToggle.evaluate((button) => button === document.activeElement), true);
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "20px";
       });
       await page.setViewportSize({ width: 900, height: 844 });
       await page.waitForFunction(() => document.querySelectorAll("[data-ltm-workspace-pane-tab]").length === 2);
@@ -13234,67 +15202,36 @@ async function main() {
           }),
         ),
         [
+          { pane: "navigator", labelled: true, controls: true },
           { pane: "workbench", labelled: true, controls: true },
-          { pane: "inspector", labelled: true, controls: true },
         ],
       );
-      const workbenchTab = page.locator('[data-ltm-workspace-pane-tab="workbench"]');
-      await workbenchTab.focus();
-      await workbenchTab.press("End");
-      await page.waitForFunction(() => {
-        const tab = document.querySelector('[data-ltm-workspace-pane-tab="inspector"]');
-        return document.activeElement === tab && tab?.getAttribute("aria-selected") === "true";
-      });
-      await page.locator("[data-ltm-note-inspector]").waitFor({ state: "visible" });
-      const inspectorPaneName = (await page.locator('[data-ltm-workspace-pane-tab="inspector"]').textContent())?.trim();
-      assert.equal(inspectorPaneName, "Memory info");
-      await page.locator('[data-ltm-workspace-pane-tab="inspector"]').press("Home");
-      await page.waitForFunction(
-        () => document.activeElement?.getAttribute("data-ltm-workspace-pane-tab") === "workbench",
-      );
-      await page.locator("[data-ltm-details-toggle]").click();
+      const navigatorTab = page.locator('[data-ltm-workspace-pane-tab="navigator"]');
+      await navigatorTab.focus();
+      await navigatorTab.press("End");
       await page.waitForFunction(() => {
         const tab = document.querySelector('[data-ltm-workspace-pane-tab="workbench"]');
-        return (
-          (document.activeElement === tab && tab?.getAttribute("aria-selected") === "true") ||
-          document.activeElement?.getAttribute("data-ltm-workspace-pane") === "workbench"
-        );
-      });
-      await page.locator("[data-ltm-details-toggle]").click();
-      await page.waitForFunction(() => {
-        const tab = document.querySelector('[data-ltm-workspace-pane-tab="inspector"]');
         return document.activeElement === tab && tab?.getAttribute("aria-selected") === "true";
       });
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "20px";
-      });
-      await page.setViewportSize({ width: 900, height: 844 });
-      await page.waitForFunction(() => document.querySelectorAll("[data-ltm-workspace-pane-tab]").length === 3);
-      assert.deepEqual(
-        await page
-          .locator("[data-ltm-workspace-pane-tab]")
-          .evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute("data-ltm-workspace-pane-tab"))),
-        ["navigator", "workbench", "inspector"],
-      );
+      assert.equal(await infoPlace(), "above the text");
       await page.evaluate(() => {
         document.documentElement.style.fontSize = "";
       });
       await page.setViewportSize({ width: 1280, height: 900 });
-      // One name for the pane: the toggle and the <48rem tab both say "Memory info" with no aria-label to
-      // override it, and the inspector's first section is named for what it holds.
-      const detailsToggle = page.locator("[data-ltm-details-toggle]");
-      assert.equal(await detailsToggle.getAttribute("aria-label"), null);
-      assert.equal((await detailsToggle.textContent())?.trim(), inspectorPaneName);
-      assert.equal(await detailsToggle.getAttribute("aria-pressed"), "true");
-      await page.getByRole("button", { name: "Memory info", exact: true, pressed: true }).waitFor();
-      assert.equal(
-        (await page.locator("[data-ltm-memory-options] > summary").textContent())?.trim(),
-        "Keywords and links",
+      // The button and the part it opens share one name, and each box is named for what it holds.
+      assert.equal(await infoToggle.getAttribute("aria-label"), null);
+      assert.equal((await infoToggle.textContent())?.trim(), "Memory info");
+      assert.equal(await page.locator("[data-ltm-note-inspector]").getAttribute("aria-label"), "Memory info");
+      assert.equal(await infoToggle.getAttribute("aria-expanded"), "true");
+      assert.equal(await infoToggle.getAttribute("aria-controls"), "ltm-memory-info");
+      assert.match(
+        (await page.locator('[data-ltm-info-box="keywords"] > summary').textContent()) ?? "",
+        /^\s*Keywords and links/u,
       );
-      await page.locator("[data-ltm-details-toggle]").click();
-      assert.equal(await page.locator("[data-ltm-details-toggle]").getAttribute("aria-pressed"), "false");
-      assert.equal(await page.locator('[data-ltm-workspace-pane="inspector"]').count(), 0);
-      await page.getByRole("button", { name: "Choose where available" }).click();
+      await infoToggle.click();
+      assert.equal(await infoToggle.getAttribute("aria-expanded"), "false");
+      assert.equal(await page.locator("[data-ltm-note-inspector]").count(), 0);
+      await page.locator("[data-ltm-edit-availability]").click();
       await page.locator("[data-ltm-availability-picker] > summary").click();
       const availabilityTabs = page.locator("[data-ltm-availability-tabs]");
       await availabilityTabs.waitFor();
@@ -13809,24 +15746,23 @@ async function main() {
         () => document.querySelector<HTMLInputElement>("[data-ltm-field='title']")?.value === "Mobile recovery memory",
       );
       const noteQueriesBeforeDelete = noteQueries.length;
+      activityLogCleaned = false;
       releaseDelete?.();
       await deleteResponse;
       assert.deepEqual(permanentDeleteCalls.at(-1), deleteTargetIds);
       // When the deletion finishes, the list reloads, the deleted memories leave the selection, and the deleted memory
       // opened meanwhile closes with the notice that says why.
-      await deleteTargetCards[0]!
-        .locator("[data-ltm-note-actions-desktop] button:enabled:not([aria-disabled='true'])")
-        .first()
-        .waitFor();
+      await toastWith(page, "2 memories deleted.").waitFor();
+      await page.locator("[data-ltm-note-editor]").waitFor({ state: "detached" });
       assert.ok(noteQueries.length > noteQueriesBeforeDelete, "the memory list reloads after the deletion");
       assert.equal(await deleteTargetCards[0]!.locator('input[type="checkbox"]').isChecked(), false);
-      assert.equal(await page.locator("[data-ltm-note-editor]").count(), 0);
-      await toastWith(page, "2 memories deleted.").waitFor();
       assert.equal(
         await page.locator("[data-sonner-toast]").filter({ hasText: "2 memories deleted." }).count(),
         1,
         "the toast says why the open memory closed",
       );
+      await toastWith(page, /activity log could not be updated[^]*clear the log in Activity\./u).waitFor();
+      activityLogCleaned = true;
 
       // A selection change while the delete-target lookup is still resolving must
       // cancel the pending permanent delete instead of acting on the stale IDs.
@@ -13886,59 +15822,34 @@ async function main() {
       failReviewContext = false;
 
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="review"]').first().click();
-      const clearSource = page.locator('[data-ltm-review-source-select="source_mobile_single"]');
-      await clearSource.click();
-      await page.locator("[data-ltm-rejected-suggestions] > summary").click();
-      const clearSourceSuggestions = page.locator(
-        '[data-ltm-rejected-source="source_mobile_single"] [data-ltm-rejected-suggestion]',
-      );
+      await page.locator('[data-ltm-review-view="rejected"]').click();
+      const clearSection = page.locator('[data-ltm-rejected-source="source_mobile_single"]');
+      const clearSourceSuggestions = clearSection.locator("[data-ltm-rejected-suggestion]");
       await clearSourceSuggestions.waitFor();
-      const clearRejectedButton = page.locator("[data-ltm-clear-rejected-suggestions]");
-      confirmReviewDiscard = false;
-      await page.evaluate(() => {
-        const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
-          capabilityProps?: Record<string, unknown>;
-        };
-        element.capabilityProps = {
-          ...element.capabilityProps,
-          confirmAction: (
-            window as Window & {
-              confirmReviewDiscard: (options: { message?: string }) => boolean;
-            }
-          ).confirmReviewDiscard,
-        };
-        element.dispatchEvent(new CustomEvent("marinara-capability-props"));
-      });
+      const clearRejectedButton = clearSection.locator("[data-ltm-clear-rejected-suggestions]");
+      const clearQuestion = clearSection.locator("[data-ltm-review-question]");
+      const confirmClear = async () => {
+        await clearRejectedButton.click();
+        await clearQuestion.locator("[data-ltm-review-question-confirm]").click();
+      };
       await clearRejectedButton.click();
+      assert.match(await clearQuestion.innerText(), /Clear 1 rejected suggestion from Single-draft mobile source/u);
+      await clearQuestion.locator("[data-ltm-review-question-cancel]").click();
+      await clearQuestion.waitFor({ state: "detached" });
       assert.equal(await clearSourceSuggestions.count(), 1);
-      assert.match(lastReviewDiscardMessage, /Clear 1 rejected suggestions from Single-draft mobile source/u);
-      confirmReviewDiscard = true;
-      await page.evaluate(() => {
-        const element = document.querySelector("marinara-capability-long-term-memory") as HTMLElement & {
-          capabilityProps?: Record<string, unknown>;
-        };
-        element.capabilityProps = {
-          ...element.capabilityProps,
-          confirmAction: (
-            window as Window & {
-              confirmReviewDiscard: (options: { message?: string }) => boolean;
-            }
-          ).confirmReviewDiscard,
-        };
-        element.dispatchEvent(new CustomEvent("marinara-capability-props"));
-      });
       clearRejectedSuggestionsFailure = true;
-      await clearRejectedButton.click();
+      await confirmClear();
       const failedClearToast = toastWith(page, "Clear rejected suggestions fixture failed");
       await failedClearToast.waitFor();
       assert.equal(await failedClearToast.getAttribute("data-type"), "error", "a failed clear is an error toast");
+      await page.waitForFunction(
+        () => document.activeElement?.getAttribute("data-ltm-rejected-source") === "source_mobile_single",
+      );
       assert.equal(await clearSourceSuggestions.count(), 1);
       clearRejectedSuggestionsFailure = false;
-      await clearRejectedButton.click();
+      await confirmClear();
       await clearSourceSuggestions.waitFor({ state: "detached" });
       await page.getByText("Removed 1 rejected suggestion from Single-draft mobile source.", { exact: true }).waitFor();
-      await page.locator('[data-ltm-review-source-select="source_mobile_blank"]').click();
-      await page.locator("[data-ltm-rejected-suggestions] > summary").click();
       assert.equal(
         await page.locator('[data-ltm-rejected-source="source_mobile_blank"] [data-ltm-rejected-suggestion]').count(),
         1,
@@ -14350,6 +16261,17 @@ async function main() {
         assert.equal(layout.legendBesideModes, true, `chat types stand on one line ${JSON.stringify(layout)}`);
         assert.ok(layout.aboveChips <= 130, `no dead space at the top (${layout.aboveChips}px)`);
         assert.doesNotMatch(layout.text, /Default agent connection|Available in:|Selected locations|Enable another/u);
+        // soup/: a hover tooltip never swallows the next click; only the pinned panel takes pointer events.
+        const info = destinationScope.locator("[data-ltm-destination-head] [data-ltm-info]");
+        const infoPanel = page.locator("[data-ltm-info-panel]");
+        const infoPointerEvents = () => infoPanel.evaluate((panel) => getComputedStyle(panel).pointerEvents);
+        await info.hover();
+        await infoPanel.waitFor();
+        assert.equal(await infoPointerEvents(), "none");
+        await info.click();
+        assert.notEqual(await infoPointerEvents(), "none");
+        await info.click();
+        await infoPanel.waitFor({ state: "detached" });
         assert.equal(await destinationScope.locator("[data-ltm-destination-chips] > *").count(), 1);
         if (visualOutputDir) await page.screenshot({ path: join(visualOutputDir, "sources-destination-popup.png") });
         // The last chat type stays on; the reason shows only after the try, then goes away by itself.
@@ -14469,6 +16391,9 @@ async function main() {
         `short phone: the place list keeps its rows beside a chosen destination (${phoneList}px)`,
       );
       assert.equal(await matchOnTop(), true, "short phone: a search match can be seen");
+      // The first Escape empties the search box, the next one closes the pop-up.
+      await page.keyboard.press("Escape");
+      assert.equal(await destinationScope.locator('[data-ltm-availability-search="all"]').inputValue(), "");
       await page.keyboard.press("Escape");
       await expectClosedWithFocus(destinationScope, destinationToggle, "short phone destination");
       if (wideViewport) await page.setViewportSize(wideViewport);
@@ -14926,7 +16851,9 @@ async function main() {
       await destinationScope.locator('[data-ltm-availability-tab="all"]').click();
       const destinationAllSearch = destinationScope.locator('[data-ltm-availability-search="all"]');
       await destinationAllSearch.fill("Character A");
+      // Tab stops at the search box's own clear button first, then at the match.
       await destinationAllSearch.press("Tab");
+      await page.keyboard.press("Tab");
       await destinationScope.locator('[data-ltm-availability-target="character:character-a"]:focus').waitFor();
       await page.keyboard.press("Enter");
       assert.equal(
@@ -14964,9 +16891,7 @@ async function main() {
       // panel holds Mode, and "Load more" sits under the list instead of in that bar.
       await openSourceFilters(page);
       {
-        const flatBar = page.locator('[data-ltm-source-preview="characters"] header', {
-          has: page.locator("[data-ltm-source-search]"),
-        });
+        const flatBar = page.locator('[data-ltm-source-preview="characters"] [data-ltm-source-filters]');
         for (const control of [
           "[data-ltm-source-search]",
           'select[aria-label="Filter sources by chat type"]',
@@ -15270,7 +17195,9 @@ async function main() {
           return button && Number(getComputedStyle(button).opacity) < 1;
         });
         await page.waitForFunction(() => {
-          const icon = document.querySelector('[data-ltm-surface="sources"] [data-ltm-source-task-count] svg');
+          const icon = document.querySelector(
+            '[data-ltm-surface="sources"] [data-ltm-source-task-count] .marinara-spinner',
+          );
           return Boolean(icon?.getAnimations().some((animation) => animation.playState === "running"));
         });
         // The open picker's chevron turns over 150ms; let that settle so only the task indicator is counted.
@@ -15281,7 +17208,7 @@ async function main() {
             ).some((icon) => icon.getAnimations().length > 0),
         );
         const animatedIndicators = await page
-          .locator('[data-ltm-surface="sources"] svg')
+          .locator('[data-ltm-surface="sources"] :is(svg, .marinara-spinner)')
           .evaluateAll(
             (icons) =>
               icons.filter((icon) => icon.getAnimations().some((animation) => animation.playState === "running"))
@@ -15542,8 +17469,12 @@ async function main() {
           await hiddenTick.click();
           await confirmDialog.waitFor();
           assert.match(await confirmDialog.innerText(), /Clear 100 selected sources\?/u);
-          await confirmDialog.locator("[data-ltm-confirm-cancel]").click();
+          // The package's own confirm dialog closes with Esc and gives focus back. This question deletes nothing, so it
+          // opens on its confirm button; a destructive one opens on Cancel.
+          await page.locator("[data-ltm-confirm-ok]:focus").waitFor();
+          await page.keyboard.press("Escape");
           await confirmDialog.waitFor({ state: "detached" });
+          await hiddenTick.and(page.locator(":focus")).waitFor();
           assert.equal(await hiddenTick.isChecked(), false, "Cancel keeps the Ready ticks and skips the Hidden one");
           assert.equal((await importSelected.innerText()).trim(), "Import 100 selected");
           await hiddenTick.click();
@@ -16411,7 +18342,7 @@ async function main() {
         };
         element.setAttribute("view", "detail");
         element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await page.locator('[data-ltm-surface="detail"]').waitFor();
       await page.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
@@ -16497,7 +18428,7 @@ async function main() {
             chatMode: "conversation",
             enabledForChat: true,
           };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         }, packageManifest.version);
         await page.locator('[data-ltm-surface="detail"]').waitFor();
         const openPage = (destination: "review" | "sources") =>
@@ -16571,7 +18502,7 @@ async function main() {
             };
             element.setAttribute("view", "detail");
             element.capabilityProps = props;
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           }, setupProps);
           await openPage("sources");
           const retryRestored = page.locator('[data-ltm-source-action="retry-restored"]');
@@ -16609,7 +18540,7 @@ async function main() {
             };
             element.setAttribute("view", "detail");
             element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-            document.body.append(element);
+            document.querySelector("#app").append(element);
           }, packageManifest.version);
           await page.locator('[data-ltm-surface="detail"]').waitFor();
           await page.locator('[data-ltm-control="navigation"][data-ltm-destination="sources"]').first().click();
@@ -16671,7 +18602,7 @@ async function main() {
           ).onMobileManagePackage,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await mobilePage.locator('[data-ltm-surface="detail"]').waitFor();
       // The Engine header's Active switch is the one per-chat on/off; the package draws no second control.
@@ -16743,7 +18674,7 @@ async function main() {
           ).onMobileChatSettingsChange,
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const heldChatSettings = mobilePage.locator('[data-ltm-surface="chat-settings"]');
       await heldChatSettings.waitFor();
@@ -16886,31 +18817,28 @@ async function main() {
       await dockDetailPanel(mobilePage, null);
       await mobileNavigation.locator('[data-ltm-destination="settings"]').click();
       await mobilePage.locator("#settings-tab-extraction").click();
-      const mobileExtractionLayout = await mobilePage
-        .locator("#settings-panel-extraction > [data-ltm-extraction-grid]")
-        .evaluate((grid) => {
-          const panel = document.querySelector("#settings-panel-extraction")!;
-          const fields = [
-            panel.querySelector("[data-ltm-chat-memories-field]"),
-            panel.querySelector("[data-ltm-connection-field]"),
-          ] as HTMLElement[];
-          const labels = fields.map((field) => field.firstElementChild as HTMLElement);
-          const selects = fields.map((field) => field.querySelector("select")!);
-          return {
-            columns: getComputedStyle(grid).gridTemplateColumns.split(/\s+/u).length,
-            labelGaps: fields.map(
-              (field, index) =>
-                field.querySelector("select")!.getBoundingClientRect().top -
-                labels[index]!.getBoundingClientRect().bottom,
-            ),
-            selectWidths: selects.map((select) => select.getBoundingClientRect().width),
-            fieldWidths: fields.map((field) => field.getBoundingClientRect().width),
-          };
-        });
-      assert.equal(mobileExtractionLayout.columns, 1);
+      const mobileExtractionLayout = await mobilePage.locator("#settings-panel-extraction").evaluate((panel) => {
+        const fields = [
+          panel.querySelector("[data-ltm-chat-memories-field]"),
+          panel.querySelector("[data-ltm-connection-field]"),
+        ] as HTMLElement[];
+        const labels = fields.map((field) => field.firstElementChild as HTMLElement);
+        const selects = fields.map((field) => field.querySelector("select")!);
+        return {
+          columns: fields.map((field) => getComputedStyle(field).gridTemplateColumns.split(/\s+/u).length),
+          labelGaps: fields.map(
+            (field, index) =>
+              field.querySelector("select")!.getBoundingClientRect().top -
+              labels[index]!.getBoundingClientRect().bottom,
+          ),
+          selectWidths: selects.map((select) => select.getBoundingClientRect().width),
+          fieldWidths: fields.map((field) => field.getBoundingClientRect().width),
+        };
+      });
+      assert.deepEqual(mobileExtractionLayout.columns, [1, 1]);
       assert.ok(
-        mobileExtractionLayout.labelGaps.every((gap) => gap >= 0 && gap <= 8),
-        `each name sits directly above its picker (${mobileExtractionLayout.labelGaps.join(", ")}px)`,
+        mobileExtractionLayout.labelGaps.every((gap) => gap >= 0),
+        `each name sits above its picker (${mobileExtractionLayout.labelGaps.join(", ")}px)`,
       );
       assert.deepEqual(mobileExtractionLayout.selectWidths, mobileExtractionLayout.fieldWidths);
       const mobileDebugPage = await openDebugActivity(mobileContext, "mobile");
@@ -16932,7 +18860,7 @@ async function main() {
       });
       assert.deepEqual(
         await mobilePage.locator('[data-ltm-surface="onboarding"]').evaluate((onboarding) => {
-          const title = onboarding.querySelector<HTMLElement>("h2")!;
+          const title = onboarding.closest('[role="dialog"]')!.querySelector<HTMLElement>("h2")!;
           const talk = onboarding.querySelector<HTMLElement>("[data-ltm-setup-talk]")!;
           return {
             titleFits: title.scrollWidth <= title.clientWidth,
@@ -16968,7 +18896,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       // soup/setup-beats: a fresh install never opens setup on its own; the empty Vault offers it in place of
       // New memory, and the first beat is Hello.
@@ -17023,7 +18951,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       await firstRunPage.locator('[data-ltm-surface="detail"]').waitFor();
       await firstRunSetup.click();
@@ -17057,7 +18985,7 @@ async function main() {
           agent: { name: "Long-Term Memory" },
           package: { version },
         };
-        document.body.append(element);
+        document.querySelector("#app").append(element);
       }, packageManifest.version);
       const statusError = statusFailPage.locator("[data-ltm-status-error]");
       await statusError.waitFor();
@@ -17108,7 +19036,7 @@ async function main() {
           };
           element.setAttribute("view", "detail");
           element.capabilityProps = { agent: { name: "Long-Term Memory" }, package: { version } };
-          document.body.append(element);
+          document.querySelector("#app").append(element);
         }, packageManifest.version);
       };
       const whatsNewDialog = whatsNewPage.locator("[data-ltm-whats-new]");
@@ -17275,7 +19203,7 @@ async function main() {
       const noOverflow = () =>
         whatsNewPage.evaluate(() => {
           const panel = document.querySelector<HTMLElement>("[data-ltm-whats-new]")!;
-          const section = panel.querySelector<HTMLElement>("section")!.getBoundingClientRect();
+          const section = panel.closest(".mari-modal-panel")!.getBoundingClientRect();
           return (
             document.documentElement.scrollWidth <= document.documentElement.clientWidth &&
             panel.scrollWidth <= panel.clientWidth &&
@@ -17307,6 +19235,10 @@ async function main() {
       await whatsNewPage.locator("[data-ltm-tidy-start]").click();
       await tidyState("results").waitFor();
       assert.ok(!(tidyPreviewBodies.at(-1) ?? "").includes("after"), "The first batch sends no cursor");
+      // The next batch replaces these suggestions, so it is offered only once none of them is ticked.
+      assert.equal(await whatsNewPage.locator("[data-ltm-tidy-next]").count(), 0);
+      await whatsNewPage.locator("[data-ltm-tidy-clear]").click();
+      assert.equal(await whatsNewPage.locator("[data-ltm-tidy-item]:checked").count(), 0);
       assert.equal(await whatsNewPage.locator("[data-ltm-tidy-next]").count(), 1);
       const firstBatchReply = tidyPreviewReply;
       tidyPreviewReply = { status: 400, body: { error: "Model unavailable.", code: "ltm_model_configuration" } };

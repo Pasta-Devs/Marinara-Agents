@@ -298,8 +298,9 @@ assert.match(
 // A third account-list surface (Studio, in addition to Discover/feed-viewer and the viewer
 // context) has grown its own viewer-actor filter since; not all of them chain a second condition
 // with "&&", so count the filter call itself rather than that one syntactic shape.
+// The creator picker is the fourth: a persona's viewer actor is no page, so it is not a Creator that exists already.
 const viewerActorFilters = [...routes.matchAll(/!isSlurpViewerActorAccount\(account\)/gu)];
-assert.equal(viewerActorFilters.length, 3, "every visible-account filter must exclude viewer actors");
+assert.equal(viewerActorFilters.length, 4, "every visible-account filter must exclude viewer actors");
 
 // ── Repeated likes ───────────────────────────────────────
 

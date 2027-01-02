@@ -1,4 +1,4 @@
-// Pixelforge 0.16.10 — Marinara Engine game-surface Experience (single-file client bundle)
+// Pixelforge 0.16.12 — Marinara Engine game-surface Experience (single-file client bundle)
 // Built from packages/pixelforge/src (20 modules) by scripts/build-pixelforge-package.mjs. Do not edit; edit src/ and rebuild.
 (() => {
 "use strict";
@@ -185,6 +185,21 @@ PF.api = {
       // non-JSON error body (proxy page, empty 5xx) — the ladder treats it as failure
     }
     return { status: res.status, body: payload };
+  },
+  /** Returns the send function of ONE generation call, whose `body` carries the
+   *  player's whole text. An older Engine refuses a `userContent` over 8,000
+   *  characters with a 400, and a prompt too large for the model's window comes
+   *  back as a 422 "context_limit". Either one sends the call once more with the
+   *  `shortened` text, and every later send keeps it. A text that needed no
+   *  shortening is never sent twice. */
+  experienceGenerationSender(chatId, body, shortened, signal) {
+    return async () => {
+      const response = await PF.api.postExperienceGeneration(chatId, body, signal);
+      const tooLong = response.status === 400 || (response.status === 422 && response.body?.code === "context_limit");
+      if (!tooLong || body.userContent === shortened) return response;
+      body = { ...body, userContent: shortened };
+      return PF.api.postExperienceGeneration(chatId, body, signal);
+    };
   },
   async getSpatial(chatId) {
     const res = await fetch(`/api/chats/${encodeURIComponent(chatId)}/spatial-context`, {
@@ -2968,9 +2983,10 @@ PF.brief = (() => {
     }
   }
 
-  /** The route caps userContent at 8,000 chars and 400s past it — a hard
-   *  contract, so an unbounded wizard Setting must be clamped here or the
-   *  most detailed settings would silently forfeit generation. */
+  /** The SHORTENED text, sent only after the whole one was refused: an Engine
+   *  before Marinara-Engine#12158 answers 400 past 8,000 chars of userContent, and
+   *  a prompt too large for the model's window answers "context_limit". Without it
+   *  the most detailed settings would forfeit generation there. */
   const capPreferences = (text) =>
     typeof text === "string" && text.length > 7_800 ? `${text.slice(0, 7_800)}…` : text;
 
@@ -3025,10 +3041,12 @@ PF.brief = (() => {
   }
 
   /** The one #5135 generation call with its failure ladder:
-   *  bounded wait; one wait-out on the server's documented-transient 409
-   *  chat_busy; one plain re-roll on truncation (the route's maxTokens is
-   *  min()-only — "never a raise" — so a numeric override could only shrink
-   *  the budget); salvage of the LONGEST truncated raw seen across attempts.
+   *  bounded wait; the player's whole text first and the shortened one once if
+   *  that is refused (`PF.api.experienceGenerationSender`); one wait-out on the
+   *  server's documented-transient 409 chat_busy; one plain re-roll on truncation
+   *  (the route's maxTokens is min()-only — "never a raise" — so a numeric
+   *  override could only shrink the budget); salvage of the LONGEST truncated raw
+   *  seen across attempts.
    *
    *  Returns a SEALED brief for the two outcomes that produce a REAL one —
    *  success and salvage — and NULL for every failure, so the caller leaves the
@@ -3046,8 +3064,8 @@ PF.brief = (() => {
    *  false in the one case a player cannot undo: the key is written, the chat is
    *  permanently a themed default, and the three paragraphs of setting they wrote
    *  are gone with no way back. The paid-call worry is also nearly hypothetical
-   *  now — capPreferences clamps to 7,800 against the route's 8,000 cap, so the
-   *  reachable 400 is a contract bug rather than a long setting.
+   *  now — a long setting refused with a 400 is sent again shortened, so a 400
+   *  that reaches the player is a contract bug rather than a long setting.
    *
    *  `onFailure(kind)` reports WHY, once, so the retry screen can say something
    *  truer than "something went wrong" — a deterministic refusal and a busy engine
@@ -3084,24 +3102,24 @@ PF.brief = (() => {
       // which is the only door the wizard's derived answer has.
       const base = {
         instructions: guidance({ lore: loreIds.length > 0 }),
-        userContent: capPreferences(preferences),
+        userContent: preferences,
         schema: schema(),
         ...(loreIds.length ? { lorebookEntryIds: loreIds } : {}),
       };
-      let response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+      const send = PF.api.experienceGenerationSender(chatId, base, capPreferences(preferences), controller.signal);
+      let response = await send();
       if (response.status === 409) {
         // chat_busy ships Retry-After: 15 — wait it out once inside the budget
         // (busyWaitMs is a timer seam so the harness never sleeps for real).
         await new Promise((resolve) => setTimeout(resolve, busyWaitMs));
-        if (!controller.signal.aborted)
-          response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+        if (!controller.signal.aborted) response = await send();
       }
       const rawOf = (r) =>
         r.status === 422 && r.body?.truncated && typeof r.body.raw === "string" ? r.body.raw : null;
       let bestRaw = rawOf(response);
       if (response.status === 422 && response.body?.truncated) {
         onProgress?.("Generating your world… (one more try)");
-        response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+        response = await send();
         const retryRaw = rawOf(response);
         if (retryRaw && (!bestRaw || retryRaw.length > bestRaw.length)) bestRaw = retryRaw;
       }
@@ -17521,9 +17539,9 @@ PF.save = {
           // rather than the preferences on purpose: the server resolves the ids
           // itself — macros, scope exclusions, the eligibility gates, the
           // before/depth/after ordering — and appends the result to the system
-          // message, so the entries never compete with the player's own
-          // preferences against that field's 8,000-character cap. Empty is the
-          // ordinary case and sends no key at all.
+          // message, so an older Engine's 8,000-character limit on the
+          // preferences never counts them. Empty is the ordinary case and sends
+          // no key at all.
           lorebookEntryIds: this._configLoreEntryIds(meta),
           onFailure: (kind, detail) => {
             failure = kind;
@@ -19901,23 +19919,26 @@ PF.pack = (() => {
   // The #5135 walls this call is composed against (FROZEN)
   // Not tuning and not ours: they are the route's, they are the same three the
   // brief call is written to, and they are written down here because the digest
-  // split below is arithmetic ON them. `userContent` is capped at 8,000 chars and
-  // the route 400s past it; `instructions` at 16,000; the schema at 8,000
-  // SERIALIZED and it is ADVISORY on Anthropic and the sidecar — the tolerant
-  // parser is the contract, which is why seal-time validate() is the only one.
+  // split below is arithmetic ON them. An Engine before
+  // Marinara-Engine#12158 caps `userContent` at 8,000 chars and `instructions` at
+  // 16,000 and 400s past them. A newer one checks the finished prompt against the
+  // model's window instead, so USER_CONTENT_CAP shapes the SHORTENED text and not
+  // the one sent first. The schema is capped at 8,000 SERIALIZED and it is ADVISORY
+  // on Anthropic and the sidecar — the tolerant parser is the contract, which is
+  // why seal-time validate() is the only one.
   const USER_CONTENT_CAP = 8_000;
   const INSTRUCTIONS_CAP = 16_000;
   const SCHEMA_CAP = 8_000;
   // What the split holds back from the cap for its own joiner and ellipsis, and
-  // for a route that counts a byte we do not. 18-brief clips preferences at 7,800
-  // against the same 8,000 for the same 200-char reason; this is that margin,
+  // for a route that counts a byte we do not. 18-brief shortens preferences to
+  // 7,800 against the same 8,000 for the same 200-char reason; this is that margin,
   // named rather than spelled, because here it is subtracted from a running total
   // instead of from a constant.
   const USER_CONTENT_MARGIN = 200;
 
   /** THE DIGEST — the world this pack is being written FOR, in the model's own
-   *  reading order. It goes FIRST in `userContent` and the player's
-   *  preferences clip against what is left, and that order is the whole design:
+   *  reading order. It goes FIRST in `userContent`, and in the shortened text the
+   *  player's preferences clip against what is left. That order is the whole design:
    *  the pack's job is to sound like THIS settlement's people, so the facts it
    *  must not contradict are the ones that may never be the half that gets cut.
    *
@@ -20032,12 +20053,13 @@ PF.pack = (() => {
     return out.join("\n");
   }
 
-  /** The digest first, then whatever room is left for the player's own setting
-   *  text. The route 400s past 8,000 chars, so this is a hard clip and not a
-   *  preference: an unbounded wizard Setting must cost the player the tail of
-   *  their own description rather than the whole request.
+  /** The digest first, then the player's own setting text. With `cap` at Infinity
+   *  this is the whole text, which `generate` sends first. The default cap makes
+   *  the SHORTENED text, for an Engine or a model window that refused the whole
+   *  one: there a long Setting costs the player the tail of their own description
+   *  rather than the whole request.
    *
-   *  The brief call clips at a CONSTANT 7,800 because it sends nothing else; this
+   *  The brief call shortens to a CONSTANT 7,800 because it sends nothing else; this
    *  one subtracts the digest first, so the same margin is arithmetic here. The
    *  preferences are what lose their tail: the digest is the half the pack must
    *  not contradict, so it is cut only when it is the thing that does not fit.
@@ -20047,13 +20069,13 @@ PF.pack = (() => {
    *  that is a round-tripped object off chat metadata, not the one the seal
    *  produced. 18-brief's own byte budget bounds what IT writes; it bounds
    *  nothing about a hand-edited save or a forward build whose cast cap is
-   *  wider. A digest over the cap would 400 the route on every attempt and hand
-   *  that chat a retry button that can never work, so it clips like everything
-   *  else here and the request stays legal. */
-  function composeUserContent(digestText, preferences) {
-    const headRoom = USER_CONTENT_CAP - USER_CONTENT_MARGIN;
+   *  wider. A digest over the cap would 400 an older route on every attempt and
+   *  hand that chat a retry button that can never work, so it clips like
+   *  everything else here and the shortened request stays legal. */
+  function composeUserContent(digestText, preferences, cap = USER_CONTENT_CAP) {
+    const headRoom = cap - USER_CONTENT_MARGIN;
     const head = digestText.length > headRoom ? digestText.slice(0, headRoom) : digestText;
-    const room = USER_CONTENT_CAP - head.length - USER_CONTENT_MARGIN;
+    const room = cap - head.length - USER_CONTENT_MARGIN;
     const prefs = typeof preferences === "string" ? preferences : "";
     if (!prefs.trim() || room <= 0) return head;
     const clipped = prefs.length > room ? `${prefs.slice(0, room)}…` : prefs;
@@ -21583,13 +21605,14 @@ PF.pack = (() => {
 
     // generate(): the second generation call
     /** THE SECOND #5135 CALL, and it is 18-brief `generate`'s TWIN rather than its
-     *  cousin: same bounded wait, same one wait-out on the documented-transient
-     *  409, same single same-base re-roll on truncation, same salvage of the
-     *  LONGEST truncated raw seen across attempts, same `onFailure(kind)` reported
-     *  once. The ladder is FROZEN at one re-roll and a salvage (#5135) — there is
-     *  no degrade-the-ask rung, because the only thing left to degrade would be
-     *  the digest, and a pack written against a world we described less accurately
-     *  is worse than no pack at all.
+     *  cousin: same bounded wait, same whole text first and shortened text once if
+     *  that is refused, same one wait-out on the documented-transient 409, same
+     *  single re-roll on truncation, same salvage of the LONGEST truncated raw seen
+     *  across attempts, same `onFailure(kind)` reported once. The ladder is FROZEN
+     *  at one re-roll and a salvage (#5135) — nothing past the shortened Setting is
+     *  degraded, because the only thing left to degrade would be the digest, and a
+     *  pack written against a world we described less accurately is worse than no
+     *  pack at all.
      *
      *  It returns a SEALED pack for the two outcomes that produce a real one and
      *  NULL for every failure, so the caller holds the gate and the retry is free.
@@ -21621,6 +21644,7 @@ PF.pack = (() => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), budgetMs);
       try {
+        const digestText = digest(brief, PF.weather.axesFor(brief, seed, theme));
         const base = {
           instructions: guidance(theme),
           // THE DIGEST FIRST, the player's own words after.
@@ -21633,29 +21657,30 @@ PF.pack = (() => {
           // exactly the worlds that pay for a pack. `axesFor` is pure and it is
           // the same derivation the compile will run: same brief, same seed, same
           // theme, same answer, whichever of them happens first.
-          userContent: composeUserContent(digest(brief, PF.weather.axesFor(brief, seed, theme)), preferences),
+          userContent: composeUserContent(digestText, preferences, Infinity),
           schema: schema(),
         };
+        const shortened = composeUserContent(digestText, preferences);
+        const send = PF.api.experienceGenerationSender(chatId, base, shortened, controller.signal);
         // ONE DOOR. Everything the route hands back that is an object at all goes
         // through validate(), array roots included — that is the case validate's
         // own "transport: non-object root replaced" repair is written for, and a
         // pre-check here that answered it first would be a second reading of the
         // same shape, one screen from the first.
         const seal = (data) => (data && typeof data === "object" ? this.validate(data, { theme, seed, brief }) : null);
-        let response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+        let response = await send();
         if (response.status === 409) {
           // chat_busy ships Retry-After: 15 — wait it out once inside the budget
           // (busyWaitMs is a timer seam so the harness never sleeps for real).
           await new Promise((resolve) => setTimeout(resolve, busyWaitMs));
-          if (!controller.signal.aborted)
-            response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+          if (!controller.signal.aborted) response = await send();
         }
         const rawOf = (r) =>
           r.status === 422 && r.body?.truncated && typeof r.body.raw === "string" ? r.body.raw : null;
         let bestRaw = rawOf(response);
         if (response.status === 422 && response.body?.truncated) {
           onProgress?.("Writing what your world has to say… (one more try)");
-          response = await PF.api.postExperienceGeneration(chatId, base, controller.signal);
+          response = await send();
           const retryRaw = rawOf(response);
           if (retryRaw && (!bestRaw || retryRaw.length > bestRaw.length)) bestRaw = retryRaw;
         }

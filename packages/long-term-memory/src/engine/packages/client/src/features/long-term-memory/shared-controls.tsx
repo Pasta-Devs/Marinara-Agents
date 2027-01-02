@@ -6,22 +6,30 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ComponentProps,
   type FocusEvent,
   type HTMLAttributes,
   type MouseEvent,
   type ReactNode,
-  type SVGAttributes,
 } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Check, Info, Loader2, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { Check, Info, ListFilter, RefreshCw, TriangleAlert, X, type LucideIcon } from "lucide-react";
+import { Checkbox } from "../../components/ui/Checkbox";
+import { Modal } from "../../components/ui/Modal";
+import { Spinner as HostSpinner } from "../../components/ui/Spinner";
 import { LtmLocalizationProvider, useLtmTranslation } from "./localization";
-import { sourceCheckboxClass } from "./sources/source-shared";
 import type { CapabilityProps } from "./types";
 
 let activePopover: { id: string; close: () => void } | null = null;
 
-export const inputClass = "mari-editor-field min-h-11 w-full px-3 text-sm";
+/**
+ * The height of a button or field: 2.25rem in a wide window with only a mouse, 2.75rem on touch, in a narrow window and
+ * wherever `ltmControlCss` isn't on the page.
+ */
+export const controlHeight = "var(--ltm-control, 2.75rem)";
+
+export const inputClass = "ltm-field mari-editor-field w-full px-3 text-sm";
 // py-1, not py-2: on touch devices the Engine sets field text to 16px (no iOS focus zoom), and the field must stay 36px.
 export const compactInputClass = "mari-chrome-field min-h-9 w-full !rounded-md px-3 py-1 text-xs";
 // `relative` paints the field above a compact info button's enlarged hit area.
@@ -74,6 +82,91 @@ export function useTabColumns(row: HTMLElement | null, wideRem: number, narrowRe
   return columns;
 }
 
+/** The pressed look of a full-height `Button`: a light primary tint keeps its text readable, and the border shows it is on. */
+export function pressedButtonStyle(pressed: boolean) {
+  return pressed
+    ? {
+        background: "color-mix(in srgb, var(--primary) 16%, transparent)",
+        borderColor: "var(--primary)",
+      }
+    : undefined;
+}
+
+/** The look of the list row whose item is open beside the list: a tint and a thin outline. Its title is also bold, so it doesn't rest on colour alone. */
+export function openRowStyle(open: boolean) {
+  return open
+    ? {
+        background: "color-mix(in srgb, var(--primary) 12%, transparent)",
+        boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent)",
+      }
+    : undefined;
+}
+
+/** The Engine's `Tabs` as a short joined row: each icon beside its name, and a little more room than its full-width rows. */
+export const joinedTabsProps = {
+  inlineIcons: true,
+  className: "ltm-joined ltm-joined--snug",
+  tabClassName: "px-2.5 text-[0.6875rem] whitespace-nowrap",
+} as const;
+
+/**
+ * A few views of one page, or a filter's choices, as the Engine's one joined row. As wide as its names, or all of its
+ * row with `fill`. `value` is null when none of the choices is on; the Engine's `Tabs` always need one.
+ */
+export function JoinedSwitch<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  fill = false,
+  ...data
+}: {
+  label: string;
+  options: readonly {
+    id: T;
+    label: string;
+    icon?: LucideIcon;
+    count?: number;
+    buttonProps?: ButtonHTMLAttributes<HTMLButtonElement> & Record<`data-${string}`, string | boolean | undefined>;
+  }[];
+  value: T | null;
+  onChange: (value: T) => void;
+  fill?: boolean;
+} & Record<`data-${string}`, string | boolean | undefined>) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      {...data}
+      className={`mari-chrome-segmented ltm-joined${fill ? "" : " ltm-joined--snug"}`}
+      style={{
+        gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+        width: fill ? "100%" : "max-content",
+        maxWidth: "100%",
+      }}
+    >
+      {options.map(({ id, label: name, icon: Icon, count, buttonProps }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          {...buttonProps}
+          onClick={() => onChange(id)}
+          className={`mari-chrome-segmented__button min-w-0 ${joinedTabsProps.tabClassName} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]${buttonProps?.["aria-disabled"] ? " opacity-50" : ""}`}
+        >
+          {Icon ? <Icon aria-hidden="true" size="0.875rem" className="shrink-0" /> : null}
+          <span className="min-w-0 truncate">{name}</span>
+          {count === undefined ? null : (
+            <span className="shrink-0 rounded-full bg-[color-mix(in_srgb,var(--foreground)_10%,transparent)] px-1.5 text-[0.625rem] font-semibold tabular-nums leading-4">
+              {count}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -110,8 +203,8 @@ export const Button = forwardRef<
       ref={ref}
       type="button"
       data-ltm-control="button"
-      className={`mari-editor-action min-h-11 px-3 ${props["aria-disabled"] ? "opacity-50" : ""} ${tone} ${className}`}
-      style={className.includes("mari-editor-action--compact") ? style : { minHeight: "2.75rem", ...style }}
+      className={`mari-editor-action px-3 ${props["aria-disabled"] ? "opacity-50" : ""} ${tone} ${className}`}
+      style={className.includes("mari-editor-action--compact") ? style : { minHeight: controlHeight, ...style }}
       {...props}
     >
       {children}
@@ -119,34 +212,40 @@ export const Button = forwardRef<
   );
 });
 
-export function IconButton({
-  icon: Icon,
-  label,
-  destructive = false,
-  iconSize = "0.875rem",
-  iconClassName,
-  className = "",
-  ...props
-}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
-  icon: LucideIcon;
-  label: string;
-  destructive?: boolean;
-  iconSize?: string;
-  iconClassName?: string;
-}) {
+export const IconButton = forwardRef<
+  HTMLButtonElement,
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+    icon: LucideIcon;
+    label: string;
+    destructive?: boolean;
+    iconSize?: string;
+    iconClassName?: string;
+  }
+>(function IconButton(
+  { icon: Icon, label, destructive = false, iconSize = "0.875rem", iconClassName, className = "", style, ...props },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       title={label}
       data-ltm-control="icon-button"
-      className={`mari-editor-action h-11 min-h-11 w-11 min-w-11 shrink-0 p-0 ${props["aria-disabled"] ? "opacity-50" : ""} ${destructive ? "mari-editor-action--danger" : ""} ${className}`}
+      className={`mari-editor-action shrink-0 p-0 ${props["aria-disabled"] ? "opacity-50" : ""} ${destructive ? "mari-editor-action--danger" : ""} ${className}`}
+      style={{
+        height: controlHeight,
+        minHeight: controlHeight,
+        width: controlHeight,
+        minWidth: controlHeight,
+        ...style,
+      }}
       {...props}
     >
       <Icon aria-hidden="true" size={iconSize} className={iconClassName} />
     </button>
   );
-}
+});
 
 export function ClickSurface({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={`focus-within:ring-2 focus-within:ring-[var(--ring)] ${className}`} {...props} />;
@@ -208,8 +307,14 @@ const REMOVABLE_FOCUSABLE =
 // Removing a chip unmounts its focused button, so focus moves to the chip now in its place, else
 // the previous chip, else the first control after the chip list. That control is looked up after the re-render, so
 // a picker that takes the last chip's place gets focus, not the control that followed the list before. When onRemove
-// focuses a control itself (Clear linked memory focuses the link search), focus stays there.
-function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () => void) {
+// focuses a control itself (Clear linked memory focuses the link search), or the button never took focus (the keyword
+// field keeps it), focus stays there. A list that isn't chips
+// marks its rows with the same two attributes, and can name the control that takes focus after its last row.
+export function removeAndKeepFocus(
+  event: MouseEvent<HTMLButtonElement>,
+  onRemove: () => void,
+  afterLast?: HTMLElement | null,
+) {
   const button = event.currentTarget;
   const list = button.closest("[data-ltm-pill]")?.parentElement;
   if (!list) return onRemove();
@@ -217,12 +322,11 @@ function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () =
   // A live range keeps the place just after the list, even when the list unmounts with its last chip.
   const afterList = document.createRange();
   afterList.setStartAfter(list);
-  const focusedBefore = document.activeElement;
   onRemove();
   requestAnimationFrame(() => {
     const focused = document.activeElement;
     if (
-      focused !== focusedBefore &&
+      focused !== button &&
       focused !== document.body &&
       focused instanceof HTMLElement &&
       focused.getClientRects().length > 0
@@ -231,6 +335,7 @@ function removeAndKeepFocus(event: MouseEvent<HTMLButtonElement>, onRemove: () =
     const remaining = list.isConnected ? [...list.querySelectorAll<HTMLElement>("[data-ltm-pill-remove]")] : [];
     const target =
       remaining[Math.min(index, remaining.length - 1)] ??
+      afterLast ??
       [...document.querySelectorAll<HTMLElement>(REMOVABLE_FOCUSABLE)].find(
         (element) => afterList.comparePoint(element, 0) === 1 && element.getClientRects().length > 0,
       );
@@ -394,11 +499,11 @@ export function InfoPopover({
         aria-controls={open ? `${id}-panel` : undefined}
         aria-describedby={open && !pinned ? `${id}-panel` : undefined}
         data-ltm-info={label}
-        className={`${compact ? "h-7 w-7" : "h-11 w-11"} inline-flex shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]`}
+        className={`${compact ? "h-7 w-7 " : ""}inline-flex shrink-0 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]`}
         style={
           compact
             ? { position: "relative", height: "1.75rem", width: "1.75rem", flexShrink: 0 }
-            : { height: "2.75rem", width: "2.75rem", flexShrink: 0 }
+            : { height: controlHeight, width: controlHeight, flexShrink: 0 }
         }
         onMouseEnter={show}
         onMouseLeave={scheduleClose}
@@ -448,24 +553,10 @@ export function InfoPopover({
   );
 }
 
-export function NumberField({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-  disabled = false,
-  busy = false,
-  help,
-  hint,
-  unit,
-  compact = false,
-  placeholder,
-  integer = false,
-  liveCommit = false,
-}: {
-  label: string;
+/** What is wrong with a typed number until the field is left; `value` is what an emptied field goes back to. */
+export type NumberProblem = { kind: "empty"; value: string } | { kind: "range" } | null;
+
+type NumberInputProps = {
   /** `null` is a value not yet known: the field stays empty (showing `placeholder`) instead of an invented number. */
   value: number | null;
   min: number;
@@ -475,11 +566,6 @@ export function NumberField({
   disabled?: boolean;
   /** A save is in flight: stay focusable (aria-disabled, read-only) instead of dropping focus like `disabled`. */
   busy?: boolean;
-  help?: ReactNode;
-  /** Muted lines under the input, read with it (`aria-describedby`); use instead of `help` when the text is short. */
-  hint?: ReactNode;
-  /** A short suffix beside the input, such as "tokens". */
-  unit?: string;
   compact?: boolean;
   placeholder?: string;
   /** Whole numbers only: a typed decimal is rounded after the clamp, before it is shown or reported. */
@@ -489,13 +575,46 @@ export function NumberField({
    * sees it at once. An empty, out-of-range or non-whole draft waits for the commit, which keeps its revert and clamp.
    */
   liveCommit?: boolean;
+};
+
+/** The number box of `NumberField`, for a layout that places the name and hint itself. */
+export function NumberInput({
+  id,
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  disabled = false,
+  busy = false,
+  compact = false,
+  placeholder,
+  integer = false,
+  liveCommit = false,
+  className = "",
+  onProblem,
+  ...aria
+}: NumberInputProps & {
+  id: string;
+  className?: string;
+  /** Called when the draft becomes unusable, and with `null` once it is usable again. */
+  onProblem?: (problem: NumberProblem) => void;
+  "aria-labelledby": string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: boolean;
 }) {
-  const id = useId();
   const valueText = value === null ? "" : String(value);
   const [text, setText] = useState(valueText);
   const committedText = useRef(valueText);
   // The value when editing began: a live-committed draft that is then emptied or escaped goes back to it, not to a prefix.
   const editStart = useRef(valueText);
+  const inRange = (next: number) =>
+    Number.isFinite(next) && next >= min && next <= max && (!integer || Number.isInteger(next));
+  const problem = !text.trim() ? "empty" : inRange(Number(text)) ? null : "range";
+  useEffect(() => {
+    onProblem?.(problem === "empty" ? { kind: problem, value: editStart.current } : problem && { kind: problem });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new callback identity is not a new problem
+  }, [problem]);
   const restoreEditStart = () => {
     const start = editStart.current;
     if (!liveCommit || !start.trim() || start === committedText.current) return false;
@@ -524,24 +643,24 @@ export function NumberField({
     setText(draft);
     if (!liveCommit || !draft.trim()) return;
     const next = Number(draft);
-    if (!Number.isFinite(next) || next < min || next > max || (integer && !Number.isInteger(next))) return;
+    if (!inRange(next)) return;
     if (String(next) === committedText.current) return;
     committedText.current = String(next);
     onChange(next);
   };
-  useEffect(() => {
+  // Before paint: Undo focuses the field on the next frame, and focusing it takes the text as the edit's start.
+  useLayoutEffect(() => {
     // A live-committed draft already reads as typed; only a value that came from elsewhere replaces the text.
     const external = committedText.current !== valueText;
     committedText.current = valueText;
     if (external) setText(valueText);
   }, [valueText]);
-  const input = (
+  return (
     <input
       id={id}
-      aria-labelledby={`${id}-label`}
-      aria-describedby={hint ? `${id}-hint` : undefined}
+      {...aria}
       data-ltm-control="number"
-      className={`${compact ? compactInputClass : inputClass}${unit ? " min-w-0" : ""}${busy ? " opacity-50" : ""}`}
+      className={`${compact ? compactInputClass : inputClass}${className ? ` ${className}` : ""}${busy ? " opacity-50" : ""}`}
       style={{ ...(compact ? compactInputStyle : null), width: compact ? "min(100%, 8rem)" : "min(100%, 9rem)" }}
       type="number"
       value={text}
@@ -568,6 +687,33 @@ export function NumberField({
       }}
     />
   );
+}
+
+export function NumberField({
+  label,
+  help,
+  hint,
+  unit,
+  ...input
+}: {
+  label: string;
+  help?: ReactNode;
+  /** Muted lines under the input, read with it (`aria-describedby`); use instead of `help` when the text is short. */
+  hint?: ReactNode;
+  /** A short suffix beside the input, such as "tokens". */
+  unit?: string;
+} & NumberInputProps) {
+  const id = useId();
+  const { compact = false } = input;
+  const box = (
+    <NumberInput
+      {...input}
+      id={id}
+      className={unit ? "min-w-0" : ""}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={hint ? `${id}-hint` : undefined}
+    />
+  );
   return (
     <div className={`space-y-1 font-semibold ${compact ? "text-[0.625rem]" : "text-xs"}`}>
       <span className="flex items-center gap-1 text-[var(--foreground)]">
@@ -576,13 +722,13 @@ export function NumberField({
       </span>
       {unit ? (
         <div className="flex items-center gap-2">
-          {input}
+          {box}
           <span aria-hidden="true" data-ltm-unit className="shrink-0 font-normal text-[var(--muted-foreground)]">
             {unit}
           </span>
         </div>
       ) : (
-        input
+        box
       )}
       {hint ? (
         <div
@@ -591,88 +737,6 @@ export function NumberField({
           className="space-y-0.5 text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
         >
           {hint}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** A dial for a value people tune by feel (a weight, a threshold): the label row reads the value out, and optional ends say which way is which. */
-export function SliderField({
-  label,
-  value,
-  min,
-  max,
-  step,
-  onChange,
-  help,
-  hint,
-  ends,
-  disabled = false,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (value: number) => void;
-  help?: ReactNode;
-  /** One muted line under the label, read with the track; use instead of `help` when the text is short. */
-  hint?: string;
-  /** What the low and high ends mean, shown under the track and read with it. */
-  ends?: [low: string, high: string];
-  disabled?: boolean;
-}) {
-  const id = useId();
-  // Two decimals unless the value needs a third (preset weights such as 0.105).
-  const readout = value.toFixed(Math.round(value * 1000) % 10 ? 3 : 2);
-  return (
-    <div className="space-y-1 text-xs font-semibold">
-      <span className="flex items-center gap-1 text-[var(--foreground)]">
-        <span id={`${id}-label`}>{label}</span>
-        {help ? <InfoPopover label={label} content={help} /> : null}
-        <output
-          htmlFor={id}
-          data-ltm-slider-readout
-          className="ml-auto tabular-nums font-normal text-[var(--muted-foreground)]"
-        >
-          {readout}
-        </output>
-      </span>
-      <input
-        id={id}
-        type="range"
-        data-ltm-control="slider"
-        aria-labelledby={`${id}-label`}
-        aria-describedby={
-          [hint ? `${id}-hint` : null, ends ? `${id}-ends` : null].filter(Boolean).join(" ") || undefined
-        }
-        aria-valuetext={readout}
-        className="block min-h-11 w-full cursor-pointer accent-[var(--primary)]"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        disabled={disabled}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      {hint ? (
-        <div
-          id={`${id}-hint`}
-          data-ltm-field-hint
-          className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-        >
-          {hint}
-        </div>
-      ) : null}
-      {ends ? (
-        <div
-          id={`${id}-ends`}
-          data-ltm-slider-ends
-          className="flex justify-between gap-2 text-[0.625rem] font-normal text-[var(--muted-foreground)]"
-        >
-          <span>{ends[0]}</span>
-          <span className="text-right">{ends[1]}</span>
         </div>
       ) : null}
     </div>
@@ -713,12 +777,13 @@ export function StatusSurface({
       role={tone === "danger" ? "alert" : "status"}
       aria-live="polite"
       data-ltm-status={tone}
-      className={`${compact ? `rounded-md border ${borderColor ? "" : "border-[var(--border)]"} bg-[var(--background)]/75 px-2 py-1.5 text-[0.625rem]` : "mari-editor-panel mari-editor-panel--soft min-h-11 px-3 py-2 text-xs"} flex items-center gap-2 ${toneClass} ${className}`}
+      className={`${compact ? `rounded-md border ${borderColor ? "" : "border-[var(--border)]"} bg-[var(--background)]/75 px-2 py-1.5 text-[0.625rem]` : "mari-editor-panel mari-editor-panel--soft px-3 py-2 text-xs"} flex items-center gap-2 ${toneClass} ${className}`}
       style={{
         ...(borderColor ? { borderColor } : null),
         // Accent text on the accent-tinted surface is below 4.5:1 in the light theme, so success text uses a
         // package-local token (accent mixed toward the editor text) set in LongTermMemoryDetail's style block.
         ...(tone === "success" ? { color: "var(--ltm-success, var(--marinara-editor-text))" } : null),
+        ...(compact ? null : { minHeight: controlHeight }),
         ...style,
       }}
       {...props}
@@ -740,26 +805,57 @@ export function StatusSurface({
   );
 }
 
-/** The one "working" mark. Reduced motion stops the spin, so the label beside it carries the state. */
-export function Spinner({
-  size = "0.875rem",
-  className = "",
-  ...props
-}: { size?: string; className?: string } & SVGAttributes<SVGSVGElement>) {
-  return (
-    <Loader2
-      aria-hidden="true"
-      size={size}
-      className={`animate-spin motion-reduce:animate-none${className ? ` ${className}` : ""}`}
-      {...props}
-    />
-  );
+/** The one "working" mark, at the size of a button's icon. It says nothing to assistive technology, so the label beside it carries the state. */
+export function Spinner(props: ComponentProps<typeof HostSpinner>) {
+  return <HostSpinner size="sm" {...props} />;
 }
 
 /** Nothing here yet: one muted line. Not a live region; a result line is `StatusSurface`. */
 export function EmptyState({ children }: { children: ReactNode }) {
   return <p className="px-3 py-3 text-xs text-[var(--muted-foreground)]">{children}</p>;
 }
+
+/** The one way to try a failed load or action again. `busy` shows the spinner and holds the button while it runs. */
+export function RetryButton({
+  busy = false,
+  children,
+  onClick,
+  ...props
+}: { busy?: boolean; children?: ReactNode } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const { t: localizeUi } = useLtmTranslation();
+  return (
+    <Button {...props} {...lockedActionProps(busy)} onClick={busy ? undefined : onClick}>
+      {busy ? <Spinner /> : <RefreshCw aria-hidden="true" size="0.875rem" />}
+      {children ?? localizeUi("ui.longTermMemory.activityview.retry")}
+    </Button>
+  );
+}
+
+/** The one "Filters" button beside a list's search. It counts the choices that narrow the list; its tooltip names them. */
+export const FiltersButton = forwardRef<
+  HTMLButtonElement,
+  { open: boolean; active: readonly string[] } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
+>(function FiltersButton({ open, active, ...props }, ref) {
+  const { t: localizeUi } = useLtmTranslation();
+  return (
+    <Button
+      {...props}
+      ref={ref}
+      className="shrink-0"
+      style={pressedButtonStyle(open || active.length > 0)}
+      title={active.join(" · ") || undefined}
+      aria-expanded={open}
+    >
+      <ListFilter aria-hidden="true" size="1rem" className="shrink-0" />
+      {localizeUi("ui.longTermMemory.memoryvault.refine")}
+      {active.length ? (
+        <span data-ltm-filter-count>
+          {localizeUi("ui.longTermMemory.memoryvault.refineCount", { count: active.length })}
+        </span>
+      ) : null}
+    </Button>
+  );
+});
 
 /** The one button that reveals the rest of a list; `busy` shows the spinner while the rest loads. */
 export function ShowMore({
@@ -779,99 +875,65 @@ export const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /**
- * The one modal every confirmation and unsaved-changes prompt sits in. It exists only while it is open, so
- * nothing invisible can swallow a click; Esc calls `onCancel`, Tab stays inside, and closing returns focus
- * to the control that was focused when it opened.
+ * The one dialog every confirmation, unsaved-changes prompt and page dialog sits in: the Engine's own, so on a phone it
+ * slides up from the bottom. It exists only while it is open; Escape, the close button and a press outside call
+ * `onCancel`, and closing returns focus to the control that was focused when it opened.
  */
-const PANEL_TINT = "color-mix(in srgb, var(--marinara-editor-surface-bg) 74%, var(--background) 26%)";
-const OPAQUE_PANEL = {
-  backgroundColor: "var(--background)",
-  backgroundImage: `linear-gradient(${PANEL_TINT}, ${PANEL_TINT})`,
-  // The Engine's global scrollbar thumb is bright pink; its own modals use the muted panel scrollbar instead.
-  scrollbarColor: "var(--marinara-chat-chrome-panel-scrollbar, var(--border)) transparent",
-};
-
 export function ModalDialog({
-  titleId,
+  title,
   descriptionId,
   initialFocus,
   onCancel,
+  closeLocked = false,
   children,
   panelClassName = "max-w-md",
   ...data
 }: {
-  titleId: string;
-  descriptionId: string;
+  title: string;
+  descriptionId?: string;
   /** Selector of the control that takes focus on open. */
   initialFocus: string;
   onCancel: () => void;
+  /** Work is running: the dialog can't be closed until it ends. */
+  closeLocked?: boolean;
   children: ReactNode;
-  /** Width (and overflow) of the panel; prompts keep the default. */
+  /** Width of the panel; prompts keep the default. */
   panelClassName?: string;
 } & Record<`data-${string}`, string | boolean | undefined>) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // The Engine's dialog looks for its opener after `initialFocus` took the focus, so it is told which control that was.
   const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  const openerRef = useRef(opener);
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (!dialog.open) {
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
-    }
+    const content = contentRef.current;
+    if (descriptionId) content?.closest('[role="dialog"]')?.setAttribute("aria-describedby", descriptionId);
     // preventScroll: a long dialog opens at its title, not scrolled down to a focused footer button.
-    dialog.querySelector<HTMLElement>(initialFocus)?.focus({ preventScroll: true });
-    return () => {
+    content?.querySelector<HTMLElement>(initialFocus)?.focus({ preventScroll: true });
+  }, [descriptionId, initialFocus]);
+  // The Engine's dialog only gives focus back once it has fully opened. Escape can close it before that.
+  useEffect(
+    () => () => {
       requestAnimationFrame(() => {
-        // Only when focus was lost: a confirmed action may already have moved it somewhere better.
-        const active = document.activeElement;
-        if (opener?.isConnected && (!active || active === document.body)) opener.focus({ preventScroll: true });
+        if (opener?.isConnected && (!document.activeElement || document.activeElement === document.body))
+          opener.focus({ preventScroll: true });
       });
-    };
-  }, [initialFocus, opener]);
+    },
+    [opener],
+  );
   return (
-    <dialog
-      ref={dialogRef}
-      aria-modal="true"
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      data-ltm-modal
-      {...data}
-      onClose={(event) => {
-        // A native close (a second Esc in Chromium) must not leave a mounted prompt invisible.
-        if (event.currentTarget.isConnected) event.currentTarget.showModal();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        onCancel();
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== "Tab") return;
-        const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE));
-        if (!focusable.length) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }}
-      className="fixed inset-0 z-50 grid h-full w-full place-items-center bg-black/50 p-4"
-      // The browser caps a modal dialog 30px short of the screen, which left it off-centre on phones.
-      style={{ maxWidth: "none", maxHeight: "none" }}
+    <Modal
+      open
+      title={title}
+      onClose={onCancel}
+      closeDisabled={closeLocked}
+      width={panelClassName}
+      restoreFocusRef={openerRef}
     >
-      {/* The editor panel tint is translucent and this dialog has no backdrop blur, so the page behind showed
-          through; back the tint with the app background, as the Engine's opaque windows do. */}
-      {/* relative: sr-only captions and labels would otherwise escape the panel and make the dialog scroll too. */}
-      <section
-        className={`mari-editor-panel relative w-full ${panelClassName} space-y-3 p-4 shadow-xl`}
-        style={OPAQUE_PANEL}
-      >
+      {/* relative: sr-only captions and labels would otherwise escape the scrolling box and make it scroll too far. */}
+      <div ref={contentRef} data-ltm-modal {...data} className="relative space-y-3">
         {children}
-      </section>
-    </dialog>
+      </div>
+    </Modal>
   );
 }
 
@@ -941,9 +1003,8 @@ export function ModeCheckboxes<Mode extends string>({
               className={`flex min-h-11 items-center gap-2 font-medium ${textClassName}`}
               {...prefixed("mode-label", mode)}
             >
-              <input
-                type="checkbox"
-                className={`${sourceCheckboxClass}${disabled ? " opacity-50" : ""}`}
+              <Checkbox
+                className={`shrink-0${disabled ? " opacity-50" : ""}`}
                 checked={checked}
                 aria-disabled={disabled || isLast || undefined}
                 aria-describedby={disabled ? describedBy : undefined}
@@ -997,16 +1058,13 @@ export function ConfirmDialog({
   const id = useId();
   return (
     <ModalDialog
-      titleId={`${id}-title`}
+      title={title}
       descriptionId={`${id}-description`}
       // A destructive prompt opens on Cancel so a stray Enter cannot confirm it.
       initialFocus={destructive ? "[data-ltm-confirm-cancel]" : "[data-ltm-confirm-ok]"}
       onCancel={() => onResult(false)}
       data-ltm-confirm-dialog
     >
-      <h2 id={`${id}-title`} className="text-base font-semibold">
-        {title}
-      </h2>
       <p id={`${id}-description`} className="whitespace-pre-line text-sm text-[var(--muted-foreground)]">
         {message}
       </p>
@@ -1094,15 +1152,13 @@ export function UnsavedChangesDialog({
   const locked = lockedActionProps(busy);
   return (
     <ModalDialog
-      titleId={`${id}-title`}
+      title={localizeUi("ui.longTermMemory.memoryvault.unsavedNavigationTitle")}
       descriptionId={`${id}-description`}
       initialFocus="[data-ltm-unsaved-stay]"
       onCancel={() => decide("stay")}
+      closeLocked={busy}
       data-ltm-unsaved-dialog
     >
-      <h2 id={`${id}-title`} className="text-base font-semibold">
-        {localizeUi("ui.longTermMemory.memoryvault.unsavedNavigationTitle")}
-      </h2>
       <p id={`${id}-description`} className="text-sm text-[var(--muted-foreground)]">
         {description}
       </p>

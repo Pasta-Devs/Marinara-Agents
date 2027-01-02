@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Eye, EyeOff } from "lucide-react";
 import type { LtmHandHiddenRunsResponse } from "../../../../../shared/src/features/agents/long-term-memory/schema.js";
+import { Checkbox } from "../../../components/ui/Checkbox";
 import {
   errorMessage,
   handHiddenMessagesFullPath,
@@ -12,7 +13,7 @@ import {
   unhideHandHiddenMessages,
 } from "../api";
 import { selectLtmPluralForm, useLtmTranslation } from "../localization";
-import { Button, IconButton, ModalDialog, StatusSurface, lockedActionProps } from "../shared-controls";
+import { Button, IconButton, ModalDialog, RetryButton, StatusSurface, lockedActionProps } from "../shared-controls";
 import { sourceCheckboxClass } from "./source-shared";
 
 type Run = LtmHandHiddenRunsResponse["runs"][number];
@@ -73,15 +74,13 @@ export function HandHiddenMessages({
           <span>
             {errorMessage(runs.error, localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenCouldNotLoad"))}
           </span>
-          <Button {...lockedActionProps(runs.isFetching)} onClick={() => void retry()}>
-            {localizeUi("errors.tryAgain")}
-          </Button>
+          <RetryButton busy={runs.isFetching} onClick={() => void retry()} />
         </StatusSurface>
       ) : null}
       {count ? (
         <Button
           ref={openerRef}
-          className="mari-editor-action--compact inline-flex items-center gap-1.5 self-start"
+          className="inline-flex items-center gap-1.5 self-start"
           onClick={() => {
             setOpen(true);
             // The list may have changed since it was read (messages hidden or shown in the chat meanwhile).
@@ -189,9 +188,7 @@ function HandHiddenPreview({ chatId, run, label, id }: { chatId: string; run: Ru
           <span>
             {errorMessage(full.error, localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenFullCouldNotLoad"))}
           </span>
-          <Button {...lockedActionProps(full.isFetching)} onClick={() => void full.refetch()}>
-            {localizeUi("errors.tryAgain")}
-          </Button>
+          <RetryButton busy={full.isFetching} onClick={() => void full.refetch()} />
         </div>
       ) : null}
     </div>
@@ -283,16 +280,14 @@ function HandHiddenDialog({
       : localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenRunRange", { first: run.first, last: run.last });
   return (
     <ModalDialog
-      titleId={`${id}-title`}
+      title={localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenTitle")}
       descriptionId={`${id}-description`}
       initialFocus="[data-ltm-hand-hidden-close]"
       onCancel={closeWhenIdle}
+      closeLocked={busy}
       panelClassName="max-w-lg"
       data-ltm-hand-hidden-dialog
     >
-      <h2 id={`${id}-title`} className="text-base font-semibold">
-        {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenTitle")}
-      </h2>
       <p id={`${id}-description`} className="text-sm text-[var(--muted-foreground)]">
         {localizeUi("ui.longTermMemory.sourcesworkspace.handHiddenDescription")}
       </p>
@@ -332,9 +327,8 @@ function HandHiddenDialog({
                 >
                   <div className="flex min-h-11 items-center gap-1 py-1">
                     <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 py-1 text-sm">
-                      <input
-                        type="checkbox"
-                        className={sourceCheckboxClass}
+                      <Checkbox
+                        className="shrink-0"
                         checked={ticked.has(runKey(run))}
                         aria-disabled={busy || undefined}
                         onChange={(event) => {

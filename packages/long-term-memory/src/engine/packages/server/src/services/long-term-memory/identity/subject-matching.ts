@@ -474,7 +474,7 @@ export function identityBasisPriority(basis: string) {
 export function uniqueSubjectPairs(pairs: string[][]) {
   const unique = new Map<string, string[]>();
   for (const pair of pairs) {
-    const sorted = [...pair].sort((left, right) => left.localeCompare(right));
+    const sorted = [...pair].sort();
     if (sorted.length) unique.set(sorted.join("\u0000"), sorted);
   }
   return [...unique.values()];
@@ -493,12 +493,11 @@ export function canonicalNoteIdForEntries(entries: TrustedLtmSubjectCatalogEntry
   return `${base.slice(0, 109).replace(/_+$/g, "")}_${suffix}`;
 }
 
-export function sortSubjects(subjects: LtmSubject[]) {
-  return [...subjects].sort((left, right) => left.key.localeCompare(right.key));
-}
-
+/** Entries in the order of `sortSubjects`, so the names line up with the saved subjects. */
 export function sortSubjectEntries(entries: TrustedLtmSubjectCatalogEntry[]) {
-  return [...entries].sort((left, right) => left.subject.key.localeCompare(right.subject.key));
+  return [...entries].sort((left, right) =>
+    left.subject.key < right.subject.key ? -1 : left.subject.key > right.subject.key ? 1 : 0,
+  );
 }
 
 export function subjectEntryKey(entry: TrustedLtmSubjectCatalogEntry) {

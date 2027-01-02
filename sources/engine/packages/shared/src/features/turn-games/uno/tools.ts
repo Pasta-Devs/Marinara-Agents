@@ -17,7 +17,7 @@ export const playCardToolManifest = {
   name: "play_card",
   description:
     "Play one card from your hand onto the discard pile. Must match the active color OR the top card's value, or be a wild. " +
-    "If you play a Wild or Wild Draw Four you MUST set declared_color. Set say_uno=true on the play that leaves you with one card. " +
+    "If you play a Wild or Wild Draw Four you MUST set declared_color. Set say_last_card=true on the play that leaves you with one card. " +
     "If the 7-0 rule is on, playing a 7 requires swap_target (the exact name of the player to swap hands with).",
   parameters: {
     type: "object",
@@ -34,7 +34,7 @@ export const playCardToolManifest = {
           "Required when playing a wild: choose the color best represented among the colored cards remaining in your hand; do not default to the current color.",
         enum: DECLARED_COLOR_ENUM,
       },
-      say_uno: { type: "boolean", description: "Set true when this play leaves you holding exactly one card." },
+      say_last_card: { type: "boolean", description: "Set true when this play leaves you holding exactly one card." },
       swap_target: {
         type: "string",
         description: "When playing a 7 under the 7-0 rule: the exact name of the player to swap hands with.",
@@ -58,14 +58,14 @@ export const passTurnToolManifest = {
 } satisfies ToolDefinition;
 
 export const callUnoToolManifest = {
-  name: "call_uno",
-  description: "Declare UNO out loud while you are holding exactly one card, to avoid being caught and penalized.",
+  name: "call_last_card",
+  description: 'Declare "Last card!" out loud while you are holding exactly one card, to avoid being caught and penalized.',
   parameters: { type: "object", properties: {} },
 } satisfies ToolDefinition;
 
 export const catchUnoToolManifest = {
-  name: "catch_uno",
-  description: "Catch another player who reached one card without declaring UNO. They draw the penalty.",
+  name: "catch_last_card",
+  description: 'Catch another player who reached one card without declaring "Last card!". They draw the penalty.',
   parameters: {
     type: "object",
     properties: { target: { type: "string", description: "The exact name of the player you are catching." } },

@@ -42,7 +42,6 @@ import {
   slpCreatorPublicIdentityFor,
 } from "../feed/slp-feed-contract.js";
 import { slurpProjectChapter } from "../../modules/projects/slp-arc-progress.js";
-import { SLP_CREATOR_POST_GUIDE_MAX_LENGTH } from "../../../../../shared/src/slp/slp-social.schema.js";
 import { artworkCompositionGuard, artworkNegativePrompt } from "../creators/slp-creators-contract.js";
 import { SLP_ASSIST_FIELDS, type SlpActionParsed } from "../../../../../shared/src/slp/slp-actions.js";
 import type { SlpActionResult } from "../../../../../shared/src/slp/slp-action-results.js";
@@ -258,7 +257,7 @@ export async function drawSlpAssistPicture(
       suppressCharacterContext: !options.sourceReferences,
     }),
   );
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   const image = locked.value;
   const mediaPath = image.metadata.noodlerMediaPath;
   if (typeof mediaPath !== "string") {
@@ -330,7 +329,7 @@ export async function useSlpAssistPicture(
     if (dropped) await unlinkPicture(account.id, input.target, dropped.drop);
     return { url };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return locked.value ? { ok: true, value: locked.value } : fail(404, "Creator not found.");
 }
 
@@ -357,7 +356,7 @@ export async function undoSlpAssistPicture(
     if (current !== previous) await unlinkPicture(account.id, input.target, current);
     return { url: previous };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return locked.value ? { ok: true, value: locked.value } : fail(404, "Creator not found.");
 }
 
@@ -380,7 +379,7 @@ export async function keepSlpAssistPicture(
     if (account && previous !== current) await unlinkPicture(input.accountId, input.target, previous);
     return { kept: true };
   });
-  if (!locked.acquired) return fail(409, "Another operation for this Creator is already running.");
+  if (!locked.acquired) return fail(409, "Another operation for this creator is already running.");
   return { ok: true, value: locked.value };
 }
 
@@ -432,14 +431,11 @@ export async function draftSlpPost(
     // (a manual post carries no project). Carry the project id on the manual post when players ask.
     lines.push(`This post is the next step of their storyline "${project.title}"${chapter ? `: ${chapter}` : ""}.`);
   }
-  // What rides along is never cut: a long wish gives way to the #ad line, not the other way round.
-  const extra = lines.join("\n");
   // A draft has no old picture to post again: those two deliveries fall back to the page's usual one.
   const delivery =
     input.contentDelivery === "existing_media" || input.contentDelivery === "cropped_preview"
       ? null
       : input.contentDelivery;
-  const wish = input.idea.slice(0, Math.max(0, SLP_CREATOR_POST_GUIDE_MAX_LENGTH - extra.length - 1));
   let post;
   try {
     post = await generateCreatorPost(db, {
@@ -459,7 +455,7 @@ export async function draftSlpPost(
         generateImage: input.picture,
         ...(input.contentIntent ? { contentIntent: input.contentIntent } : {}),
         ...(input.contentIntent && delivery ? { contentDelivery: delivery } : {}),
-        noodlerPostGuide: [wish, extra].filter(Boolean).join("\n").slice(0, SLP_CREATOR_POST_GUIDE_MAX_LENGTH),
+        noodlerPostGuide: [input.idea, ...lines].filter(Boolean).join("\n"),
       },
     });
   } catch (error) {
@@ -481,7 +477,7 @@ export async function draftSlpPost(
       accountId: input.accountId,
       target: input.story ? "story" : "post",
       request: post.imagePrompt ?? "",
-      context: post.content.slice(0, 2000),
+      context: post.content,
     },
     { access: input.access, wardrobeImage: post.metadata.slurpWardrobeImage },
   );

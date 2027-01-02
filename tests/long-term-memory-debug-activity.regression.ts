@@ -2,14 +2,27 @@ import assert from "node:assert/strict";
 
 import {
   collectDebugNoteIds,
+  daysAgo,
   deriveOperationStatus,
-  filterOperations,
   formatAge,
   formatDuration,
   groupOperations,
   humanizeDebugText,
   LTM_DEBUG_STALE_OPERATION_MS,
+  memoryPartInOperation,
+  operationHasProblem,
+  operationType,
 } from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/debug-activity.js";
+import {
+  countRows,
+  dayLabel,
+  operationSearchText,
+  operationTitle,
+  problemMessages,
+  recallMemories,
+  recallMemoryCounts,
+  whenLabel,
+} from "../packages/long-term-memory/src/engine/packages/client/src/features/long-term-memory/settings/activity-text.js";
 import {
   activitySignalOf,
   claimActivityOwner,
@@ -47,8 +60,8 @@ const event = (
     ...fields,
   }) as LtmDebugEvent;
 
-// A phase/status filter selects whole operations and keeps all of their
-// events, so a partial import that ended ok does not flip to "Failed".
+// Problems selects whole operations and keeps all of their events, so a partial import that ended ok does not flip to
+// "Failed".
 const partial = [
   event({ operationId: "op-partial", action: "import_sources", status: "started" }),
   event({
@@ -59,15 +72,233 @@ const partial = [
   }),
   event({ operationId: "op-partial", action: "import_sources", status: "ok" }),
 ];
-const operations = groupOperations([
-  ...partial,
-  event({ operationId: "op-ok", action: "recall_explanation", status: "ok" }),
-]);
-const errorsOnly = filterOperations(operations, "errors");
+const operations = groupOperations(
+  [...partial, event({ operationId: "op-ok", action: "recall_explanation", status: "ok" })],
+  Date.parse("2026-10-07T10:30:00.000Z"),
+);
+const errorsOnly = operations.filter(operationHasProblem);
 assert.equal(errorsOnly.length, 1, "only the operation with an error event is kept");
 assert.equal(errorsOnly[0].operationId, "op-partial");
 assert.equal(errorsOnly[0].events.length, 3, "the filtered operation keeps its full event list");
-assert.equal(deriveOperationStatus(errorsOnly[0].events), "completed_with_warnings");
+assert.equal(errorsOnly[0].status, "completed_with_warnings");
+// The type a run is listed under comes from what it did, whichever of its events was logged first.
+assert.deepEqual(
+  operations.map((operation) => [operation.operationId, operationType(operation)]),
+  [
+    ["op-partial", "extraction"],
+    ["op-ok", "recall"],
+  ],
+);
+
+// A warning the run worked around by itself is not a problem, on its own or as the last thing recorded. A failure in
+// the same run still is.
+{
+  const settled = ["evidence_unit_reasoning_fallback", "existing_target_notes_loaded"].map((action) =>
+    event({ operationId: "op-settled", action, status: "warning" }),
+  );
+  const finished = event({ operationId: "op-settled", action: "extract_source_note", status: "ok" });
+  const failed = event({ operationId: "op-settled", action: "evidence_unit_compile", status: "error" });
+  const judge = (...events: LtmDebugEvent[]) =>
+    groupOperations(events, Date.parse("2026-10-07T10:30:00.000Z")).map((run) => [
+      run.status,
+      operationHasProblem(run),
+    ]);
+  assert.deepEqual(judge(...settled, finished), [["ok", false]]);
+  assert.deepEqual(judge(...settled), [["ok", false]]);
+  assert.deepEqual(judge(...settled, failed, finished), [["completed_with_warnings", true]]);
+  assert.deepEqual(
+    judge(event({ operationId: "op-open", action: "evidence_unit_compile", status: "warning" }), {
+      ...finished,
+      operationId: "op-open",
+    }),
+    [["completed_with_warnings", true]],
+    "any other warning still asks for attention",
+  );
+}
+
+// The shipped English catalog supplies the wording.
+const translate = (key: string, values: Record<string, unknown> = {}) =>
+  (english as Record<string, string>)[key]!.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name]));
+
+// "Finish cut-off answers" asks for the rest of an answer. Once that rest came, the cut-off is no problem any more.
+{
+  const step = (action: string, second: number, fields: Partial<LtmDebugEvent> = {}) =>
+    event({
+      operationId: "op-cut",
+      action,
+      status: "ok",
+      ts: `2026-10-07T10:00:${String(second).padStart(2, "0")}.000Z`,
+      sourceNoteId: "source_a",
+      ...fields,
+    });
+  const cut = { status: "warning", details: { finishReason: "length" } } as const;
+  const answer = [
+    step("extract_source_note", 0, { status: "started" }),
+    step("evidence_unit_request", 1, { status: "started" }),
+    step("evidence_unit_response", 2, cut),
+    step("evidence_unit_continuation", 3, cut),
+  ];
+  const rest = step("evidence_unit_continuation", 4, { details: { finishReason: "stop" } });
+  const end = [
+    step("evidence_units_compiled", 5, { counts: { units: 2, totalCandidates: 2 } }),
+    step("draft_deferred", 6),
+    step("extract_source_note", 7),
+  ];
+  const judge = (...events: LtmDebugEvent[]) => {
+    const [run] = groupOperations(events, Date.parse("2026-10-07T10:30:00.000Z"));
+    return {
+      status: run.status,
+      listed: operationHasProblem(run),
+      problems: problemMessages(run, new Map(), translate, "en").length,
+      title: operationTitle(run, new Map(), translate, "en"),
+      cutStep: deriveOperationStatus([run.events[2]], { run: run.events }),
+    };
+  };
+  assert.deepEqual(judge(...answer, rest, ...end), {
+    status: "ok",
+    listed: false,
+    problems: 0,
+    title: "Sent 2 memories to Review",
+    cutStep: "ok",
+  });
+  const stillCut = {
+    status: "completed_with_warnings",
+    listed: true,
+    title: "Kept 2 of 2 candidates, but the model's reply was cut off",
+    cutStep: "warning",
+  };
+  for (const [name, events] of [
+    ["the rest never came", [...answer, ...end]],
+    ["the rest of another source's answer came", [...answer, { ...rest, sourceNoteId: "source_b" }, ...end]],
+  ] as const) {
+    const { problems, ...told } = judge(...events);
+    assert.deepEqual(told, stillCut, name);
+    assert.ok(problems > 0, name);
+  }
+}
+
+// Titles claim no more than the log proves.
+{
+  const titleOf = (...events: LtmDebugEvent[]) =>
+    operationTitle(groupOperations(events, Date.parse("2026-10-07T10:30:00.000Z"))[0], new Map(), translate, "en");
+  const recall = (counted: number, selected: unknown) =>
+    event({
+      operationId: "op-used",
+      action: "recall_explanation",
+      status: "ok",
+      counts: { selected: counted },
+      details: { selected },
+    });
+  const row = (noteId: string, sectionKey: string) => ({ noteId, sectionKey });
+  const twoSections = [row("world_harbor", "facts"), row("world_harbor", "history")];
+  assert.equal(titleOf(recall(2, twoSections)), "Used 1 memory in a reply", "two sections of one memory");
+  assert.equal(titleOf(recall(3, twoSections)), "Used 3 memories in a reply", "a list the log cut short");
+  assert.equal(titleOf(recall(2, "truncated")), "Used 2 memories in a reply");
+  const leftOut = (counted: number, rejected: unknown) =>
+    recallMemoryCounts({
+      ...recall(2, twoSections),
+      counts: { rejected: counted },
+      details: { selected: twoSections, rejected },
+    }).rejected;
+  const threeLeftOut = [row("world_mill", "facts"), row("world_mill", "history"), row("world_harbor", "motif")];
+  assert.equal(leftOut(3, threeLeftOut), 1, "one memory left out, and one used in part");
+  assert.equal(leftOut(9, threeLeftOut), 9, "a list the log cut short");
+  assert.deepEqual(
+    recallMemoryCounts({ ...recall(1, [{}]), counts: {}, details: { selected: [{}], rejected: [{}] } }),
+    { selected: 1, rejected: 1 },
+    "a row without an id is a memory of its own",
+  );
+  assert.deepEqual(
+    recallMemories([], [{ noteId: "world_harbor", memoryUsed: true }]).map(({ added, parts }) => [
+      added,
+      parts[0]!.added,
+    ]),
+    [[true, false]],
+    "a used memory whose selected row the log cut stays an added one",
+  );
+  // Every memory is one entry, added when the reply used any part of it, with its parts in order.
+  assert.deepEqual(
+    recallMemories(twoSections, [...threeLeftOut, {}, {}]).map(({ noteId, added, parts }) => [
+      noteId,
+      added,
+      parts.map((part) => [part.row.sectionKey, part.added]),
+    ]),
+    [
+      [
+        "world_harbor",
+        true,
+        [
+          ["facts", true],
+          ["history", true],
+          ["motif", false],
+        ],
+      ],
+      [
+        "world_mill",
+        false,
+        [
+          ["facts", false],
+          ["history", false],
+        ],
+      ],
+      ["", false, [[undefined, false]]],
+      ["", false, [[undefined, false]]],
+    ],
+  );
+
+  const extracted = (units: number, mutations?: number) => [
+    event({
+      operationId: "op-read",
+      action: "evidence_units_compiled",
+      status: "ok",
+      counts: { units, totalCandidates: units },
+    }),
+    event({
+      operationId: "op-read",
+      action: "draft_deferred",
+      phase: "draft",
+      status: "ok",
+      counts: mutations === undefined ? {} : { mutations },
+    }),
+    event({ operationId: "op-read", action: "extract_source_note", status: "ok" }),
+  ];
+  assert.equal(titleOf(...extracted(8, 7)), "Sent 7 memories to Review", "two facts about one memory");
+  assert.equal(titleOf(...extracted(8)), "Sent 8 memories to Review", "a log without the number of suggestions");
+
+  const save = (ts: string) => [
+    event({ operationId: "op-save", action: "apply_draft", phase: "apply", status: "started", ts }),
+    event({
+      operationId: "op-save",
+      action: "mutations_selected",
+      phase: "apply",
+      status: "ok",
+      ts,
+      mutationIds: ["change-1", "change-2"],
+      details: { skippedMutationIds: [] },
+    }),
+  ];
+  const finished = event({ operationId: "op-save", action: "apply_draft", phase: "apply", status: "ok" });
+  assert.equal(titleOf(...save(finished.ts), finished), "Saved 2 changes");
+  assert.equal(titleOf(...save("2026-10-07T08:00:00.000Z")), "A save never reported finishing");
+  assert.doesNotMatch(titleOf(...save("2026-10-07T10:29:00.000Z")), /Saved/u, "a save still running");
+}
+
+// Every count an AI check logs about its memories has a label; the ones about the exchange stay in the copied JSON.
+{
+  const checked = event({
+    operationId: "op-counts",
+    action: "story_dates_chunk",
+    status: "ok",
+    counts: { pieces: 4, answered: 3, sections: 2, removed: 1, relationships: 5, responseChars: 900, round: 1 },
+  });
+  assert.deepEqual(countRows([checked], translate, "en"), [
+    ["Chat pieces", "4"],
+    ["Answered", "3"],
+    ["Sections", "2"],
+    ["Removed", "1"],
+    ["Relationships", "5"],
+  ]);
+}
 
 // A started-only operation with no completion past the threshold reads "No completion
 // recorded"; a recent one still reads "Running".
@@ -81,6 +312,103 @@ const live = [
 ];
 assert.equal(deriveOperationStatus(live, { now, staleMs: LTM_DEBUG_STALE_OPERATION_MS }), "started");
 assert.equal(deriveOperationStatus(stale), "started", "without a threshold a started-only run stays Running");
+assert.deepEqual(
+  groupOperations([...stale, ...live], now).map((operation) => [operation.status, operationHasProblem(operation)]),
+  [
+    ["started", false],
+    ["incomplete", true],
+  ],
+  "a stuck run is a problem, a running one is not",
+);
+
+// A background import passes over a source that just failed and carries on with the others, so its failure is settled
+// only once later runs of the same chat and source read everything it failed on.
+{
+  const autoImport = (
+    operationId: string,
+    time: string,
+    details?: Record<string, unknown>,
+    fields: Partial<LtmDebugEvent> = {},
+  ) =>
+    event({
+      operationId,
+      action: "auto_import",
+      status: "ok",
+      ts: `2026-10-07T${time}:00.000Z`,
+      chatId: "chat-a",
+      source: "messages",
+      details,
+      ...fields,
+    });
+  const failed = autoImport("failed", "10:00", { failedSourceIds: ["piece-1", "piece-2"] }, { status: "error" });
+  const failedAfter = (later: LtmDebugEvent[], first = failed) =>
+    groupOperations([first, ...later], now).find((operation) => operation.operationId === "failed")!;
+  const both = { readSourceIds: ["piece-1", "piece-2"] };
+  const unsettled: Array<[string, LtmDebugEvent[], LtmDebugEvent?]> = [
+    ["another piece read three minutes later", [autoImport("other", "10:03", { readSourceIds: ["piece-3"] })]],
+    [
+      "a run that only left pieces waiting in Review",
+      [autoImport("waiting", "10:03", undefined, { counts: { imported: 0 } })],
+    ],
+    ["one of its two pieces read", [autoImport("half", "11:00", { readSourceIds: ["piece-1"] })]],
+    ["both read, but before it failed", [autoImport("earlier", "09:00", both)]],
+    ["both read for another chat", [autoImport("elsewhere", "11:00", both, { chatId: "chat-b" })]],
+    ["both read as another kind of source", [autoImport("summaries", "11:00", both, { source: "chats" })]],
+    [
+      "a record from before the ids were kept",
+      [autoImport("later", "11:00", both)],
+      autoImport("failed", "10:00", undefined, { status: "error" }),
+    ],
+  ];
+  for (const [name, later, first] of unsettled) {
+    const operation = failedAfter(later, first);
+    assert.equal(operation.status, "error", name);
+    assert.equal(operationHasProblem(operation), true, name);
+  }
+  const settled = failedAfter([
+    autoImport("second", "11:00", { readSourceIds: ["piece-2", "piece-3"] }),
+    autoImport("third", "11:30", { readSourceIds: ["piece-1"], failedSourceIds: ["piece-4"] }, { status: "error" }),
+  ]);
+  assert.equal(settled.status, "fixed", "two later runs read one failed piece each");
+  assert.equal(operationHasProblem(settled), false);
+}
+
+// What a run did with one memory comes from its structured ids only.
+{
+  const recall = {
+    operationId: "op-recall",
+    events: [
+      event({
+        operationId: "op-recall",
+        action: "recall_explanation",
+        status: "ok",
+        details: {
+          selected: [{ noteId: "world_harbor", score: 0.5 }],
+          rejected: [{ noteId: "world_tower", score: 0.2, rejectionReason: "budget" }],
+        },
+      }),
+    ],
+  };
+  assert.deepEqual(memoryPartInOperation(recall, "world_harbor"), {
+    kind: "added",
+    score: 0.5,
+    rejectionReason: null,
+  });
+  assert.deepEqual(memoryPartInOperation(recall, "world_tower"), {
+    kind: "not_added",
+    score: 0.2,
+    rejectionReason: "budget",
+  });
+  assert.equal(memoryPartInOperation(recall, "world_unknown"), null);
+}
+
+// Runs are listed by calendar day in the reader's own time zone, not by hours passed.
+{
+  const at = (day: number, hour: number) => new Date(2026, 9, day, hour, 30);
+  assert.equal(daysAgo(at(7, 0).toISOString(), at(7, 23).getTime()), 0);
+  assert.equal(daysAgo(at(6, 23).toISOString(), at(7, 0).getTime()), 1);
+  assert.equal(daysAgo("not a date", at(7, 0).getTime()), null);
+}
 
 // Id replacement matches whole tokens, so an id that is a prefix of an
 // unknown id is left intact.
@@ -150,9 +478,7 @@ assert.deepEqual(
 );
 
 // Durations read in the unit that fits: ms under a second, seconds (one decimal under
-// 10 s) under a minute, then minutes and seconds. The shipped English catalog supplies the wording.
-const translate = (key: string, values: Record<string, unknown> = {}) =>
-  (english as Record<string, string>)[key]!.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name]));
+// 10 s) under a minute, then minutes and seconds.
 for (const [ms, expected] of [
   [0, "0 ms"],
   [999, "999 ms"],
@@ -415,6 +741,50 @@ void (async () => {
   assert.equal(other(), true, "another chat has its own count");
   assert.equal(panel(), true, "the last mount clears");
   assert.equal(claimActivityOwner("chat-a")(), true, "a later mount starts a new count");
+}
+
+{
+  // An event dated past today shows its date, not "Today".
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+  const keys = (key: string) => key;
+  assert.notEqual(dayLabel(tomorrow, keys, "en"), "ui.longTermMemory.activityview.groupToday");
+  assert.equal(whenLabel(tomorrow, keys, "en").startsWith(dayLabel(tomorrow, keys, "en")), true);
+
+  // The recorded memory total is used when the log cut the section rows.
+  assert.deepEqual(
+    recallMemoryCounts(
+      event({
+        operationId: "op-cut",
+        action: "recall_explanation",
+        status: "ok",
+        counts: { selected: 81, selectedMemories: 40, rejected: 0, rejectedMemories: 0 },
+      }),
+    ),
+    { selected: 40, rejected: 0 },
+  );
+
+  // Search finds the not-added label, the change summary, a problem's advice and the sent text.
+  const [run] = groupOperations(
+    [
+      event({
+        operationId: "op-search",
+        action: "recall_explanation",
+        status: "ok",
+        details: { selected: [], rejected: [{ noteId: "n1" }], sentText: ["the lantern ", "is lit"] },
+      }),
+      event({
+        operationId: "op-search",
+        action: "evidence_units_compiled",
+        status: "ok",
+        details: { mutationKinds: { create_note: 2 } },
+      }),
+      event({ operationId: "op-search", action: "extract_source_note", status: "error" }),
+    ],
+    Date.parse("2026-10-07T10:30:00.000Z"),
+  );
+  const text = operationSearchText(run!, new Map(), (id) => id, keys, "en");
+  for (const shown of ["notaddedcount", "changesnew", "tryrecordedproblem", "the lantern is lit"])
+    assert.equal(text.includes(shown), true, shown);
 }
 
 console.log("long-term-memory debug-activity helpers: ok");

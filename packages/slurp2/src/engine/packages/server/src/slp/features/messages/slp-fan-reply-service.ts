@@ -26,7 +26,6 @@ import { createSlurpStorage, createSlurpMessagesStorage } from "../../data/slp-s
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import { resolveSlurpCharacterFanVoice } from "../../data/creators/slp-source-resolve.js";
 import {
-  SLURP_FAN_VOICE_PROMPT_MAX,
   slurpFanMemoryForPrompt,
   slurpFanVoiceForPrompt,
   slurpResolveFanType,
@@ -76,11 +75,7 @@ export async function replyAsSlurpFan(
     (entry) => entry.memberId === thread.viewerAccountId,
   );
   const fanAccount = member ? null : await slurp.getNoodlerAccountById(thread.viewerAccountId);
-  const characterVoice = await resolveSlurpCharacterFanVoice(
-    db,
-    fanAccount?.entityId,
-    SLURP_FAN_VOICE_PROMPT_MAX,
-  ).catch(() => undefined);
+  const characterVoice = await resolveSlurpCharacterFanVoice(db, fanAccount?.entityId).catch(() => undefined);
   const speaker = member?.displayName ?? fanAccount?.displayName ?? "a reader";
   const voice = characterVoice ?? slurpFanVoiceForPrompt(slurpResolveFanType(settings.fanTypes, member ?? {}).voice);
 

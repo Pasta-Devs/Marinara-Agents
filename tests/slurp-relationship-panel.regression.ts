@@ -357,7 +357,7 @@ for (const id of Object.keys(SLP_DETAIL_FIELDS) as SlpDetailField[]) {
   assert.match(slpDetailFieldName(keyOnly, id), /^⟦ui\.slurp\.messages\.[\w.]+⟧$/u, `${id} needs a locale key`);
 }
 
-// Every stored value the panel names has a locale key; in English it reads humanized, as before. A value outside the
+// Every stored value the panel names has a locale key; in English it reads humanized, in sentence case. A value outside the
 // schema (a newer server's) shows humanized, as recorded.
 const options = (schema: { unwrap: () => unknown }) => (schema.unwrap() as { options: readonly string[] }).options;
 const valueSets: [SlpDetailValueKind, readonly string[]][] = [
@@ -373,7 +373,8 @@ const valueSets: [SlpDetailValueKind, readonly string[]][] = [
 ];
 for (const [kind, values] of valueSets) {
   for (const value of values) {
-    assert.equal(slpDetailValue(en, kind, value), humanizeValue(value), `${kind} ${value} reads as before`);
+    const words = humanizeValue(value);
+    assert.equal(slpDetailValue(en, kind, value), words[0] + words.slice(1).toLowerCase(), `${kind} ${value} in words`);
     assert.match(slpDetailValue(keyOnly, kind, value), /^⟦ui\.slurp\.[\w.]+⟧$/u, `${kind} ${value} needs a key`);
   }
 }
@@ -387,7 +388,7 @@ assert.equal(slpEnergyLine(en, "playful", 70), "Playful · high energy");
 assert.equal(slpEnergyLine(keyOnly, "playful", 70), "⟦ui.slurp.messages.overview.energy.high⟧");
 assert.equal(slpEscalationBlock(en, "respect"), "Not thinking well enough of this fan yet.");
 assert.equal(slpEscalationBlock(en, "nonsense"), null, "an unknown verdict is no block, as before");
-assert.equal(slpPictureBlock(en, "images_off"), "This Creator's Images switch is off.");
+assert.equal(slpPictureBlock(en, "images_off"), "This creator's Images switch is off.");
 assert.equal(slpPictureBlock(en, "nonsense"), undefined);
 assert.equal(slpOverviewText(en, "advancedLine", { score: 42.5, mood: "+12" }), "Rapport 42.5/100 · mood +12");
 assert.equal(slpOverviewText(en, "coinsSpent", { amount: 5 }), "5 <coin/> spent", "the amount and the coin glyph");

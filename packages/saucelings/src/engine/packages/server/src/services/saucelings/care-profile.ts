@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { CapabilityCharacterRecord } from "@marinara-engine/shared";
+import { partsThatFit } from "@helper-kit/fit-prompt";
 import { spokenLine } from "../../../../shared/src/features/agents/saucelings/templates.js";
 import {
   SAUCELING_ROUTINE_MOMENTS,
@@ -46,7 +47,7 @@ function clampUnit(value: unknown, fallback: number): number {
   return Number(Math.max(0, Math.min(1, value)).toFixed(2));
 }
 
-export function cleanText(value: unknown, maxLen: number, fallback = ""): string {
+export function cleanText(value: unknown, maxLen = Infinity, fallback = ""): string {
   if (typeof value !== "string") return fallback;
   const trimmed = value.trim().replace(/\s+/g, " ").slice(0, maxLen);
   return trimmed || fallback;
@@ -64,36 +65,36 @@ function readCard(record: CapabilityCharacterRecord) {
   const nested = parseNestedRecord(root.data);
   const extensions = parseNestedRecord(nested.extensions ?? root.extensions);
   const name = cleanText(nested.name ?? root.name, 80, record.comment || "Caretaker");
-  const fill = (value: unknown, maxLen: number) =>
+  const fill = (value: unknown) =>
     typeof value === "string"
-      ? cleanText(value.replace(/\{\{char\}\}/giu, name).replace(/\{\{user\}\}/giu, "the player"), maxLen)
+      ? cleanText(value.replace(/\{\{char\}\}/giu, name).replace(/\{\{user\}\}/giu, "the player"))
       : "";
-  const field = (key: string, maxLen: number) => fill(nested[key] ?? root[key], maxLen);
+  const field = (key: string) => fill(nested[key] ?? root[key]);
   const greetings = nested.alternate_greetings ?? root.alternate_greetings;
   const rawTags = nested.tags ?? root.tags;
   return {
     name,
-    description: field("description", 1200),
-    personality: field("personality", 1200),
+    description: field("description"),
+    personality: field("personality"),
     // The Engine keeps the backstory in an extension; older cards had a top-level lore field.
-    backstory: fill(extensions.backstory, 1200) || field("character_Lore", 1200),
-    scenario: field("scenario", 600),
-    systemPrompt: field("system_prompt", 600),
-    postHistory: field("post_history_instructions", 400),
-    depthPrompt: fill(parseNestedRecord(extensions.depth_prompt).prompt, 400),
+    backstory: fill(extensions.backstory) || field("character_Lore"),
+    scenario: field("scenario"),
+    systemPrompt: field("system_prompt"),
+    postHistory: field("post_history_instructions"),
+    depthPrompt: fill(parseNestedRecord(extensions.depth_prompt).prompt),
     // <START> only separates example chats; it tells the model nothing.
-    dialogue: field("mes_example", 800)
+    dialogue: field("mes_example")
       .replace(/<START>\s*/giu, "")
       .trim(),
-    firstMessage: field("first_mes", 800) || fill(Array.isArray(greetings) ? greetings[0] : undefined, 800),
-    appearance: fill(extensions.appearance ?? nested.appearance ?? root.appearance, 400),
-    notes: field("creator_notes", 600) || cleanText(record.comment, 300),
+    firstMessage: field("first_mes") || fill(Array.isArray(greetings) ? greetings[0] : undefined),
+    appearance: fill(extensions.appearance ?? nested.appearance ?? root.appearance),
+    notes: field("creator_notes") || cleanText(record.comment),
     tags: Array.isArray(rawTags)
       ? rawTags
           .filter((t): t is string => typeof t === "string")
           .slice(0, 12)
           .join(", ")
-      : cleanText(rawTags, 200),
+      : cleanText(rawTags),
   };
 }
 
@@ -163,7 +164,7 @@ function shortDescription(card: CardFields): string {
 /** Who the caretaker is and how they talk, from their card, for the model that writes their lines. */
 export function cardPersona(record: CapabilityCharacterRecord): { who: string; talk: string } {
   const card = readCard(record);
-  return { who: labelled(card, WHO_LABELS).slice(0, 1500), talk: labelled(card, TALK_LABELS).slice(0, 600) };
+  return { who: labelled(card, WHO_LABELS), talk: labelled(card, TALK_LABELS) };
 }
 
 export async function listCaretakerCandidates(): Promise<Omit<SaucelingCharacterSummary, "hasVoice">[]> {
@@ -402,10 +403,14 @@ export async function careProfileNow(
   };
 }
 
-/** The writing connection's parsed JSON answer to a prompt. Throws when there is no connection, the call fails or
- *  times out, or the answer cannot be parsed; callers decide what a failure means. */
+type Prompt = Array<{ role: "system" | "user"; content: string }>;
+
+/** The writing connection's parsed JSON answer to the prompt `write` makes with `cardTexts`, which are shortened, the
+ *  first one first, when the model has no room for them. Throws when there is no connection, the call fails or times
+ *  out, or the answer cannot be parsed; callers decide what a failure means. */
 export async function askJson(
-  prompt: Array<{ role: "system" | "user"; content: string }>,
+  write: (...cardTexts: string[]) => Prompt,
+  cardTexts: string[],
   connectionId: string | null,
   options: { maxTokens: number; temperature: number; timeoutMs: number },
 ): Promise<unknown> {
@@ -414,7 +419,8 @@ export async function askJson(
   const model = await runtime.languageModels.resolveForRequest({
     connectionId: connectionId ?? agentConfig?.connectionId ?? null,
   });
-  const fitted = model.fitContext(prompt, { maxTokens: options.maxTokens });
+  const texts = partsThatFit(model, options.maxTokens, cardTexts, (tried) => write(...tried));
+  const fitted = model.fitContext(write(...texts), { maxTokens: options.maxTokens });
   const completion = await model.chatComplete(fitted.messages, {
     maxTokens: fitted.maxTokens ?? options.maxTokens,
     temperature: options.temperature,
@@ -427,19 +433,21 @@ export async function askJson(
 }
 
 /** The writing connection's JSON object answer to a system prompt about the card, or null when there is no
- *  connection, the call fails or the answer is not a JSON object. */
+ *  connection, the call fails or the answer is not a JSON object. `who` is card text the system prompt repeats. */
 async function askCardJson(
-  system: string,
+  system: (who: string) => string,
   card: CareCard,
+  who: string,
   connectionId: string | null,
   options: { maxTokens: number; temperature: number; timeoutMs: number },
 ): Promise<object | null> {
   try {
     const parsed = await askJson(
-      [
-        { role: "system", content: system },
-        { role: "user", content: card.summaryText },
+      (who = "", summary = "") => [
+        { role: "system", content: system(who) },
+        { role: "user", content: summary },
       ],
+      [who, card.summaryText],
       connectionId,
       options,
     );
@@ -464,7 +472,7 @@ async function modelCareProfile(card: CareCard, connectionId: string | null): Pr
     "Return ONLY JSON matching:",
     '{"tendencies":{"feedReliability":0.5,"overfeeding":0.5,"playfulness":0.5,"affection":0.5,"attentiveness":0.5,"consistency":0.5},"voice":{"petNickname":"string","feedingStyle":"short verb phrase","catchphrases":["line1","line2","line3"],"voiceSample":"one sentence they would say out loud","worryLevel":1,"speechStyle":"2 to 3 sentences"},"speciesLean":["rigamuffin","fluttino","lentino","shellbini","tortellump","mossaboo","puddlepip","snufflump","burrowl"],"temperamentLean":["zesto","carbonuzzle","rabbratty","seppy","alfredoze","truffoddity"]}',
   ].join("\n");
-  const parsed = await askCardJson(system, card, connectionId, {
+  const parsed = await askCardJson(() => system, card, "", connectionId, {
     maxTokens: PROFILE_MAX_TOKENS,
     temperature: 0.4,
     timeoutMs: PROFILE_TIMEOUT_MS,
@@ -482,46 +490,46 @@ async function modelPhrasebook(
   routine: boolean,
 ): Promise<Pick<SaucelingCareProfile["voice"], "phrases" | "signoffs"> | null> {
   const { characterName: name, voice } = profile;
-  const persona = cardPersona(record);
   const moments = routine ? SAUCELING_ROUTINE_MOMENTS : SAUCELING_SCENE_MOMENTS;
   const count = routine ? 4 : 3;
-  const system = [
-    `You write a phrasebook for ${name}, who looks after a little pet in the virtual pet game Saucelings.`,
-    routine
-      ? `The lines are said out loud exactly as written at routine moments, so each must sound like ${name} and make sense on its own.`
-      : `The lines are said out loud exactly as written at one-off moments, so each must sound like ${name} and make sense on its own.`,
-    persona.who ? `Who ${name} is, from their character card:\n${persona.who}` : "",
-    voice.speechStyle ? `How ${name} talks: ${voice.speechStyle}` : "",
-    voice.petNickname ? `${name} calls the pet "${voice.petNickname}".` : "",
-    voice.voiceSample ? `A line in ${name}'s voice: ${JSON.stringify(voice.voiceSample)}.` : "",
-    voice.catchphrases.length > 0
-      ? `These lines come round again and again, so keep ${name}'s catchphrases out of them: ${JSON.stringify(voice.catchphrases)}.`
-      : "",
-    `For each moment below, write ${count} different lines, each under 120 characters, in first person.`,
-    "Spoken words only: no narration, no actions, no asterisks, no quotation marks.",
-    `Make the ${count} lines different from each other: don't start two the same way.`,
-    `Write {pet} where the pet's name goes and {nickname} where ${name} would use their pet name for it.`,
-    "Egg moments are said to an unhatched egg or about a new one: never guess or name what is inside it.",
-    "Moments:",
-    ...moments.map((moment) =>
-      [
-        `- ${moment}: ${MOMENT_BRIEFS[moment]}`,
-        ...Object.entries(PHRASE_FILLS[moment] ?? {}).map(([key, meaning]) => `write {${key}} for ${meaning}`),
-        ...(moment === "backSoon" || moment === "backLong"
-          ? ["only the greeting: what you did meanwhile is said after it"]
-          : []),
-      ].join("; "),
-    ),
-    routine
-      ? `signoffs: short tags (under 60 characters) ${name} might add after any line: 3 pleased, 3 worried, 3 neutral, all different and none of them a catchphrase.`
-      : "",
-    routine
-      ? 'Return ONLY JSON: {"phrases":{"feed":["..."],...},"signoffs":{"pleased":["..."],"worried":["..."],"neutral":["..."]}}'
-      : 'Return ONLY JSON: {"phrases":{"hello":["..."],...}}',
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const parsed = await askCardJson(system, card, connectionId, {
+  const system = (who: string) =>
+    [
+      `You write a phrasebook for ${name}, who looks after a little pet in the virtual pet game Saucelings.`,
+      routine
+        ? `The lines are said out loud exactly as written at routine moments, so each must sound like ${name} and make sense on its own.`
+        : `The lines are said out loud exactly as written at one-off moments, so each must sound like ${name} and make sense on its own.`,
+      who ? `Who ${name} is, from their character card:\n${who}` : "",
+      voice.speechStyle ? `How ${name} talks: ${voice.speechStyle}` : "",
+      voice.petNickname ? `${name} calls the pet "${voice.petNickname}".` : "",
+      voice.voiceSample ? `A line in ${name}'s voice: ${JSON.stringify(voice.voiceSample)}.` : "",
+      voice.catchphrases.length > 0
+        ? `These lines come round again and again, so keep ${name}'s catchphrases out of them: ${JSON.stringify(voice.catchphrases)}.`
+        : "",
+      `For each moment below, write ${count} different lines, each under 120 characters, in first person.`,
+      "Spoken words only: no narration, no actions, no asterisks, no quotation marks.",
+      `Make the ${count} lines different from each other: don't start two the same way.`,
+      `Write {pet} where the pet's name goes and {nickname} where ${name} would use their pet name for it.`,
+      "Egg moments are said to an unhatched egg or about a new one: never guess or name what is inside it.",
+      "Moments:",
+      ...moments.map((moment) =>
+        [
+          `- ${moment}: ${MOMENT_BRIEFS[moment]}`,
+          ...Object.entries(PHRASE_FILLS[moment] ?? {}).map(([key, meaning]) => `write {${key}} for ${meaning}`),
+          ...(moment === "backSoon" || moment === "backLong"
+            ? ["only the greeting: what you did meanwhile is said after it"]
+            : []),
+        ].join("; "),
+      ),
+      routine
+        ? `signoffs: short tags (under 60 characters) ${name} might add after any line: 3 pleased, 3 worried, 3 neutral, all different and none of them a catchphrase.`
+        : "",
+      routine
+        ? 'Return ONLY JSON: {"phrases":{"feed":["..."],...},"signoffs":{"pleased":["..."],"worried":["..."],"neutral":["..."]}}'
+        : 'Return ONLY JSON: {"phrases":{"hello":["..."],...}}',
+    ]
+      .filter(Boolean)
+      .join("\n");
+  const parsed = await askCardJson(system, card, cardPersona(record).who, connectionId, {
     maxTokens: PHRASEBOOK_MAX_TOKENS,
     temperature: 0.7,
     timeoutMs: PHRASEBOOK_TIMEOUT_MS,

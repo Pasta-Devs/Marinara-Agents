@@ -9,9 +9,9 @@
     "engineCommit": "63f7652897f57867a85f2adf73eb2d3f4f7546f0"
   },
   "id": "uno",
-  "name": "UNO",
-  "version": "1.0.10",
-  "description": "Play UNO with Conversation characters. Install to use /uno manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
+  "name": "Last Card",
+  "version": "1.1.1",
+  "description": "Play Last Card with Conversation characters: match the color or the number and empty your hand first. Install to use /lastcard manually in any Conversation chat. Add under Chat settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -31,7 +31,7 @@
       "conversation-surface"
     ],
     "conversationGame": {
-      "command": "/uno",
+      "command": "/lastcard",
       "aliases": [
         "uno"
       ],
@@ -41,23 +41,23 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "f8ebf13638e182e289e4c899d6701be70065b2bae2dbaa39029474476b9a78b1",
-      "bytes": 553
+      "sha256": "a5a5bf50e13eef56e4891547c8829b8a89bd4dec7ef35b73a42ff6c919c01051",
+      "bytes": 627
     },
     {
       "path": "server.mjs",
-      "sha256": "1601723015076df7bb883b2d14d5e6e038b54c391b216cc722adb7fe73c15a64",
-      "bytes": 23952
+      "sha256": "af8f9e15632ba9b0648866cbf3fccd91f1753129891483f68e386d88acfc2d6d",
+      "bytes": 24085
     },
     {
       "path": "phone-server.js",
-      "sha256": "da2503de7b8a1dd472b9e16003e61aeed9101e3f171f170b7b4efa000dcf282a",
-      "bytes": 479952
+      "sha256": "4a9ecebc034ccf1f5d006e77e53b0737159abae5915d6fdfc79468e2d1135ef1",
+      "bytes": 480085
     },
     {
       "path": "client.js",
-      "sha256": "bd8ebd3e2811806ce52dd1b2b30a5580377772f4565f564664bfbedb55abd2fa",
-      "bytes": 36560
+      "sha256": "942df1cb19b773eaca84f6ec417ce84caf0137cffc5626bc5ee92cf743567e31",
+      "bytes": 36505
     }
   ],
   "permissions": [

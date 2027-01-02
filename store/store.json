@@ -117,7 +117,7 @@
     },
     "modern-life-sim": {
       "section": "apps",
-      "tagline": "A town, a job and rent with your cast."
+      "tagline": "Abandonware: a town, a job and rent with your cast."
     },
     "noodle": {
       "section": "apps",
@@ -166,11 +166,11 @@
     },
     "ruleset-2e-remaster-orc": {
       "section": "adventure",
-      "tagline": "Play Game Mode by the 2e Remaster rules."
+      "tagline": "Play Game mode by the 2e Remaster rules."
     },
     "ruleset-5e-2014": {
       "section": "adventure",
-      "tagline": "Play Game Mode by the 5e rules."
+      "tagline": "Play Game mode by the 5e rules."
     },
     "saucelings": {
       "section": "apps",
@@ -198,7 +198,7 @@
     },
     "uno": {
       "section": "games",
-      "tagline": "Play UNO with your characters."
+      "tagline": "Match colors and numbers, and empty your hand first."
     },
     "wordle": {
       "section": "games",
@@ -214,36 +214,19 @@
       "id": "roleplay-starter",
       "name": "Roleplay starter",
       "tagline": "World, people, faces and lore for a roleplay.",
-      "packages": [
-        "world-state",
-        "character-tracker",
-        "expression",
-        "background",
-        "lorebook-keeper"
-      ]
+      "packages": ["world-state", "character-tracker", "expression", "background", "lorebook-keeper"]
     },
     {
       "id": "story-writer",
       "name": "Story writer",
       "tagline": "Cleaner prose and a story that stays on track.",
-      "packages": [
-        "prose-guardian",
-        "continuity",
-        "director",
-        "long-term-memory"
-      ]
+      "packages": ["prose-guardian", "continuity", "director", "long-term-memory"]
     },
     {
       "id": "game-night",
       "name": "Game night",
       "tagline": "Card and board games to play in chat.",
-      "packages": [
-        "chess",
-        "poker",
-        "blackjack",
-        "uno",
-        "wordle"
-      ]
+      "packages": ["chess", "poker", "blackjack", "uno", "wordle"]
     }
   ]
 }

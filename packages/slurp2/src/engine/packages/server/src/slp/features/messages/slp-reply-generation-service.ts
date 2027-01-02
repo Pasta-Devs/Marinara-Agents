@@ -30,6 +30,7 @@ import { createConnectionsStorage } from "../../../services/storage/connections.
 import { describeSlurpPostCondition } from "../feed/slp-feed-contract.js";
 import { createSlurpMessagesStorage, createSlurpStorage } from "../../data/slp-storage.js";
 import { describeSlurpRapport } from "../../modules/messages/slp-rapport.js";
+import { slurpIsOpenPersonaPage } from "../../modules/creators/slp-persona-identity.js";
 import type { SlurpMessage } from "../../data/messages/slp-messages-storage-types.js";
 import { createSlurpPopulationStorage } from "../../data/audience/slp-audience-storage-funnel.js";
 import { slurpAudienceArcDescription } from "../../modules/projects/slp-audience-arc.js";
@@ -52,6 +53,7 @@ import { resolveSlurpCreatorFlavour } from "../../data/creators/slp-flavour-sour
 import { slurpRotationHash } from "../../modules/feed/slp-post-variation.js";
 import { slurpPromptContext } from "../../base/prompting/slp-prompt-blocks.js";
 import { SLURP_PERFORMED_INTIMACY } from "../../modules/creators/slp-performance.js";
+import { slpMarkData } from "../../base/model/slp-prompt-fit.js";
 import { slpWithProviderRetry } from "../../base/model/slp-provider-retry.js";
 
 import { slurpWorldNowMs, slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
@@ -190,7 +192,7 @@ export function buildCreatorReplyMessages(input: {
     creatorCondition: protect(input.creatorCondition) || "No Creator state is available right now.",
     ...(input.characterCanon && !input.flavourBrief?.trim() ? { characterCanon: protect(input.characterCanon) } : {}),
   };
-  return [
+  const messages: ChatMessage[] = [
     { role: "system", content: system },
     {
       role: "user",
@@ -199,6 +201,8 @@ export function buildCreatorReplyMessages(input: {
       }`,
     },
   ];
+  // On a small window the background gives way before the comment does.
+  return slpMarkData(messages, [input.characterCanon, input.relationship, input.post.content].map(protect));
 }
 
 export async function generateCreatorReply(input: {
@@ -336,7 +340,6 @@ export async function generateCreatorReply(input: {
  */
 /** DM lines a comment reply remembers: enough for "we talked about this", not a transcript. */
 const DM_GIST_MESSAGES = 6;
-const DM_GIST_CHARS = 160;
 
 async function describeCommenterRelationship(
   db: DB,
@@ -387,14 +390,16 @@ async function describeCommenterDms(
     const dms = createSlurpMessagesStorage(db);
     const thread = await dms.getThread(viewerId, creatorAccountId);
     if (!thread) return "";
+    // Everybody reads the answer. Someone with a concealed page may have told her in private, so their DMs stay there.
+    const page = await createSlurpStorage(db).getSlurpAccountForEntity("persona", viewerId);
+    if (page && !slurpIsOpenPersonaPage(page)) return "";
     const recent = ((await dms.listMessages(thread.id, DM_GIST_MESSAGES * 2)) as SlurpMessage[])
       .filter((message) => message.content.trim())
       .slice(-DM_GIST_MESSAGES)
-      .map((message) => {
-        const text = message.content.replace(/\s+/gu, " ").trim();
-        const short = text.length > DM_GIST_CHARS ? `${text.slice(0, DM_GIST_CHARS - 1)}…` : text;
-        return `${message.role === "creator" ? "you" : viewerName}: ${short}`;
-      });
+      .map(
+        (message) =>
+          `${message.role === "creator" ? "you" : viewerName}: ${message.content.replace(/\s+/gu, " ").trim()}`,
+      );
     if (!recent.length) return "";
     const rapport = describeSlurpRapport(await dms.rapportFor(viewerId, creatorAccountId), viewerName);
     return `. You also talk in DMs; this is someone you know, not a stranger. ${rapport} Your latest DMs, oldest first: ${recent.join(" | ")}. Do not quote private DMs in public; let them shape how you answer.`;

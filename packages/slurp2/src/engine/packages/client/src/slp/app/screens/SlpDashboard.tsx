@@ -112,9 +112,9 @@ function SlpDashboardBody({
         <SlpErrorState title={localizeUi("ui.slurp.dashboard.loadError")} onRetry={() => void studioQuery.refetch()} />
       ) : creators.length === 0 ? (
         <SlpEmptyState
-          title={localizeUi("ui.slurp.studio.emptyTitle", { defaultValue: "No Creators yet" })}
+          title={localizeUi("ui.slurp.studio.emptyTitle", { defaultValue: "No creators yet" })}
           detail={localizeUi("ui.slurp.studio.emptyDetail", {
-            defaultValue: "Make this persona a Creator to see how its posts are doing.",
+            defaultValue: "Make this persona a creator to see how its posts are doing.",
           })}
         />
       ) : (

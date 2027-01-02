@@ -97,6 +97,7 @@ async function openForge(
           state: {
             theme: hostTheme,
             hasCompletedOnboarding: true,
+            seasonalThemesDisabled: true,
             sidebarOpen: false,
             rightPanelOpen: false,
             appAccentPulseMode: false,

@@ -13,7 +13,9 @@ import type {
   OtomeErrorBody,
   OtomeErrorCode,
   OtomeProviderFailure,
+  SideStoryPlan,
 } from "../../../../client/src/features/otome-forge/shared/api-types.js";
+import type { DatePlanning } from "../../../../client/src/features/otome-forge/shared/dates.js";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
 import type { OtomeArt } from "./art/expressions.js";
 import type { OtomeHaptics } from "./haptics.js";
@@ -24,6 +26,7 @@ import type { RecallIndex } from "./memory/recall-index.js";
 import { isLiId, isRunKey, runIdOf } from "./ids.js";
 import type { OtomeStore } from "./store.js";
 import type { CutoutClient } from "./art/cutout.js";
+import type { FilmFiles } from "./art/film.js";
 
 export class OtomeForgeError extends Error {
   /**
@@ -159,6 +162,8 @@ export interface RouteDeps {
   images?: ImageClient;
   /** The loopback cut-out client by default (art/cutout.ts); tests pass a fake. */
   cutouts?: CutoutClient;
+  /** #3169: the package's own folder (api.files), which holds the films of animated scenes (art/film.ts). */
+  files?: FilmFiles;
   /** Private story memory (S/memory/memory.ts); without it prompts carry no recall. */
   memory?: OtomeMemory;
   /** Long-term recall's index (S/memory/recall-index.ts); without it nothing is indexed or recalled in detail. */
@@ -166,8 +171,10 @@ export interface RouteDeps {
   /** The run-scoped Cancel for story writes (forge-kit story-cancel-server). */
   cancellation?: ForgeStoryCancellation;
   /** Player invitations in progress or failed, until saved, cancelled, retried or deleted. */
-  datePlans?: Map<string, BackgroundPlan>;
+  datePlans?: Map<string, DatePlanning>;
   hangoutPlans?: Map<string, BackgroundPlan & { inviteMessage?: string }>;
+  /** #3107: the Story screen's route, repair, extra, bond and friend stories and the ending, planned the same way. */
+  sideStories?: Map<string, SideStoryPlan>;
   /** The package's background lane (line packs); without it nothing is written in the background. */
   background?: BackgroundQueue;
   /**

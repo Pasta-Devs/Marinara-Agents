@@ -7,8 +7,6 @@ import {
 } from "../../../../../shared/src/slp/slp-wardrobe.js";
 import { slpRecord as record } from "../../../../../shared/src/slp/slp-coerce.js";
 
-export const SLP_WARDROBE_IMPORT_SOURCE_LIMIT = 24_000;
-
 function parseImportJson(content: string): unknown {
   const trimmed = content
     .replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/giu, "")
@@ -164,7 +162,7 @@ export function buildSlpWardrobeImportMessages(sourceLabel: string, sourceText: 
     },
     {
       role: "user" as const,
-      content: [`# Source`, sourceLabel, "", sourceText.slice(0, SLP_WARDROBE_IMPORT_SOURCE_LIMIT)].join("\n"),
+      content: [`# Source`, sourceLabel, "", sourceText].join("\n"),
     },
   ];
 }

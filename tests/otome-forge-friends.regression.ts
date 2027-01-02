@@ -366,7 +366,7 @@ test("rank stories wait in order for the level; the Wingman waives a love intere
   await assert.rejects(() => askWingman(t.deps, t.runId, KAVEH, KAI), /already helped|nothing for them/u);
 });
 
-test("End the Story is offered once every love interest stands at level 20, and plans nothing before", async () => {
+test("End the story is offered once every love interest stands at level 20, and plans nothing before", async () => {
   const at20 = { points: 20000, stage: 6 };
   const bond = Object.fromEntries(
     Array.from({ length: 10 }, (_, i) => [`story-bond-${KAI}-${11 + i}`, { beatsRead: 1, completed: "x" }]),
@@ -412,7 +412,10 @@ test("an ended story refuses what plays and keeps what only looks", async () => 
   };
   const ended = { readDoc: async () => normalizeState({ ended: { at: "x" } }) } as never;
   const router = endedGuard(fake as never, ended);
-  for (const path of ["/runs/:run/wish/pull", "/runs/:run/chapters/:key/beats/:i/read", "/runs/:run/friends"]) {
+  // #3107: the Cancel of a plan the story's end refused clears its notice.
+  const cancels = ["/runs/:run/hangouts/cancel", "/runs/:run/dates/planned/cancel", "/runs/:run/side-stories/cancel"];
+  const paths = ["/runs/:run/wish/pull", "/runs/:run/chapters/:key/beats/:i/read", "/runs/:run/friends", ...cancels];
+  for (const path of paths) {
     router.post(path, async () => handled.push(path));
   }
   const reply = () => {
@@ -435,7 +438,8 @@ test("an ended story refuses what plays and keeps what only looks", async () => 
   assert.equal(pull.sent.status, 409);
   await routes.get("/runs/:run/chapters/:key/beats/:i/read")!(request, reply());
   await routes.get("/runs/:run/friends")!(request, reply());
-  assert.deepEqual(handled, ["/runs/:run/chapters/:key/beats/:i/read"], "reading again still works");
+  for (const path of cancels) await routes.get(path)!(request, reply());
+  assert.deepEqual(handled, ["/runs/:run/chapters/:key/beats/:i/read", ...cancels], "reading again still works");
 });
 
 test("the prompts tell a friend's rank no further than the rank stories read, and names clash either way", () => {

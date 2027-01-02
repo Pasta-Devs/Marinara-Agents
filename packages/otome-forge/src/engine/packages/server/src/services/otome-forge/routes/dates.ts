@@ -16,7 +16,8 @@
 //                                                               places or a painted one (`storyPlace`, its key in
 //                                                               world.places), and what they do in her words (`plan`)
 //   #3034: background returns {plan} once accepted. GET /dates includes it while planning or if it failed.
-// POST /runs/:run/dates/planned/cancel {id} stops only that background plan.
+// POST /runs/:run/dates/planned/cancel {id} | {ask} stops only that background plan: by its id, or by the one its
+//   window gave the request (#3107), which then begins no plan if it arrives later.
 // POST /runs/:run/dates/:key/finish                             → DateFinishResult
 // POST /runs/:run/art/keepsake/prompt {key}                     → {prompt, negativePrompt}
 // POST /runs/:run/art/keepsake {key, prompt?, negativePrompt?}  → {paint}
@@ -80,7 +81,7 @@ import { PHOTO_ID, isPhotoId } from "../../../../../client/src/features/otome-fo
 import { CG_PEOPLE_MAX } from "../prompts.js";
 import { toChapterView } from "../schemas/story.js";
 import { cancellableSave } from "../story/beats.js";
-import { registerBackgroundPlans } from "./background-plans.js";
+import { PLAN_ASK, planOfAsk, registerBackgroundPlans } from "./background-plans.js";
 
 const LOOK_ID = z.string().min(1).max(80);
 // #2303: a date won from Wish, with one love interest or several.
@@ -89,6 +90,8 @@ const PulledBody = z.object({
   cast: z.array(z.string().min(1).max(80)).min(1).max(20),
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
+  background: z.boolean().optional(),
+  ask: PLAN_ASK,
 });
 // #2424: the date he asked her on in Messages.
 const InvitedBody = z.object({
@@ -96,6 +99,8 @@ const InvitedBody = z.object({
   message: z.string().regex(MESSAGE_ID),
   herLook: LOOK_ID,
   gift: z.enum(GIFT_IDS).optional(),
+  background: z.boolean().optional(),
+  ask: PLAN_ASK,
 });
 // #2933: a date she plans: whom she invites, one of Date Night's places or a painted one by its key (never "they
 // choose"), and what they do in her words (as long as a hangout's topic).
@@ -155,8 +160,8 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
     handle(async (request) => {
       const { runId } = runParam(request);
       // Capture before the reads: if it finishes during them the client will poll once more.
-      const plan = plans.get(runId);
-      return { ...(await datesView(deps, runId)), ...(plan ? { plan } : {}) };
+      const plan = plans.get(runId) ?? null;
+      return { ...(await datesView(deps, runId)), plan };
     }),
   );
 
@@ -167,12 +172,20 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!input.cast.every(isLiId)) throw liNotFound();
       const debugMode = debugModeOf(request);
+      // #3107: sent again after its answer was lost; its date may be saved by now, and its gift given.
+      const again = planOfAsk(plans, runId, input.ask);
+      if (again) return { plan: again };
       // Refused before anything is worn, given or planned: a date she has not won, a company it cannot have (a
       // grievance of theirs with her included), one where everyone has been on it, or a gift she cannot give.
       await checkPulledDate(deps, runId, input);
       // Her look must be one she may wear (owned and painted, or a 4xx); the date's plan, scenes, key image and keepsake
       // dress her in it (#2509: for the date only, never at home). Its love interests choose their own in its first scene.
       await herLookFor(deps, runId, input.herLook);
+      if (input.background) {
+        const start = async (signal?: AbortSignal) =>
+          (await startPulledDate(deps, runId, input, { debugMode, signal, background: true })).date.key;
+        return begin(runId, input.cast, start, { window: { open: { item: input.item }, ask: input.ask } });
+      }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startPulledDate(deps, runId, input, { debugMode, signal }),
       );
@@ -187,9 +200,17 @@ export const registerDateRoutes: RegisterRoutes = (router, deps) => {
       const { runId } = runParam(request);
       if (!isLiId(input.li)) throw liNotFound();
       const debugMode = debugModeOf(request);
+      const again = planOfAsk(plans, runId, input.ask);
+      if (again) return { plan: again };
       // Refused before anything is worn, given or planned, as a pulled date is (his grievance with her included).
       await checkInvitedDate(deps.store, runId, input);
       await herLookFor(deps, runId, input.herLook);
+      if (input.background) {
+        const start = async (signal?: AbortSignal) =>
+          (await startInvitedDate(deps, runId, input, { debugMode, signal, background: true })).date.key;
+        const invite = { li: input.li, message: input.message };
+        return begin(runId, [input.li], start, { window: { open: { invite }, ask: input.ask } });
+      }
       const { chapter, date, resumed } = await cancellableSave(deps, runId, (signal) =>
         startInvitedDate(deps, runId, input, { debugMode, signal }),
       );

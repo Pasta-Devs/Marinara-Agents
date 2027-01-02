@@ -14,7 +14,7 @@ export function SlpDramaLovePanel(page: SlpBackstagePageProps) {
   const header = (
     <BackstagePageHeader
       detail={t("ui.slurp.settings.dramaLove.detail", {
-        defaultValue: "Couples, crushes and fights between Creators, and how far love may go.",
+        defaultValue: "Couples, crushes and fights between creators, and how far love may go.",
       })}
     />
   );
@@ -35,7 +35,7 @@ export function SlpDramaLovePanel(page: SlpBackstagePageProps) {
           label={tx("polyamory", "Polyamory")}
           detail={tx(
             "polyamoryDetail",
-            "A couple can grow to three or four, and a polyamorous Creator can be in more than one couple. Each Creator's style is in their steering: from their card, monogamous or polyamorous.",
+            "A couple can grow to three or four, and a polyamorous creator can be in more than one couple. Each creator's style is in their steering: from their card, monogamous or polyamorous.",
           )}
           value={settings.polyamory}
           onChange={(value) => update("polyamory", value)}

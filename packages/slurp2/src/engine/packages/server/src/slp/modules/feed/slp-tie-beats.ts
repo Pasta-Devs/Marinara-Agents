@@ -175,11 +175,11 @@ export function slurpTieBeat(input: {
 
   const deal = input.deals.find((entry) => entry.status === "accepted" && entry.creatorId === creatorId);
   if (deal) {
-    const told = deal.copy ? ` What they told you about it: ${deal.copy.slice(0, 220)}` : "";
+    const told = deal.copy ? ` What they told you about it: ${deal.copy}` : "";
     // The product is in the picture, and the brand's own pitch voice is theirs, not yours.
-    const look = deal.look ? ` Show it in the picture: ${deal.look.slice(0, 200)}.` : "";
+    const look = deal.look ? ` Show it in the picture: ${deal.look}.` : "";
     const tone = deal.tone
-      ? ` The brand talks like this: ${deal.tone.slice(0, 160)} You can wink at that, but the post is in your own voice.`
+      ? ` The brand talks like this: ${deal.tone} You can wink at that, but the post is in your own voice.`
       : "";
     return {
       beat: {

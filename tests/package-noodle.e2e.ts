@@ -40,6 +40,7 @@ async function prepareFreshClient(page: Page) {
       JSON.stringify({
         state: {
           hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
           rightPanelOpen: false,
           sidebarOpen: false,
           // Fixed package-color assertions need a non-animated host accent.
@@ -232,8 +233,8 @@ test.describe("package-owned Noodle interface", () => {
     const failure = page
       .locator('[data-component="NoodleView"]')
       .getByRole("alert")
-      .filter({ hasText: "Admin Secret" });
-    await expect(failure).toContainText("Settings → Advanced → Admin Access");
+      .filter({ hasText: "admin secret" });
+    await expect(failure).toContainText("Settings → Advanced → Admin access");
     await expect(failure.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 
@@ -281,7 +282,7 @@ test.describe("package-owned Noodle interface", () => {
     await expect(widget).toHaveCount(0);
     await openWidgetManager();
     const manager = page.getByRole("dialog", { name: "Home Widgets" });
-    await manager.getByRole("switch", { name: /Show Noodle.*Latest Posts/ }).click();
+    await manager.getByRole("switch", { name: /Show Noodle.*Latest posts/ }).click();
     await page.keyboard.press("Escape");
     // Closing the dialog hands focus back to its opener on the next animation frame. That runs only
     // once the dialog has left the DOM, so wait for it. Focusing the widget earlier loses the race.
@@ -324,7 +325,7 @@ test.describe("package-owned Noodle interface", () => {
     await openWidgetManager();
     await page
       .getByRole("dialog", { name: "Home Widgets" })
-      .getByRole("switch", { name: /Hide Noodle.*Latest Posts/ })
+      .getByRole("switch", { name: /Hide Noodle.*Latest posts/ })
       .click();
     await expect(widget).toHaveCount(0);
   });
@@ -948,17 +949,17 @@ test.describe("package-owned Noodle interface", () => {
     const noodle = page.locator('[data-component="NoodleView"]');
     await openNoodleSettings(page);
     await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
-    await noodle.getByRole("button", { name: "Delete All Noodle Data", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Delete All Noodle Data", exact: true });
+    await noodle.getByRole("button", { name: "Delete all Noodle data", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Delete all Noodle data", exact: true });
     await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeEnabled();
-    await expect(dialog.getByRole("button", { name: "Delete All Data", exact: true })).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Delete all data", exact: true })).toBeDisabled();
     await expect(dialog.locator(".mari-modal-panel")).toHaveCSS("opacity", "1");
     await page.screenshot({ path: testInfo.outputPath("delete-all-cancel.png") });
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).not.toBeVisible();
-    await noodle.getByRole("button", { name: "Delete All Noodle Data", exact: true }).click();
+    await noodle.getByRole("button", { name: "Delete all Noodle data", exact: true }).click();
     await dialog.getByRole("textbox", { name: "DELETE", exact: true }).fill("DELETE");
-    await expect(dialog.getByRole("button", { name: "Delete All Data", exact: true })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Delete all data", exact: true })).toBeEnabled();
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(dialog).not.toBeVisible();
     expect(deletions).toBe(0);
@@ -1082,10 +1083,10 @@ test.describe("package-owned Noodle interface", () => {
     await noodle.getByRole("tab", { name: "Participants", exact: true }).click();
     await expect(noodle.getByRole("button", { name: "Uninvite everybody" })).toHaveCSS("color", "rgb(126, 167, 255)");
     await noodle.getByRole("tab", { name: "Advanced", exact: true }).click();
-    await expect(noodle.getByRole("button", { name: "Reset Noodle Timeline" })).toBeVisible();
-    await noodle.getByRole("button", { name: "Reset Noodle Timeline" }).click();
+    await expect(noodle.getByRole("button", { name: "Reset Noodle timeline" })).toBeVisible();
+    await noodle.getByRole("button", { name: "Reset Noodle timeline" }).click();
     const resetDialog = page.getByRole("dialog", {
-      name: "Reset Noodle Timeline",
+      name: "Reset Noodle timeline",
     });
     await expect(resetDialog).toBeVisible();
     await expect(resetDialog.locator(".mari-modal-panel")).toHaveCSS("--noodle-accent", "#7EA7FF");
@@ -1124,7 +1125,7 @@ test.describe("package-owned Noodle interface", () => {
       await expect(editPromptButton.locator("svg")).toHaveCSS("color", "rgb(126, 167, 255)");
       await editPromptButton.click();
       const editor = page.locator('[data-component="ExpandedTextarea"]');
-      await expect(editor.getByRole("heading", { name: "Edit Noodle Prompt" })).toBeVisible();
+      await expect(editor.getByRole("heading", { name: "Edit Noodle prompt" })).toBeVisible();
       const promptTextarea = editor.locator("textarea");
       await expect(promptTextarea).toHaveValue(
         /You write a fake social media timeline for Marinara Engine's in-app parody site called Noodle\./,
@@ -1962,7 +1963,7 @@ test.describe("package-owned Noodle interface", () => {
 
       await characterComment.getByRole("button", { name: "Delete comment" }).click();
       const characterDeleteDialog = page.getByRole("dialog", {
-        name: "Delete Noodle Comment",
+        name: "Delete Noodle comment",
       });
       await expect(characterDeleteDialog).toBeVisible();
       await characterDeleteDialog.getByRole("button", { name: "Delete comment" }).click();
@@ -1977,7 +1978,7 @@ test.describe("package-owned Noodle interface", () => {
 
       await ownComment.getByRole("button", { name: "Delete comment" }).click();
       const deleteDialog = page.getByRole("dialog", {
-        name: "Delete Noodle Comment",
+        name: "Delete Noodle comment",
       });
       await expect(deleteDialog).toBeVisible();
       await deleteDialog.getByRole("button", { name: "Delete comment" }).click();
@@ -2520,7 +2521,7 @@ test.describe("package-owned Noodle interface", () => {
     await expect(editPromptButton.locator("svg")).toHaveCSS("color", "rgb(126, 167, 255)");
     await editPromptButton.click();
     const promptEditor = page.locator('[data-component="ExpandedTextarea"]');
-    await expect(promptEditor.getByRole("heading", { name: "Edit Noodle Prompt" })).toBeVisible();
+    await expect(promptEditor.getByRole("heading", { name: "Edit Noodle prompt" })).toBeVisible();
     await promptEditor.getByRole("button", { name: "Cancel" }).first().click();
     await expect(promptEditor).toBeHidden();
     await expect(bottomNav).toBeVisible();

@@ -10,7 +10,7 @@
   },
   "id": "saucelings",
   "name": "Saucelings",
-  "version": "0.23.4",
+  "version": "0.23.6",
   "description": "A Tamagotchi-style pet in Home: pick a character to look after an egg, let their personality drive their care schedule, cover the gaps they miss, watch its sauce temperament shift, retire elders to a Menagerie, and let the caretaker find eggs of their own invention while you chat. Install it, restart Marinara Engine when prompted, then open Home → Saucelings.",
   "engine": {
     "min": "2.5.0",
@@ -120,18 +120,18 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "3c1b6dcdaa256a1fb7e3fdd789956b9932c44a5a656c03488ccf2c4cd1f0bf83",
-      "bytes": 106526
+      "sha256": "9ed847689f9bc3b313641598124a261efb4b56840058d24b1d618c1d5a4b2be3",
+      "bytes": 107209
     },
     {
       "path": "phone-server.js",
-      "sha256": "e2cabbcb6772305645fcc85ffa9387ff645ba2b0aeb3e3388d9136174a673307",
-      "bytes": 109667
+      "sha256": "c9d6c619bb7ed82359a9ce0d1ad52e3fa214977f9be00a4766beff01b38543a4",
+      "bytes": 110350
     },
     {
       "path": "client.js",
-      "sha256": "72459ae6b57901922c49e68c64af6ce92be98927e2560b6e0eb60c70a0b31adb",
-      "bytes": 256459
+      "sha256": "965a700484cdfa7f00a8ad085a47fb5df307dd542a7445d2b56b3a66c47257eb",
+      "bytes": 256484
     },
     {
       "path": "saucelings-icon.png",

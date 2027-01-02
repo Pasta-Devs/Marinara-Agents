@@ -652,7 +652,13 @@ async function openHome(page: Page): Promise<Locator> {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          sidebarOpen: false,
+          rightPanelOpen: false,
+          appAccentPulseMode: false,
+        },
         version: 65,
       }),
     );
@@ -1890,7 +1896,7 @@ const SIZES = [...PHONE_SIZES, { width: 1280, height: 800 }];
  * #2587: the rail's last four, the round buttons in one row at its foot, on every day alike (the caring message is in
  * the Rough day window, so nothing on the rail comes or goes with the period tracker).
  */
-const RAIL_ROW = ["rail: Remind Me", "rail: Your thoughts…", "rail: Goodnight", "rail: Hearth"];
+const RAIL_ROW = ["rail: Remind me", "rail: Your thoughts…", "rail: Goodnight", "rail: Hearth"];
 
 // #2087: the same sweep again with a Photo Shoot photo taped into the note. #2152: and under NSFW Heat, with his
 // fifth zone (the crotch), over his art, under his initials and under an Engine card's avatar cameo.
@@ -1928,7 +1934,7 @@ for (const [images, photo, nsfw, cameo] of [
       const pills = !images || cameo;
       await expect(root.locator(pills ? ".of-tap-pill" : ".of-tap-zone")).toHaveCount(count);
 
-      await expect(root.getByRole("button", { name: "Remind Me" })).toBeVisible();
+      await expect(root.getByRole("button", { name: "Remind me" })).toBeVisible();
       await expect(root.getByRole("button", { name: "Caring message" })).toHaveCount(0);
       for (const size of SIZES) {
         await page.setViewportSize(size);
@@ -2393,7 +2399,7 @@ for (const images of [true, false]) {
     await expect(root.locator(".of-home-noticed .of-noticed")).toContainText(LONG_NOTICED, { timeout: 15_000 });
 
     // The rail's row: Remind Me, Your thoughts… (#2127), Goodnight (#2587) and the Hearth's door (#2542), always.
-    await expect(root.getByRole("button", { name: "Remind Me" })).toBeVisible();
+    await expect(root.getByRole("button", { name: "Remind me" })).toBeVisible();
     for (const size of [...PHONE_SIZES, ...DESKTOP_SIZES]) {
       await page.setViewportSize(size);
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));

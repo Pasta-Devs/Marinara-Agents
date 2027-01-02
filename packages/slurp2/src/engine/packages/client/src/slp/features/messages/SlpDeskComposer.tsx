@@ -52,7 +52,7 @@ export function SlpDeskToolPanel({ model, onPicked }: { model: SlurpThreadViewMo
         }}
       >
         <label htmlFor="slurp-desk-note" className={cn(SLP_TYPE.meta, "font-semibold")}>
-          {t("ui.slurp.desk.noteLabel", { defaultValue: "A note for yourself. The Creator never sees it." })}
+          {t("ui.slurp.desk.noteLabel", { defaultValue: "A note for yourself. The creator never sees it." })}
         </label>
         <textarea
           id="slurp-desk-note"
@@ -201,7 +201,7 @@ export function SlpPhotoDemandTool({ model, onDone }: { model: SlurpThreadViewMo
       <p className={cn(SLP_TYPE.meta, "text-[var(--slurp-muted)]")}>
         {t("ui.slurp.desk.photoCheckHelp", {
           defaultValue:
-            "Write what the photo must show in your reply. The Creator must answer with a photo taken now; if you name nothing, it shows where they are. No fee, no delay.",
+            "Write what the photo must show in your reply. The creator must answer with a photo taken now; if you name nothing, it shows where they are. No fee, no delay.",
         })}
       </p>
       <SlpPrimaryButton

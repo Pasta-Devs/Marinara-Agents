@@ -10,8 +10,8 @@
   },
   "id": "poker",
   "name": "Poker",
-  "version": "1.0.10",
-  "description": "Play Texas Hold’em Poker with Conversation characters. Install to use /poker manually in any Conversation chat. Add under Chat Settings → Agents → Commands only to let characters initiate it.",
+  "version": "1.0.11",
+  "description": "Play Texas Hold’em Poker with Conversation characters. Install to use /poker manually in any Conversation chat. Add under Chat settings → Agents → Commands only to let characters initiate it.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"
@@ -43,7 +43,7 @@
   "files": [
     {
       "path": "agents.json",
-      "sha256": "b747c803dd3bd6dad070ecf6d1245ffc1102b427046c9f6288991508427c6d0e",
+      "sha256": "cf4b37532dbbd6da5bdd517b0d0367fb1245f01818371e4a3f1e4a7be1078453",
       "bytes": 577
     },
     {
@@ -58,8 +58,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "2f925168ae7f70c058b9afafc704217304736b1f6189890d5368e268f20677d5",
-      "bytes": 37266
+      "sha256": "b3baeb39d375843ae2c01304b34e40cab0960bf70d889d5135d9b20bf7236b3a",
+      "bytes": 37291
     }
   ],
   "permissions": [

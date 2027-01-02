@@ -1,4 +1,4 @@
-// Otome Hearth: saving an Album image to the device through the Engine's own gallery service
+// Otome Hearth: saving an Album image (or, #3169, a film) to the device through the Engine's own gallery service
 // (`host.services.imageDownloads`, capability API 1.385): the browser's download, the Android shell, or on an iPhone
 // the share sheet, which needs the file fetched before the tap (ImageDownloadButton's and Gacha Forge's pattern).
 import { useEffect, useState } from "react";
@@ -38,14 +38,18 @@ export function imageFilename(url: string, fallback: string): string {
     last = "";
   }
   if (/^[\w.-]{1,180}\.(?:png|jpe?g|webp|gif|avif)$/iu.test(last)) return last;
-  const extension = /\.(png|jpe?g|webp|gif|avif)$/iu.exec(last)?.[1]?.toLowerCase() ?? "png";
-  const base =
-    fallback
-      .replace(/[^\w.-]+/gu, "-")
-      .replace(/^-+|-+$/gu, "")
-      .slice(0, 80) || "otome-forge";
-  return `${base}.${extension}`;
+  return `${fileBase(fallback)}.${/\.(png|jpe?g|webp|gif|avif)$/iu.exec(last)?.[1]?.toLowerCase() ?? "png"}`;
 }
+
+/** #3169: a film's file name: its address is only a digest, so it is called by its title. */
+export const filmFilename = (title: string): string => `${fileBase(title)}.mp4`;
+
+/** `name` as a file name without its extension. */
+const fileBase = (name: string): string =>
+  name
+    .replace(/[^\w.-]+/gu, "-")
+    .replace(/^-+|-+$/gu, "")
+    .slice(0, 80) || "otome-forge";
 
 export type DownloadState = "unavailable" | "preparing" | "ready" | "saving" | "failed";
 

@@ -2012,15 +2012,15 @@ async function main() {
         "the event keeps the failed piece's reason (a model's own text stays in the server log)",
       );
       // Retry in Chat Settings forgets the failed selection and runs it again.
-      const retryOnce = async () => {
+      const retryOnce = async (chatId = failingChat.id) => {
         mock.timers.enable({ apis: ["setTimeout"] });
         try {
-          retryLtmAutoImport(autoRoot, failingChat.id, "roleplay");
+          retryLtmAutoImport(autoRoot, chatId, "roleplay");
           mock.timers.tick(LTM_AUTO_IMPORT_QUIET_MS);
         } finally {
           mock.timers.reset();
         }
-        await waitForAutoImport(failingChat.id);
+        await waitForAutoImport(chatId);
       };
       await retryOnce();
       assert.equal(prompts.length, 2 * attempts, "Retry runs the failed selection again");
@@ -2093,11 +2093,21 @@ async function main() {
         "the next reply reads the piece that never started, and the failed piece still rests",
       );
 
-      // A branch imports its own message pieces, not the ones its siblings wrote after the split, and no summaries.
+      // Activity settles a failure by these ids, so a run names only the pieces it failed on and the ones it read.
       const autoEvents = async (chatId: string) =>
         (await readLtmDebugLog({}, autoRoot)).filter(
           (event) => event.action === "auto_import" && event.chatId === chatId,
         );
+      const outcomes = async () => (await autoEvents(stoppedChat.id)).map(({ status, details }) => [status, details]);
+      const stoppedPiece = (id: string) => `${stoppedChat.id}:messages:${id}`;
+      assert.deepEqual(await outcomes(), [
+        ["error", { failedSourceIds: [stoppedPiece("s1")] }],
+        ["ok", { readSourceIds: [stoppedPiece("s2")] }],
+      ]);
+      await retryOnce(stoppedChat.id);
+      assert.deepEqual((await outcomes()).at(-1), ["ok", { readSourceIds: [stoppedPiece("s1")] }]);
+
+      // A branch imports its own message pieces, not the ones its siblings wrote after the split, and no summaries.
       const autoBranch = { ...roleplayChat, id: "chat-auto-branch", name: "Branch", groupId: "group-auto" };
       const autoSibling = {
         ...autoBranch,

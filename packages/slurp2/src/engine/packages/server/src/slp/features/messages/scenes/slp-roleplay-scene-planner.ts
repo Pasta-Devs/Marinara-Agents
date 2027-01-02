@@ -85,7 +85,7 @@ export async function planSlpRoleplayScene(
   const creator = await slurp.getNoodlerAccountById(thread.creatorAccountId);
   const source = creator ? await slurp.resolveAccountSource(creator) : null;
   // The Engine casts Engine characters. A persona-backed Creator is the player's own page.
-  if (!creator || source?.kind !== "character") throw new SlpScenePlanRefusal(409, "This Creator cannot do scenes.");
+  if (!creator || source?.kind !== "character") throw new SlpScenePlanRefusal(409, "This creator cannot do scenes.");
 
   const history = await messages.listMessages(thread.id, 40);
   const invite = input.inviteMessageId ? await messages.getMessageById(input.inviteMessageId) : null;
@@ -139,7 +139,7 @@ export async function planSlpRoleplayScene(
       subscribed ? `${input.viewer.displayName} subscribes to her.` : `${input.viewer.displayName} does not subscribe.`,
     ],
     continuity,
-    fan: { name: input.viewer.displayName, description: String(persona?.description ?? "").slice(0, 1200) },
+    fan: { name: input.viewer.displayName, description: String(persona?.description ?? "") },
     transcript: slpSceneTranscript(history, { creator: creator.displayName, fan: input.viewer.displayName }),
     idea: invitePitch || input.idea,
     invitedByCreator: Boolean(invitePitch),

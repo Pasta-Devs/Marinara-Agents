@@ -1,10 +1,17 @@
+## 0.3.5 — 2026-12-30 [highlight]
+
+- Modern Life Sim is back, and everyone can install it. It is abandonware for now: it won't get updates until its maintainer is back or someone else picks it up.
+- The game no longer stays on its logo when Marinara runs on another computer or in Docker. Save Marinara's admin secret in this browser once, or sign in to Marinara, and it opens.
+- When the game can't load, it says why and gives you a TRY AGAIN button. It gives up after a minute if Marinara doesn't answer.
+- The lives you already have are still there.
+
 ## 0.3.4 — 2026-12-23
 
 - Modern Life Sim also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
 - Needs a Marinara release after 2.5.4 (Capability API 1.877). Older versions of Marinara keep the Modern Life Sim they have.
 
 ## 0.3.3 — 2026-11-17
-- If you installed Marinara with its Android app, pictures paint and your personas, cards and connections load again. The Engine there refused Modern Life Sim's requests with "401: Android local authentication required". They now carry the app's local secret, as the `mari` command's do, and only to the Engine on the same device.
+- If you installed Marinara with its Android app, pictures paint and your personas, cards and connections load again. The Engine there refused Modern Life Sim's requests with "401: Android local authentication required". They now carry the app's local secret, as the mari command's do, and only to the Engine on the same device.
 
 ## 0.3.2 — 2026-10-02
 - If someone is throwing a party or going to one, they won't make plans with you for those hours, even if you said you can't come. When you invite someone out, you can see the hours they have a party.

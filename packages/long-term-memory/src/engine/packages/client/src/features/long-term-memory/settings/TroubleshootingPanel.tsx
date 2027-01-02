@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Download, Map as MapIcon, RotateCcw, Trash2 } from "lucide-react";
-import { downloadBackup, errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
+import { errorMessage, invalidateLtmQueries, queryKeys, request } from "../api";
 import { Button, confirm, lockedActionProps } from "../shared-controls";
 import type { LongTermMemoryDestinationProps } from "../types";
 import { useLtmTranslation } from "../localization";
 import { LTM_TOUR_STOPS } from "../onboarding/tour-stops";
+import { saveBackup } from "../vault/useVaultBackup";
 import { DisclosureSummary, SettingsSharedStyles } from "./settings-shared";
 
 export function TroubleshootingPanel({
@@ -30,7 +31,7 @@ export function TroubleshootingPanel({
   onRunSetup?: () => void;
   onStartTour?: () => void;
 }) {
-  const { t: localizeUi } = useLtmTranslation();
+  const { t: localizeUi, locale } = useLtmTranslation();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState("");
   // Running work and the parent's save lock keep focus (`aria-disabled`), so each handler returns early on `busy`.
@@ -66,10 +67,7 @@ export function TroubleshootingPanel({
     if (busy) return;
     setPending("backup-export");
     try {
-      await downloadBackup();
-      toast.success(localizeUi("ui.longTermMemory.memorysettings.memoryBackupExported"));
-    } catch (error) {
-      toast.error(errorMessage(error, localizeUi("ui.longTermMemory.memorysettings.couldNotExportMemoryData")));
+      await saveBackup(localizeUi, locale);
     } finally {
       setPending("");
     }
@@ -110,10 +108,14 @@ export function TroubleshootingPanel({
         hidden={hidden}
         open={open}
         onToggle={(event) => onOpenChange(event.currentTarget.open)}
-        className="mari-editor-panel space-y-3 p-3"
+        data-ltm-box
+        className="overflow-hidden rounded-md border border-[var(--border)]"
       >
-        <DisclosureSummary className="text-sm">
+        <DisclosureSummary data-ltm-band className="flex-wrap px-3.5 py-1.5">
           {localizeUi("ui.longTermMemory.memorysettings.troubleshooting")}
+          <span className="text-xs font-normal text-[var(--muted-foreground)]">
+            {localizeUi("ui.longTermMemory.memorysettings.troubleshootingNote")}
+          </span>
         </DisclosureSummary>
         {onRunSetup || onStartTour ? (
           <div data-ltm-troubleshooting-group="help">

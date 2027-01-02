@@ -1,5 +1,5 @@
 // WordleSetup — today's Wordle (conversation mode)
-// Opened from the /wordle command or the natural-language launcher. Shows the
+// Opened from the /fiveletters command or the natural-language launcher. Shows the
 // chat's results and streaks for today and lets the player pick which
 // characters race them for the word. Each chat has one word a day, and every
 // seat gets one go at it.
@@ -67,7 +67,7 @@ export function WordleSetup({ chatId, open, onClose }: TurnGameSetupProps) {
     <TurnGameSetup
       open={open}
       onClose={onClose}
-      title="Today's Wordle"
+      title="Today's Five Letters"
       icon={Grid3x3}
       start={start}
       body={

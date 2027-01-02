@@ -50,7 +50,16 @@ import { normalizeBanner, normalizeItem } from "../schemas/wish.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { withPersonaImageAppearance } from "../setup/cast.js";
 import type { OtomeArt } from "./expressions.js";
-import { cgReferences, cgSubjects, loadedCutouts, outfitCutouts, resolveCast, warnUnmatched } from "./cg.js";
+import {
+  cgReferences,
+  cgSubjects,
+  cutLikeness,
+  drawable,
+  loadedCutouts,
+  outfitCutouts,
+  resolveCast,
+  warnUnmatched,
+} from "./cg.js";
 import { galleryRef, worldStyle, type ImageSubject, type PaintedImage } from "./image-client.js";
 import {
   imagesOf,
@@ -345,7 +354,11 @@ async function buildItemArt(
     // A 5★ Memory wears its rotation's (or welcome banner's) 5★ outfits rather than whatever LI/MC currently wear.
     const dressed = privateScene ? run : await dressForMemoryBanner(deps.store, runId, item, run);
     // Each person's outfit goes cut out first (free, art/cg.ts), for the paint and its prompt review alike.
-    const subjects = await outfitCutouts(deps, runId, cgSubjects(cg.cast, li ? [li] : dressed.units, dressed.player));
+    const subjects = await outfitCutouts(
+      deps,
+      runId,
+      cgSubjects(cg.cast, li ? [li] : drawable({ units: dressed.units, friends: run.friends }), dressed.player),
+    );
     // Collectible illustrations stay clothed (at most Suggestive), independently of a later Character Story, a
     // Memory's cover too (#2467).
     const brief = privateScene ? cg.brief : memoryArtBrief(item.cg, item.title);
@@ -353,6 +366,7 @@ async function buildItemArt(
       {
         brief,
         people: subjects.map((subject) => subject.person),
+        friends: run.friends,
         world: run.world,
         style,
         use: "clothed",
@@ -406,12 +420,16 @@ async function buildItemArt(
     ...prompt,
     world: run.world,
     paint: keepLikeness
-      ? (connectionId, debug) =>
+      ? async (connectionId, debug) =>
           images.generateOutfit({
             connectionId,
             name: subject.name,
             // The likeness, never a look he wears: the card or persona avatar, else the base portrait.
-            unit: { ...subject.image, outfits: [], who: subject.name },
+            unit: {
+              ...(await cutLikeness(deps, runId, wearer === "player" ? wearer : wearer.slice(3), subject.image)),
+              outfits: [],
+              who: subject.name,
+            },
             prompt: prompt.prompt,
             negativePrompt: prompt.negativePrompt,
             ...LOOK_SIZE,
@@ -769,6 +787,7 @@ async function buildPair(deps: ArtDeps, runId: string, hers: string, edited: Par
       world: run.world,
       style,
       use: "clothed",
+      friends: run.friends,
       references: [`${him} in this outfit`, `${her} in this outfit`],
     },
     edited,

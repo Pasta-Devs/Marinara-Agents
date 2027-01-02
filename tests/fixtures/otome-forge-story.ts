@@ -247,6 +247,23 @@ export async function storyWorld({
   return { fake, store, runtime, logs, calls, admissions, deps, runId, call, state, settle };
 }
 
+/** Holds the first model call until `release`, so a test can play or cancel something else while a plan is made. */
+export function holdModel(t: { runtime: Awaited<ReturnType<typeof storyWorld>>["runtime"] }) {
+  const models = t.runtime.languageModels;
+  const resolve = models.resolveForRequest.bind(models);
+  let release = () => {};
+  const hold = new Promise<void>((done) => (release = done));
+  let entered = false;
+  models.resolveForRequest = async (request) => {
+    if (!entered) {
+      entered = true;
+      await hold;
+    }
+    return resolve(request);
+  };
+  return { release, started: () => entered };
+}
+
 /** The story and arc routes on a fake router; `call` answers like Fastify ({status, body}). */
 export function storyRoutes(deps: RouteDeps, runKey: string) {
   const routes = new Map<string, RouteHandler>();

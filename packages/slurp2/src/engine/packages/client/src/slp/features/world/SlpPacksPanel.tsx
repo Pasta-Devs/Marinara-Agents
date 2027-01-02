@@ -10,7 +10,7 @@ export function SlpPacksPanel({ settings, update }: SlpBackstagePageProps) {
     <div className="space-y-8">
       <BackstagePageHeader
         detail={t("ui.slurp.packs.lead", {
-          defaultValue: "Turn on what your Slurp should have. Each Creator only joins what fits them.",
+          defaultValue: "Turn on what your Slurp should have. Each creator only joins what fits them.",
         })}
       />
       <SettingAnchor settingKey="contentPacks">

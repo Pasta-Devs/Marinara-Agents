@@ -114,30 +114,28 @@ assert.match(look, /petite/u);
 assert.match(look, /Her face is/u);
 assert.doesNotMatch(look, /sword|corset|pastel dresses/u);
 
-// A failed rewrite falls back to the rendered template, not a card paragraph that pushes the scene out.
+// A failed rewrite falls back to the rendered template.
 const raw = `${brief}\n\n${look}`;
 assert.equal(selectSlpImageProviderPrompt({ rewrittenPrompt: null, rawPrompt: raw, rewriteAttempted: true }), raw);
 
-// A fallback that overflows the cap keeps the scene: a long look must not push it out.
-const longLook = "Appearance: tall, silver hair, freckles. ".repeat(60);
+// A fallback keeps the whole look and the whole scene, however long the look is.
+const longLook = `${"Appearance: tall, silver hair, freckles. ".repeat(60)}A scar over the left eye.`;
 const sceneText = "She sits on a park bench at night under an orange street lamp.";
-const capped = selectSlpImageProviderPrompt({
+const whole = selectSlpImageProviderPrompt({
   rewrittenPrompt: null,
   rawPrompt: sceneText,
   fallbackPrefix: longLook,
   rewriteAttempted: true,
 });
-assert.match(capped, /park bench at night/u);
-// The Creator path: the scene survives an over-cap template that leads with a long look.
+assert.equal(whole, `${longLook}\n\n${sceneText}`);
+// The Creator path: a template that already holds the look does not get it twice.
 const creator = selectSlpImageProviderPrompt({
   rewrittenPrompt: null,
   rawPrompt: `${longLook}\n${sceneText}`,
   fallbackPrefix: longLook,
-  fallbackScene: sceneText,
   rewriteAttempted: true,
 });
-assert.match(creator, /park bench at night/u);
-assert.ok(creator.length <= 1_500);
+assert.equal(creator, `${longLook}\n${sceneText}`);
 // A short brief after a long look in the prefix keeps its level line.
 const briefAfterLook = selectSlpImageProviderPrompt({
   rewrittenPrompt: null,
@@ -146,7 +144,6 @@ const briefAfterLook = selectSlpImageProviderPrompt({
   rewriteAttempted: true,
 });
 assert.match(briefAfterLook, /Sexual level: none/u);
-assert.ok(capped.length <= 1_500);
 
 // A word the rewrite was handed (card look, content policy) is carried over, not an escalation.
 const clothed = { sexualLevel: "none" } as Parameters<typeof slurpVisualBriefPromptViolatesPolicy>[0];

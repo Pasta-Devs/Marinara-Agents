@@ -46,7 +46,7 @@ import {
   SUMMARY_HEAD_KEY,
   SUMMARY_TEXT_MAX,
 } from "../../shared/memory";
-import { intimacyOpen } from "../../shared/content";
+import { intimacyOpen, videosOn } from "../../shared/content";
 import { useOtomeProps } from "../../props";
 import { NoStory, SaveBar, storedKey } from "./ContentSettings";
 import { embeddingOptions } from "../../lib/recall-choice";
@@ -59,6 +59,7 @@ const toForm = (connections: Connections): DraftConnections => ({
   chat: connections.chat ?? "",
   compress: connections.compress ?? "",
   imagePrompts: connections.imagePrompts ?? "",
+  videoPrompts: connections.videoPrompts ?? "",
 });
 
 /** The story's three numbers, as the fields show them. */
@@ -203,6 +204,7 @@ function StoryConnections({
         value={form}
         connections={connections.text}
         onChange={setForm}
+        videos={videosOn(run.world)}
         onCheckAgain={connections.refetch}
         revealMemory={revealMemory}
         onMemoryRevealed={onMemoryRevealed}

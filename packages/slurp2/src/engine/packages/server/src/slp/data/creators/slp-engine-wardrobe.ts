@@ -92,7 +92,7 @@ const imageSelection = z.object({
   ownerId: z.string(),
   outfit: z.string().optional(),
   form: z.string().optional(),
-  formDescription: z.string().max(2000).optional(),
+  formDescription: z.string().optional(),
 });
 
 export function slpWardrobeImageSelection(value: unknown, ownerId: string | undefined) {
@@ -126,7 +126,7 @@ export async function slpWardrobePictureReferences(
     };
     const formItem = items.find((item) => item.id === formId && item.kind === "form");
     // A redraw keeps the saved form. An edited description can make new reference pictures contradict it.
-    const matchingForm = formItem?.description.slice(0, 2000) === formDescription ? formItem : undefined;
+    const matchingForm = formItem?.description === formDescription ? formItem : undefined;
     const [outfit, form] = await Promise.all([
       pictures(items.find((item) => item.id === outfitId && item.kind === "outfit")),
       pictures(matchingForm),

@@ -32,7 +32,7 @@ export function SlpStorylinesSwitch({ settings, updateNow }: SlpBackstagePagePro
       settingKey="extStorylines"
       label={t("ui.slurp.settings.ext.storylines.label", { defaultValue: "Storylines" })}
       detail={t("ui.slurp.settings.ext.storylines.detail", {
-        defaultValue: "Arcs and plans, collabs, rivalries, couples, drama and polyamory between Creators.",
+        defaultValue: "Arcs and plans, collabs, rivalries, couples, drama and polyamory between creators.",
       })}
       on={slpExtensionOn(settings, "storylines")}
       onChange={(value) => void updateNow("extStorylines", value)}

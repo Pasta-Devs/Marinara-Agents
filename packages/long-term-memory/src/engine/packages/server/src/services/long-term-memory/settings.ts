@@ -240,6 +240,7 @@ export async function updateLtmGlobalSettings(input: unknown, root = getLongTerm
     // Saving a budget (the page sends the one it showed) ends the legacy count's cap on it.
     if (isSettingsRecord(input) && "longTermMemoryBudgetTokens" in input && !("longTermMemoryMaxChunks" in input))
       delete parsed.longTermMemoryMaxChunks;
+    if (parsed.longTermMemoryRecallStyle !== "custom") delete parsed.longTermMemoryRecallStyleBase;
     const loaded = ltmGlobalSettingsSchema.safeParse(known);
     const shown = loaded.success ? resolveLtmGlobalSettings(loaded.data) : undefined;
     // The per-Agent map is merged per Agent. A legacy switch applies to every listed Agent, but only when it differs

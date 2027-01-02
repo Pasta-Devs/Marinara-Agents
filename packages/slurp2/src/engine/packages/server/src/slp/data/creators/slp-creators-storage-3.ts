@@ -47,6 +47,7 @@ import { nextAvailablePublicHandle } from "../../modules/records/slp-storage-mod
 import { parseRecord } from "@helper-kit/readers";
 import { isSlurpFileUniqueConstraintError } from "../../base/host/slp-file-errors.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import {
   compareMinimizedCreatorSourceSnapshot,
   minimizeCreatorSourceSnapshot,
@@ -68,6 +69,7 @@ import type {
 } from "../../modules/records/slp-storage-model.js";
 import { isSlurpViewerActorAccount } from "../../modules/settings/slp-settings.js";
 import { mapAccount } from "../host/slp-storage-mappers.js";
+import { slurpTakenHandles } from "./slp-persona-identity-storage.js";
 import type { SlurpStorageContext } from "../host/slp-storage-context.js";
 
 const stageProfilesCache = new WeakMap<
@@ -76,7 +78,7 @@ const stageProfilesCache = new WeakMap<
 >();
 
 export function createCreatorsStorage3(context: SlurpStorageContext) {
-  const { db, settingsStore, characters, enqueueFinancial } = context;
+  const { db, settingsStore, characters, enqueueFinancial, reconcilePublicHandles } = context;
   const storage = {
     async listNoodlerAccounts(options: { includeHidden?: boolean } = {}): Promise<SlurpAccount[]> {
       const rows = await db
@@ -413,7 +415,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
         // Keep source identity mirrors for persisted Slurp rows.
         visibility: "private",
         publicAccountId: null,
-        createdAt: timestamp,
+        createdAt: slurpWorldNow().toISOString(),
         updatedAt: timestamp,
       };
       // A drafted handle can already be taken (an earlier Creator, another one of the same bulk add):
@@ -421,7 +423,12 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
       // once can pick the same one; the loser looks again.
       const wanted = normalizeHandle(stageProfile.handle, publicAccount.entityId);
       for (let attempt = 0; ; attempt += 1) {
-        const taken = new Set<string>((await db.select().from(slpAccounts)).map((account) => String(account.handle)));
+        const taken = await slurpTakenHandles(
+          db,
+          sourceKind === "persona" && stageProfile.disclosureMode === "open"
+            ? { id: publicAccount.entityId, as: "page" }
+            : undefined,
+        );
         try {
           await db.insert(slpAccounts).values({ ...row, handle: nextAvailablePublicHandle(wanted, taken) });
           break;
@@ -438,7 +445,7 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
       sourceSnapshot?: SlpCreatorSourceSnapshot,
       location?: string,
     ): Promise<SlpAccount | null> {
-      return db.transaction(async (tx) => {
+      const saved = await db.transaction(async (tx) => {
         const rows = await tx
           .select()
           .from(slpAccounts)
@@ -483,9 +490,12 @@ export function createCreatorsStorage3(context: SlurpStorageContext) {
             updatedAt: now(),
           })
           .where(eq(slpAccounts.id, id));
-        const updatedRows = await tx.select().from(slpAccounts).where(eq(slpAccounts.id, id));
-        return updatedRows[0] ? mapAccount(updatedRows[0]) : null;
+        return true;
       });
+      if (!saved) return null;
+      // A page that goes under cover may no longer share its handle with its persona's fan account.
+      await reconcilePublicHandles(true);
+      return this.getNoodlerAccountById(id, { includeHidden: true });
     },
     /** Accept a derived candidate only while its source evidence is still current. */
     async saveNoodlerAppearanceProfile(

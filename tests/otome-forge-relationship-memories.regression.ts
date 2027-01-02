@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateTextTokens } from "@forge-kit/shared-token-estimator.mjs";
 import { normalizeUnit } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { normalizePlayer } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/player.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
@@ -12,7 +11,6 @@ import {
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/ids.ts";
 import {
   knowsAboutYou,
-  KNOWN_TOKENS,
   noteMessages,
   letterMessages,
   goodnightMessages,
@@ -273,7 +271,7 @@ function privatePrompts(state: ReturnType<typeof normalizeState>, li = KAI) {
   ].map((messages) => messages[1]!.content);
 }
 
-test("Read Me, Read Them, notes, letters and goodnights fit only the owner's live journal preferences", () => {
+test("Read Me, Read Them, notes, letters and goodnights carry only the owner's live journal preferences, whole", () => {
   const tea = {
     id: "rm-harbor-abc123/0",
     category: "likes",
@@ -313,7 +311,7 @@ test("Read Me, Read Them, notes, letters and goodnights fit only the owner's liv
   });
   for (const prompt of privatePrompts(busy)) {
     const line = prompt.split("\n").find((text) => text.includes(tea.text));
-    assert.ok(line && estimateTextTokens(line) <= KNOWN_TOKENS);
+    assert.equal(line?.split(`"${"海".repeat(590)}"`).length, 8, "the pin, then the seven newest, each whole");
   }
 });
 

@@ -46,6 +46,7 @@ import { withPersonaStoryAbout } from "../setup/cast.js";
 import { recallAtPlaces, recallText, type RecallTextOptions } from "./canon.js";
 import { friendCards } from "./friends.js";
 import {
+  childNodeProblem,
   clean,
   climaxChapters,
   planLedger,
@@ -56,8 +57,9 @@ import {
   type PlanContext,
   type PlannedChapter,
 } from "./chapters.js";
-import { repairPlanMessages, routePlanMessages } from "../prompts.js";
+import { childNames, repairPlanMessages, routePlanMessages } from "../prompts.js";
 import { ChapterPlanSchema, type ChapterPlanReply } from "./replies.js";
+import { laneOf, saveSideStory, type SideStoryOptions } from "./side-story-plan.js";
 
 /** #2458: the name of the friend who talked to `li` for her (his rupture's `helper`), or "". */
 const helperName = (run: RunDocuments, li: LiId) => {
@@ -93,6 +95,8 @@ function planArc(
     return `the chapter needs ${min} to ${max} nodes, not ${reply.nodes.length}`;
   }
   const nodes = planNodes(reply, context);
+  const childProblem = childNodeProblem(nodes, context.children);
+  if (childProblem) return childProblem;
   if (nodes.some((node) => node.kind === "closer")) return "a route or repair chapter has no closer node";
   const away = nodes.find((node) => !node.cast.includes(context.li));
   if (away) return `${context.li} must be in every node; node ${away.i + 1} leaves them out`;
@@ -212,8 +216,9 @@ export async function planRouteChapter(
   deps: ChapterDeps,
   runId: string,
   li: LiId,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
+  const { debugMode, signal } = options;
   const { run, units, unit } = await readyRun(deps, runId, li);
   const status = routeStatus(li, run.state.lis[li] ?? defaultLiState());
   const next = status.next;
@@ -228,12 +233,15 @@ export async function planRouteChapter(
         : `${unit.name}'s next route chapter opens at affection level ${next.requires.level}.`,
     );
   }
-  return readOrGenerate(runId, read, async () => {
+  const assertOpen = (state: RunState) => {
+    const now = routeStatus(li, state.lis[li] ?? defaultLiState()).next;
+    if (!now || now.key !== next.key || !now.unlocked) throw locked(`${unit.name}'s route chapter is not open now.`);
+  };
+  return readOrGenerate(laneOf(runId, options), read, async () => {
     signal?.throwIfAborted();
     // Read again in the queue: a rupture may have opened, or the stage moved, while this waited.
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
-    const now = routeStatus(li, state.lis[li] ?? defaultLiState()).next;
-    if (!now || now.key !== next.key || !now.unlocked) throw locked(`${unit.name}'s route chapter is not open now.`);
+    assertOpen(state);
     // His stage's arc seed, or what he wants when it is blank (a saved bible may hold an empty one).
     const seed = unit.bible?.arc[String(next.stage) as ArcStageKey]?.seed?.trim() || unit.bible?.want || "";
     const recallOptions: RecallTextOptions = {
@@ -264,6 +272,7 @@ export async function planRouteChapter(
       stage: next.stage,
       secrets: unit.bible?.secrets ?? [],
       sex: sexHandoff(run.world),
+      children: childNames(run.friends),
       ...(climax ? { climax } : {}),
     };
     const { value, connectionId } = await generateJson(deps, {
@@ -304,7 +313,7 @@ export async function planRouteChapter(
       memory,
       plan.nodes.map((node) => node.place),
     );
-    return saveChapter(deps, runId, {
+    const chapter: Chapter = {
       key: next.key,
       kind: "route",
       li,
@@ -314,7 +323,15 @@ export async function planRouteChapter(
       plannedAt: new Date().toISOString(),
       connectionId,
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
-    });
+    };
+    return saveSideStory(
+      deps.store,
+      runId,
+      options,
+      run.world,
+      (latest) => assertOpen(latest.state),
+      () => saveChapter(deps, runId, chapter),
+    );
   });
 }
 
@@ -335,8 +352,9 @@ export async function planRepairChapter(
   deps: ChapterDeps,
   runId: string,
   li: LiId,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  options: SideStoryOptions,
 ): Promise<Chapter> {
+  const { debugMode, signal } = options;
   const { run, units, unit } = await readyRun(deps, runId, li);
   const rupture = run.state.lis[li]?.rupture;
   if (!rupture) throw conflict(`Nothing stands between you and ${unit.name} to repair.`);
@@ -345,13 +363,15 @@ export async function planRepairChapter(
   const stored = await read();
   if (stored) return stored;
   if (needsSpace(run.state.lis[li])) throw locked(`${unit.name} needs space first.`);
-  return readOrGenerate(runId, read, async () => {
-    signal?.throwIfAborted();
-    const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
-    const now = state.lis[li]?.rupture;
-    if (!now || now.grievanceId !== rupture.grievanceId) {
+  const assertOpen = (state: RunState) => {
+    if (state.lis[li]?.rupture?.grievanceId !== rupture.grievanceId) {
       throw conflict(`The rupture with ${unit.name} changed. Open the story again.`);
     }
+  };
+  return readOrGenerate(laneOf(runId, options), read, async () => {
+    signal?.throwIfAborted();
+    const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? run.state;
+    assertOpen(state);
     const grievance = state.lis[li]?.grievances.find((item) => item.id === rupture.grievanceId);
     if (!grievance) throw conflict("That rupture has no grievance to repair.");
     const recallOptions: RecallTextOptions = {
@@ -379,6 +399,7 @@ export async function planRepairChapter(
       grievance: grievance.id,
       key: offer.key,
       sex: sexHandoff(run.world),
+      children: childNames(run.friends),
     };
     const { value, connectionId } = await generateJson(deps, {
       runId,
@@ -418,7 +439,7 @@ export async function planRepairChapter(
       memory,
       plan.nodes.map((node) => node.place),
     );
-    return saveChapter(deps, runId, {
+    const chapter: Chapter = {
       key: offer.key,
       kind: "repair",
       li,
@@ -428,6 +449,14 @@ export async function planRepairChapter(
       plannedAt: new Date().toISOString(),
       connectionId,
       ...(placed.recalled ? { recalled: placed.recalled, recallPieces: placed.recallPieces } : {}),
-    });
+    };
+    return saveSideStory(
+      deps.store,
+      runId,
+      options,
+      run.world,
+      (latest) => assertOpen(latest.state),
+      () => saveChapter(deps, runId, chapter),
+    );
   });
 }

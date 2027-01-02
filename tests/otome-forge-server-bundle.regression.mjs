@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createFakeDocuments, createFakeRuntime } from "./fixtures/otome-forge-fakes.ts";
+import { collectWebRoutes, emptyPackageFileApi } from "./fixtures/package-files.mjs";
 
 const serverPath = fileURLToPath(new URL("../packages/otome-forge/server.mjs", import.meta.url));
 const { activate, selfCheck } = await import(serverPath);
@@ -16,6 +17,8 @@ async function activatePackage(fake = createFakeDocuments()) {
   // Fastify route options, as the Engine's collector takes them: (path, handler) or (path, options, handler).
   const routeOptions = new Map();
   const prefixes = [];
+  // #3169: the films' own route, on the Engine's web contract (api.registerRoutes).
+  const webRoutes = new Map();
   const collect =
     (method, prefix) =>
     (path, ...rest) => {
@@ -28,6 +31,11 @@ async function activatePackage(fake = createFakeDocuments()) {
       prefixes.push(options.prefix);
       await register({ get: collect("GET", options.prefix), post: collect("POST", options.prefix) });
       return () => routes.clear();
+    },
+    files: emptyPackageFileApi.files,
+    async registerRoutes(list, options) {
+      await collectWebRoutes(webRoutes)(list.map((route) => ({ ...route, path: `${options.prefix}${route.path}` })));
+      return () => webRoutes.clear();
     },
   };
   const cleanup = await activate({ api });
@@ -49,7 +57,7 @@ async function activatePackage(fake = createFakeDocuments()) {
     const result = await handler({ method, url, params: {}, query: {}, body }, reply);
     return { status: reply.statusCode, body: result === reply ? reply.payload : result };
   };
-  return { fake, logs, routes, routeOptions, prefixes, cleanup, call };
+  return { fake, logs, routes, routeOptions, webRoutes, prefixes, cleanup, call };
 }
 
 test("the bundle registers its routes under /api/otome-forge, keeps the id prefix and cleans up", async () => {
@@ -105,6 +113,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/art/cg/seen",
     "POST /api/otome-forge/runs/:run/art/expressions",
     "POST /api/otome-forge/runs/:run/art/expressions/prompt",
+    "POST /api/otome-forge/runs/:run/art/film",
     "POST /api/otome-forge/runs/:run/art/keepsake",
     "POST /api/otome-forge/runs/:run/art/keepsake/prompt",
     "POST /api/otome-forge/runs/:run/art/kitten",
@@ -207,6 +216,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/player/avatar",
     "POST /api/otome-forge/runs/:run/player/bible",
     "POST /api/otome-forge/runs/:run/player/bible/edit",
+    "POST /api/otome-forge/runs/:run/player/voice",
     "POST /api/otome-forge/runs/:run/prestige/:li",
     "POST /api/otome-forge/runs/:run/prologue",
     "POST /api/otome-forge/runs/:run/quiz/answer",
@@ -227,6 +237,7 @@ test("the bundle registers its routes under /api/otome-forge, keeps the id prefi
     "POST /api/otome-forge/runs/:run/shop/figurines/:li/art/prompt",
     "POST /api/otome-forge/runs/:run/shop/gifts",
     "POST /api/otome-forge/runs/:run/shop/home",
+    "POST /api/otome-forge/runs/:run/side-stories/cancel",
     "POST /api/otome-forge/runs/:run/sides/:li",
     "POST /api/otome-forge/runs/:run/stickers",
     "POST /api/otome-forge/runs/:run/tarot",

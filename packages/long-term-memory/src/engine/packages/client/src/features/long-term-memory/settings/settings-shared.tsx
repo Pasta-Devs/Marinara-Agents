@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { useId, type HTMLAttributes, type ReactNode } from "react";
+import { ltmBoxCss } from "../LtmWorkspace";
 import { InfoPopover } from "../shared-controls";
 import { Switch } from "../../../components/ui/Switch";
 
@@ -60,50 +61,11 @@ export function Toggle({
   );
 }
 
-/** A named control with one muted line under it: the name sits directly above the control it sets. */
-export function Field({
-  labelId,
-  label,
-  hint,
-  children,
-  wide = false,
-  ...rest
-}: {
-  labelId: string;
-  label: string;
-  /** Rendered as `#${labelId}-hint`; point the control's `aria-describedby` at it. */
-  hint?: ReactNode;
-  children: ReactNode;
-  /** Span every column of the settings grid. */
-  wide?: boolean;
-} & Omit<HTMLAttributes<HTMLDivElement>, "className" | "style">) {
-  return (
-    <div
-      {...rest}
-      className="space-y-1 text-xs font-semibold text-[var(--foreground)]"
-      style={wide ? { gridColumn: "1 / -1" } : undefined}
-    >
-      <span id={labelId} className="block">
-        {label}
-      </span>
-      {children}
-      {hint ? (
-        <p
-          id={`${labelId}-hint`}
-          data-ltm-field-hint
-          className="text-[0.6875rem] font-normal text-[var(--muted-foreground)]"
-        >
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 /** The row of a `<details>` disclosure: a full-width target with a chevron that turns when the section is open (the turn is CSS in MemorySettings). */
-export function DisclosureSummary({ children, className = "" }: { children: ReactNode; className?: string }) {
+export function DisclosureSummary({ children, className = "", ...rest }: HTMLAttributes<HTMLElement>) {
   return (
     <summary
+      {...rest}
       data-ltm-tab-focus
       data-ltm-disclosure-summary
       className={`min-h-11 cursor-pointer font-semibold ${className}`}
@@ -120,28 +82,10 @@ export function DisclosureSummary({ children, className = "" }: { children: Reac
  */
 export function SettingsSharedStyles() {
   return (
-    <style>{`
+    <style>{`${ltmBoxCss}
     /* Section headings read at full strength, one step above the field names under them. */
     [data-ltm-group-heading] {
       color: var(--foreground);
-    }
-    /* A section inside a settings panel starts at a hairline, not in a box of its own. */
-    [data-ltm-settings-section] {
-      border-top: 1px solid var(--marinara-editor-divider);
-      padding-top: 1rem;
-    }
-    /* The aside on a disclosure row sits at its far end and leaves on a narrow panel. */
-    [data-ltm-disclosure-note] {
-      display: none;
-      margin-inline-start: auto;
-      font-size: 0.6875rem;
-      font-weight: 400;
-      color: var(--muted-foreground);
-    }
-    @container ltm-memory-settings (min-width: 36rem) {
-      [data-ltm-disclosure-note] {
-        display: block;
-      }
     }
     /* Disclosure rows: the whole summary is the target, with a chevron that turns when the section is open. */
     [data-ltm-disclosure-summary] {
@@ -180,6 +124,9 @@ export function SettingsSharedStyles() {
     }
     details[data-ltm-disclosure] > [data-ltm-disclosure-summary] {
       padding-inline: 0.75rem;
+    }
+    [data-ltm-troubleshooting-group] {
+      padding: 0.75rem 0.875rem;
     }
     `}</style>
   );

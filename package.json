@@ -11,13 +11,13 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "globals": "17.15.0",
-    "prettier": "3.10.2",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
     "tsx": "4.23.16",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.77.0",
     "zod": "^4.6.7"
   },
   "scripts": {
@@ -32,7 +32,7 @@
     "test:browser:slurp2": "node scripts/run-package-browser-tests.mjs slurp2 tests/package-slurp2.e2e.ts",
     "test:browser:story-writer": "node scripts/run-package-browser-tests.mjs story-writer tests/package-story-writer.e2e.ts",
     "test:browser:otome-forge": "node scripts/run-package-browser-tests.mjs otome-forge tests/package-otome-forge*.e2e.ts",
-    "test:noodle:regressions": "sh -c 'for test in tests/noodle*.regression.ts tests/slurp-*.regression.ts tests/slurp2-*.regression.ts; do if [ \"$test\" = tests/slurp-phase1-durability.regression.ts ] || [ \"$test\" = tests/slurp2-reset-activity.regression.ts ] || [ \"$test\" = tests/slurp2-anchor-edits.regression.ts ] || [ \"$test\" = tests/slurp2-message-deep-details.regression.ts ] || [ \"$test\" = tests/slurp2-dm-write-again.regression.ts ] || [ \"$test\" = tests/slurp2-engine-avatar-variant.regression.ts ] || [ \"$test\" = tests/slurp2-restore-media.regression.ts ]; then tsx --tsconfig tests/tsconfig.kits.json \"$test\"; else tsx --tsconfig tests/tsconfig.regressions.json \"$test\"; fi || exit 1; done'",
+    "test:noodle:regressions": "sh -c 'for test in tests/noodle*.regression.ts tests/slurp-*.regression.ts tests/slurp2-*.regression.ts; do if [ \"$test\" = tests/slurp-phase1-durability.regression.ts ] || [ \"$test\" = tests/slurp2-reset-activity.regression.ts ] || [ \"$test\" = tests/slurp2-anchor-edits.regression.ts ] || [ \"$test\" = tests/slurp2-message-deep-details.regression.ts ] || [ \"$test\" = tests/slurp2-one-persona-identity.regression.ts ] || [ \"$test\" = tests/slurp2-dm-write-again.regression.ts ] || [ \"$test\" = tests/slurp2-engine-avatar-variant.regression.ts ] || [ \"$test\" = tests/slurp2-restore-media.regression.ts ] || [ \"$test\" = tests/slurp2-row-growth.regression.ts ]; then tsx --tsconfig tests/tsconfig.kits.json \"$test\"; else tsx --tsconfig tests/tsconfig.regressions.json \"$test\"; fi || exit 1; done'",
     "test:slurp:regressions": "node scripts/run-slurp-regressions.mjs",
     "test:noodle:quality": "node scripts/evaluate-noodle-generation.mjs tests/fixtures/noodle-generation-quality.samples.json",
     "test:otome-forge": "tsx --tsconfig tests/tsconfig.regressions.json --test \"tests/otome-forge-*.regression.ts\" && node --test \"tests/otome-forge-*.regression.mjs\"",
@@ -42,6 +42,6 @@
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.30"
   }
 }

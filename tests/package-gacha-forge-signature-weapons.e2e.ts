@@ -80,7 +80,13 @@ async function openClassicGear(page: Page, testInfo: TestInfo) {
         localStorage.setItem(
           "marinara-engine-ui",
           JSON.stringify({
-            state: { theme: "dark", hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false },
+            state: {
+              theme: "dark",
+              hasCompletedOnboarding: true,
+              seasonalThemesDisabled: true,
+              sidebarOpen: false,
+              rightPanelOpen: false,
+            },
             version: 65,
           }),
         );

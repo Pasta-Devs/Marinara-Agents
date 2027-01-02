@@ -292,7 +292,7 @@ test("duplicates refund by rarity, Snapshots join the timeline once, and a retri
   assert.deepEqual(next.owned.items, all);
 });
 
-test("the pull that wins a couple set's second half dates it on the Love Timeline, once", async () => {
+test("the pull that wins a couple set's second half dates it on the Love timeline, once", async () => {
   const t = await openWorld("r-m4pity06-ffffff");
   await pullWish(t.deps, t.runId, { banner: "his-wardrobe-0", count: 1, random: always(0.001) });
   assert.deepEqual((await t.state()).timeline, [], "half a set is not dated");

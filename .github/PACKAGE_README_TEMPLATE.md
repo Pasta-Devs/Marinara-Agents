@@ -10,7 +10,7 @@ List supported modes, Engine requirements and anything users need to configure, 
 
 ## Install and open
 
-Explain how to find the package in **Agents → Download Agents** and what to do after installation. Name the actual Home tab or chat settings path. Say whether a restart is required.
+Explain how to find the package in **Agents → Agent organizer** and what to do after installation. Name the actual Home tab or chat settings path. Say whether a restart is required.
 
 ## Try it
 

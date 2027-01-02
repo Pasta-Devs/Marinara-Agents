@@ -1,3 +1,13 @@
+## 1.29.4 — 2026-12-30
+
+- Characters remember the whole story you have played when they message you, also when their connection has no Context size. Before, they then knew only its last 6,000 characters.
+- Your world description and your characters' descriptions reach the writing model whole. Before, long ones were cut in some prompts, such as fights and voice lines. Now they are shortened only when they do not fit the model's context window.
+- When the model has to correct a reply, it sees the whole reply and the whole problem. A reply that does not fit the model's context window is left out.
+
+## 1.29.3 — 2026-12-29
+
+- Titles and messages use a capital only at the start and for names, as the rest of Marinara does: "Your worlds", "Bond rewards".
+
 ## 1.29.2 — 2026-12-23
 
 - Gacha Forge also runs in the Marinara phone apps when Marinara runs on the phone itself. Nothing changes on a computer.
@@ -213,6 +223,7 @@
 - Preserve completed scenes, saved artwork and existing background choices across updates and chapter regeneration.
 
 ## 1.20.0 — 2026-10-25
+
 - Add optional daily messages from randomly selected units with conversations unlocked, configured in setup or Story Continuity and disabled by default.
 - Keep incoming conversations saved, preserve drafts and pace generation within each local day without offline catch-up.
 - Open mobile Writing help above Settings with outside-tap dismissal and compact question-mark controls.

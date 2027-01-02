@@ -10,7 +10,7 @@
   },
   "id": "gacha-forge",
   "name": "Gacha Forge",
-  "version": "1.29.2",
+  "version": "1.29.4",
   "description": "A complete gacha game mode. Describe a world and Gacha Forge builds the rest: banners to pull on, a cast the model writes and paints for you, story chapters told by a visual-novel narrator, and the battles, gear and events that grow around them. Install it, restart Marinara Engine when prompted, then open Home → Gacha Forge.",
   "engine": {
     "min": "2.5.3",
@@ -303,8 +303,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "469f9e94cbcdaa155b4e80f162ef6d5cb1ed23f64d48fe2d9cf5dc57c05b1a61",
-      "bytes": 1927890
+      "sha256": "adec89c3d565fe01f3c75cab184abe8343acd59faf14b10fb42ceaabb02c9dc3",
+      "bytes": 1928624
     },
     {
       "path": "farm-asc.webp",
@@ -778,13 +778,13 @@
     },
     {
       "path": "server.mjs",
-      "sha256": "af2d904cc3a4a7ff5959c7bae15d621c38d2d3a1c03b610ed8cf81fea7361103",
-      "bytes": 1035893
+      "sha256": "438d4d960b5355ebfdf5b0b4b2d7805ace18d44b94c3113cd28a656c29e8f55c",
+      "bytes": 1038972
     },
     {
       "path": "phone-server.js",
-      "sha256": "6773374594caa1d48a59fe4cd4b5fd2ae204565be8826c61446145e2cf4110bb",
-      "bytes": 802917
+      "sha256": "2c85411e08f2cb285ba7d8093a146509d2374acea6a459fd151a104248a56279",
+      "bytes": 804746
     },
     {
       "path": "skill-aoe_damage-dark.webp",
@@ -1548,8 +1548,8 @@
     },
     {
       "path": "src/formation-combat-server.mjs",
-      "sha256": "2c679bf29206b90111bb0c54c666ef1caf241e4d833565881838d04092dfc760",
-      "bytes": 24623
+      "sha256": "c3bb6276202e60c9abcf5e3fca2910eaca2ae7d127a249131f86a577caada700",
+      "bytes": 24608
     },
     {
       "path": "src/formation-combat-shared.mjs",
@@ -1568,7 +1568,7 @@
     },
     {
       "path": "src/formation-settings-en.mjs",
-      "sha256": "5335816230eb2a3dc63dab53abeb25231b0b63c1a87dc981ec851e062d8f91cc",
+      "sha256": "0ad8e0283cf8ff0b5c2bb02bc53ad557fe0c5c7019479cf7d98e37366af53b20",
       "bytes": 3723
     },
     {
@@ -1588,12 +1588,12 @@
     },
     {
       "path": "src/combat-voices-server.mjs",
-      "sha256": "91f70db1860794a430226803ca57ce10953d47e241ff69eceb8963ab266c8cc9",
-      "bytes": 16196
+      "sha256": "937d98d411ef28cf672ff17d60f12c833229dc83ff83e0fc6e18c241b6df648e",
+      "bytes": 16181
     },
     {
       "path": "src/proactive-messages-en.mjs",
-      "sha256": "7c2a9d2f8216b780d92a8e26dd1b45f09eb02d471056c58ebdea9af317924328",
+      "sha256": "2fef4b644983e1a8b343da875e1ad4a9ef7162a71f2397adcb5f9e46e765a5eb",
       "bytes": 919
     },
     {
@@ -1603,13 +1603,13 @@
     },
     {
       "path": "src/proactive-messages-server.mjs",
-      "sha256": "189feb34ca7ef671c1b835238b85b0453fa9e5a17c2955736fc0b55f13b50649",
-      "bytes": 14946
+      "sha256": "f5787c2149a7dd54aa4f0430d551fa6d622d1ce755f59f5dfacea1ea70cfe73e",
+      "bytes": 15308
     },
     {
       "path": "src/proactive-messages-adapter.mjs",
-      "sha256": "adb2d3f079a7c8f98fb86d8a918fcc91619ba819cc5d91c7418d887ca19e2d9a",
-      "bytes": 3267
+      "sha256": "63249af3f9e32be6061679225d99a4384f3cd2c80d69aa4eaaae8b9dd0aa49aa",
+      "bytes": 3234
     },
     {
       "path": "src/background-download-client.mjs",

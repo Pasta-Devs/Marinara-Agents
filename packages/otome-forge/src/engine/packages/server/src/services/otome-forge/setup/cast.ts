@@ -21,8 +21,6 @@ const PREMISE_MAX = 2000;
 
 // Engine cards and personas, read through api.runtime.resources
 
-const EXAMPLE_DIALOGUE_MAX = 1500;
-
 /** A card's authored fields, flattened the way the kit reads them. */
 export interface CardFields {
   name: string;
@@ -62,7 +60,7 @@ function cardFields(stored: unknown): CardFields | null {
   const data = isRecord(raw) && isRecord(raw.data) ? raw.data : raw;
   if (!isRecord(data)) return null;
   const extensions = isRecord(data.extensions) ? data.extensions : {};
-  const exampleDialogue = Array.from(str(data.mes_example)).slice(0, EXAMPLE_DIALOGUE_MAX).join("");
+  const exampleDialogue = str(data.mes_example);
   return {
     name: str(data.name),
     description: str(data.description),

@@ -1,6 +1,6 @@
 // Otome Hearth: Starlight and affection grants
 // grant() is the one place Starlight and affection are added, but for a side-with pick's gain (#2046), which lands with
-// its pick (S/state/relationship.ts), and a repair's clearing (#2156, payClearing below). Story earnings (a beat, a chapter, and the chapter's Lead and Foil) are never
+// its pick (S/state/relationship.ts), and a repair's clearing (#2156, payClearing below). Story earnings (a beat, a chapter, and the chapter's love interests) are never
 // capped. Activity earnings are capped per local day: Starlight at 300 in all, affection at 150 per
 // love interest. #2608: the affection a date pays a love interest is never capped and never counts toward that 150;
 // its Starlight is capped, and a hangout's friendship keeps the cap. The day is forgeDayKey(Date.now()) in the
@@ -9,7 +9,8 @@
 // (SH/dates.ts heldAgainst) he earns no affection from anything; Starlight is paid as ever.
 //
 // readBeatToEnd() pays +30 the first time (+50 in a solo main chapter). The last node also pays the chapter's
-// Starlight, saves the ledger and, with a Lead, pays the Lead and Foil affection and records `lastLead`.
+// Starlight, saves the ledger and, with a Lead, pays the Lead and records `lastLead`. In a main chapter every other love
+// interest on the page shares AFFECTION_EARNINGS.others evenly, but for one whose grievance keeps them from earning.
 // The Lead earns by how the chapter's climax ended (LEAD_AFFECTION: 150 won, 100 tied or none, 50 lost; the
 // caller reads the climax beat's ending). A birthday scene's gift (#2153) pays its affection then too, never capped, as a date's gift does.
 // `chapters[key]` records the beat and the completion in the same write, so each lands once. Everything here is pure;
@@ -162,6 +163,17 @@ const LEAD_BY_ENDING: Readonly<Record<ClimaxEnding, number>> = {
   shut: LEAD_AFFECTION.lost,
 };
 
+/**
+ * The love interests on the page in main chapter `chapter` beside its Lead who can earn affection, the Foil first. One
+ * whose grievance with her stands earns nothing (grant), so the others share without them.
+ */
+const othersIn = (state: RunState, chapter: ReadChapter): LiId[] =>
+  chapter.kind !== "main"
+    ? []
+    : [...new Set([chapter.foil, ...chapter.nodes.flatMap((node) => node.cast)])].filter(
+        (id): id is LiId => !!id && id !== chapter.lead && !!state.lis[id] && !heldAgainst(state.lis[id]),
+      );
+
 /** A date's beats are part of the date, which is paid as an activity. The prologue pays its beat, and no affection. */
 const PAYS_BEATS: ReadonlySet<ChapterKind> = new Set<ChapterKind>(["prologue", "main", "route", "repair", "story"]);
 
@@ -311,9 +323,9 @@ export function readBeatToEnd(
         affection: climax ? LEAD_BY_ENDING[climax] : LEAD_AFFECTION.tie,
       });
     }
-    if (!solo && chapter.foil && chapter.foil !== chapter.lead) {
-      pay("foil", { source: completion.source, li: chapter.foil, affection: AFFECTION_EARNINGS.foil });
-    }
+    const others = solo ? [] : othersIn(next, chapter);
+    const shares = splitEvenly(AFFECTION_EARNINGS.others, others.length);
+    others.forEach((li, index) => pay("foil", { source: completion.source, li, affection: shares[index] }));
   }
   next = saveLedger(next, chapter);
   if (chapter.kind === "main") next = withSpace(next, chapter.key);

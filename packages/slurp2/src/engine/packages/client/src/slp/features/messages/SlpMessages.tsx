@@ -354,7 +354,7 @@ export function SlurpMessagesView({
         {visibleInbound.length > 0 && (
           <section aria-labelledby="slurp-message-inbound" className="flex flex-col gap-2">
             <h2 id="slurp-message-inbound" className={cn(SLP_EYEBROW_CLASS, "px-1")}>
-              {localizeUi("ui.slurp.messages.inbound", { defaultValue: "Written to your Creators" })}
+              {localizeUi("ui.slurp.messages.inbound", { defaultValue: "Written to your creators" })}
             </h2>
             <div className={SLP_GROUP_CLASS}>
               {visibleInbound.map((thread) => (
@@ -451,7 +451,7 @@ export function SlurpMessagesView({
               icon={MessageCircle}
               title={localizeUi("ui.slurp.messages.emptyTitle", { defaultValue: "No conversations yet" })}
               detail={localizeUi("ui.slurp.messages.emptyDetail", {
-                defaultValue: "Open a Creator profile and send a message to start one.",
+                defaultValue: "Open a creator profile and send a message to start one.",
               })}
               action={localizeUi("ui.slurp.messages.newChat", { defaultValue: "New chat" })}
               onAction={() => setComposePickerOpen(true)}
@@ -506,7 +506,7 @@ export function SlurpMessagesView({
             </span>
             <span className="block text-xs leading-4 text-[var(--slurp-muted)]">
               {localizeUi("ui.slurp.messages.supportPickDetail", {
-                defaultValue: "Talk to a Creator as Slurp's staff team.",
+                defaultValue: "Talk to a creator as Slurp's staff team.",
               })}
             </span>
           </span>
@@ -514,10 +514,10 @@ export function SlurpMessagesView({
         <p className="px-3 pb-2 text-xs text-[var(--slurp-muted)]">
           {supportPick
             ? localizeUi("ui.slurp.messages.supportPickTarget", {
-                defaultValue: "Pick a Creator. You write as Slurp Support.",
+                defaultValue: "Pick a creator. You write as Slurp Support.",
               })
             : localizeUi("ui.slurp.messages.newChatDetail", {
-                defaultValue: "Choose a Creator or invited character.",
+                defaultValue: "Choose a creator or invited character.",
               })}
         </p>
         {composeTargetsQuery.isLoading ? (
@@ -658,7 +658,7 @@ export function ThreadRow({
           </span>
           {toCreator && (
             <span className={slpTagClass(true)}>
-              {localizeUi("ui.slurp.inbox.toCreatorTag", { defaultValue: "To your Creator" })}
+              {localizeUi("ui.slurp.inbox.toCreatorTag", { defaultValue: "To your creator" })}
             </span>
           )}
           {supportTag && (

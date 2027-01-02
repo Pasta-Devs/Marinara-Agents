@@ -24,7 +24,7 @@ export function SlpStirSettingsPanel(page: SlpBackstagePageProps) {
       <BackstagePageHeader
         detail={tx(
           "detail",
-          "Slurp Support is Slurp's own staff. You write as Support to Creators you do not run: steer them, reward them, and play them. These settings decide how that game plays.",
+          "Slurp Support is Slurp's own staff. You write as Support to creators you do not run: steer them, reward them, and play them. These settings decide how that game plays.",
         )}
       />
       {/* Two extensions share this page: Stir (the tab's levers) and the Support desk (the staff game). */}
@@ -41,7 +41,7 @@ export function SlpStirSettingsPanel(page: SlpBackstagePageProps) {
         settingKey="extSupportDesk"
         label={t("ui.slurp.settings.ext.supportDesk.label", { defaultValue: "Support desk" })}
         detail={t("ui.slurp.settings.ext.supportDesk.detail", {
-          defaultValue: "The staff game: tickets, trust, suspicion, offers, perks, notices and Creators who leave.",
+          defaultValue: "The staff game: tickets, trust, suspicion, offers, perks, notices and creators who leave.",
         })}
         on={slpExtensionOn(settings, "supportDesk")}
         onChange={(value) => void updateNow("extSupportDesk", value)}
@@ -60,7 +60,7 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
   return (
     <>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <SettingsGroup title={tx("groupCreators", "What Creators do")}>
+        <SettingsGroup title={tx("groupCreators", "What creators do")}>
           <ChoiceSetting
             settingKey="supportDesk"
             label={tx("tickets", "Creators write in")}
@@ -83,7 +83,7 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
             label={tx("refusals", "Creators can say no")}
             detail={tx(
               "refusalsDetail",
-              "Trust matters: a Creator who trusts Slurp little may turn an offer down or ask for more. Off, they always go along.",
+              "Trust matters: a creator who trusts Slurp little may turn an offer down or ask for more. Off, they always go along.",
             )}
             value={desk.refusals}
             onChange={(value) => set("refusals", value)}
@@ -92,7 +92,7 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
             label={tx("leaving", "Creators can leave Slurp")}
             detail={tx(
               "leavingDetail",
-              "At the bottom of trust a Creator warns they are leaving, and you get a few days to win them back. A Creator who leaves is paused, never deleted. Off, they only go quiet.",
+              "At the bottom of trust a creator warns they are leaving, and you get a few days to win them back. A creator who leaves is paused, never deleted. Off, they only go quiet.",
             )}
             value={desk.leaving}
             onChange={(value) => set("leaving", value)}
@@ -103,22 +103,22 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
             label={tx("shadyMoves", "Shady moves")}
             detail={tx(
               "shadyMovesDetail",
-              "Quiet reach throttles, planted rumours and warnings without cause. Each one raises the Creator's suspicion, and a suspicious Creator may catch you.",
+              "Quiet reach throttles, planted rumours and warnings without cause. Each one raises the creator's suspicion, and a suspicious creator may catch you.",
             )}
             value={desk.shadyMoves}
             onChange={(value) => set("shadyMoves", value)}
           />
           <Toggle
-            label={tx("toYourCreators", "Support writes to your Creators")}
+            label={tx("toYourCreators", "Support writes to your creators")}
             detail={tx(
               "toYourCreatorsDetail",
-              "The Creators you run get Slurp's notices, badges and offers too, and you answer them as the Creator.",
+              "The creators you run get Slurp's notices, badges and offers too, and you answer them as the creator.",
             )}
             value={desk.toYourCreators}
             onChange={(value) => set("toYourCreators", value)}
           />
           <Toggle
-            label={tx("gamesWithYourCreators", "Slurp plays games with your Creators too")}
+            label={tx("gamesWithYourCreators", "Slurp plays games with your creators too")}
             detail={tx(
               "gamesWithYourCreatorsDetail",
               "Slurp may quietly throttle your Creators, plant rumours with them or warn them. Off, Slurp is always honest with you.",
@@ -126,7 +126,7 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
             value={desk.gamesWithYourCreators}
             onChange={(value) => set("gamesWithYourCreators", value)}
             disabledReason={
-              desk.toYourCreators ? null : tx("needsToYourCreators", "Needs Support to write to your Creators.")
+              desk.toYourCreators ? null : tx("needsToYourCreators", "Needs Support to write to your creators.")
             }
           />
         </SettingsGroup>
@@ -173,12 +173,12 @@ function SlpDeskSettings({ settings, update, updateSettings }: SlpBackstagePageP
           onChange={(value) => set("suspicionRate", value)}
         />
         <Field
-          label={tx("winBackDays", "Days to win a Creator back")}
-          detail={tx("winBackDaysDetail", "How long the leave warning lasts before the Creator goes.")}
+          label={tx("winBackDays", "Days to win a creator back")}
+          detail={tx("winBackDaysDetail", "How long the leave warning lasts before the creator goes.")}
           disabledReason={desk.leaving ? null : tx("needsLeaving", "Needs Creators can leave Slurp.")}
         >
           <NumberSetting
-            label={tx("winBackDays", "Days to win a Creator back")}
+            label={tx("winBackDays", "Days to win a creator back")}
             value={desk.winBackDays}
             min={1}
             max={14}

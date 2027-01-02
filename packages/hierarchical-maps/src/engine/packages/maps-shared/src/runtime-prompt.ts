@@ -11,7 +11,7 @@ import {
 import { createSpatialLoreResolver } from "./lore-inside.js";
 import {
   defaultSpatialTurnPromptTemplates,
-  renderSpatialTurnPromptTemplate,
+  renderSpatialPromptTemplate,
   type SpatialHierarchyProfile,
 } from "./maps-model.js";
 
@@ -204,7 +204,7 @@ export function formatOwnerSpatialPrompt(projection: ResolvedOwnerSpatialProject
     template ??
     (projection as ResolvedOwnerSpatialProjectionWithTemplate).turnPromptTemplate ??
     defaults[projection.ownerMode];
-  const body = renderSpatialTurnPromptTemplate(selectedTemplate, {
+  const body = renderSpatialPromptTemplate(selectedTemplate, {
     ownerMode: projection.ownerMode,
     currentPath: breadcrumb,
     currentLocationId: escapeXmlText(projection.currentLocationId),

@@ -22,7 +22,7 @@ import {
   defaultGenerationPreferences,
   hierarchyTypeId,
   normalizeHierarchyProfile,
-  renderSpatialGenerationPromptTemplate,
+  renderSpatialPromptTemplate,
   resolveSpatialGenerationPromptOption,
   SPATIAL_CUSTOM_TARGET_LOCATION_LIMIT,
   type SpatialHierarchyProfile,
@@ -976,8 +976,8 @@ export function buildSpatialMapExpansionPrompt(options: BuildSpatialMapExpansion
     loreCatalogBlock: options.loreCatalog ? `Selected lore catalog:\n${options.loreCatalog}` : "",
     sourceContextBlock: `Chat and setup reference:\n${options.sourceContext}`,
   };
-  const system = renderSpatialGenerationPromptTemplate(promptTemplates.expansionSystem, variables);
-  const user = renderSpatialGenerationPromptTemplate(promptTemplates.expansionUser, variables);
+  const system = renderSpatialPromptTemplate(promptTemplates.expansionSystem, variables);
+  const user = renderSpatialPromptTemplate(promptTemplates.expansionUser, variables);
   return {
     messages: [
       { role: "system", content: system },
@@ -1030,8 +1030,8 @@ export function buildSpatialMapDraftPrompt(options: BuildSpatialMapPromptOptions
     sourceContextBlock: `Chat and setup reference:\n${options.sourceContext}`,
     loreCatalogBlock: options.loreCatalog ? `Selected lore catalog:\n${options.loreCatalog}` : "",
   };
-  const system = renderSpatialGenerationPromptTemplate(promptTemplates.draftSystem, variables);
-  const user = renderSpatialGenerationPromptTemplate(promptTemplates.draftUser, variables);
+  const system = renderSpatialPromptTemplate(promptTemplates.draftSystem, variables);
+  const user = renderSpatialPromptTemplate(promptTemplates.draftUser, variables);
   return {
     messages: [
       { role: "system", content: system },

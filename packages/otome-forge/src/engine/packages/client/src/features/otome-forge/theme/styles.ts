@@ -38,6 +38,8 @@ ${R} {
   position: relative; display: block; width: 100%; height: 100%; min-height: 0; overflow: clip; isolation: isolate;
   background: var(--of-backdrop-base); color: var(--of-text);
   font-family: var(--of-font-body); font-size: 1rem; font-weight: 400; line-height: 1.45; text-align: start;
+  /* The title font's own digits hang below the line, so a name like "45" sat too low in its tag. */
+  font-variant-numeric: lining-nums;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; -webkit-tap-highlight-color: transparent;
   transition: background-color var(--of-fade) var(--of-ease), color var(--of-fade) var(--of-ease);
 }
@@ -610,6 +612,8 @@ ${R} .of-pronoun-custom { display: grid; grid-template-columns: repeat(3, minmax
 /* Switch: a checkbox drawn as a track and a pearl knob. */
 ${R} .of-switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 ${R} .of-switch-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* #3169: what Animated scenes still needs, under its hint. */
+${R} .of-film-missing { margin: 6px 0 0; font-weight: 700; color: var(--of-text); }
 ${R} .of-switch {
   appearance: none; position: relative; flex: none; width: 46px; height: 26px; margin: 2px 0 0; border-radius: 999px;
   border: 1px solid var(--of-border-strong); background: var(--of-input-bg); cursor: pointer;
@@ -1461,6 +1465,11 @@ ${R} .of-album-cg-caption {
   position: absolute; inset-inline: 0; bottom: 0; display: flex; flex-direction: column; gap: 1px; padding: 22px 10px 8px;
   text-align: start; color: #fff8f1; background: linear-gradient(to top, rgb(10 6 22 / 0.85), transparent);
 }
+/* #3169: a key image with a film. */
+${R} .of-album-cg-film {
+  position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 34px; height: 34px;
+  border-radius: 50%; color: #fff8f1; background: rgb(10 6 22 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 248 241 / 0.4);
+}
 ${R} .of-album-cg-title { font-family: var(--of-font-display); font-weight: 600; font-size: 0.98rem; line-height: 1.1; }
 ${R} .of-album-cg-date { font-size: 0.68rem; opacity: 0.8; }
 /* #2044: stickers, square and whole (they are cut-outs) on a soft surface. */
@@ -1508,6 +1517,10 @@ ${R} .of-viewer-figure { display: flex; flex-direction: column; gap: 6px; margin
 ${R} .of-viewer-img {
   width: 100%; max-height: min(58vh, 560px); object-fit: contain; border-radius: 14px; background: #07050f;
 }
+/* #3169: Video or Picture. Its row comes off the height above it. */
+${R} .of-viewer:has(.of-viewer-pick) .of-viewer-img { max-height: calc(min(58vh, 560px) - 50px); }
+${R} .of-viewer-pick { align-self: center; width: min(100%, 260px); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+${R} .of-viewer-pick .of-segment { flex-direction: row; gap: 7px; min-height: 40px; }
 ${R} .of-viewer-caption { font-size: 0.78rem; color: var(--of-text-soft); text-align: center; }
 ${R} .of-viewer-steps { display: flex; align-items: center; justify-content: center; gap: 14px; }
 ${R} .of-viewer-count { font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--of-text-soft); }
@@ -2205,7 +2218,7 @@ ${R} .of-reader-panel {
 }
 ${R} .of-reader-panel .of-body { max-width: 36ch; }
 /* Who said what? (#2041) under the writing panel: it scrolls on its own when the bottom third runs out of room, and
-   while it plays the panel keeps only its title and Cancel. */
+   while it plays the panel keeps only its title and buttons. */
 ${R} .of-wsw {
   gap: 8px; min-height: 0; max-height: 62cqh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
   scrollbar-color: var(--of-border-strong) transparent;
@@ -2237,9 +2250,28 @@ ${R} .of-tag {
   background: var(--of-tint-strong); border: 1px solid var(--of-border-strong);
 }
 ${R} .of-chapter-end { gap: 8px; }
+/* #3164: with up to five love interests and her friends paid, the list at a chapter's end scrolls when the reader runs out
+   of room (always one row or more of it), and its title and buttons stay in view. The games' results, which use the same
+   panel, scroll as pages. */
+${R} .of-reader-bottom .of-chapter-end {
+  min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--of-border-strong) transparent;
+}
+${R} .of-reader-bottom .of-chapter-end > :not(.of-grants) { flex: none; }
+${R} .of-reader-bottom .of-chapter-end > .of-grants {
+  flex: 0 1 auto; min-height: 46px; overflow-y: auto; scrollbar-width: thin; border-radius: 14px;
+}
+${R} .of-reader-bottom .of-chapter-end > .of-grants:focus-visible { outline: 2px solid var(--of-focus); outline-offset: -2px; }
+${R} .of-reader-bottom .of-chapter-end .of-grant { flex: none; }
 ${R} .of-chapter-end-mark {
   display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--of-champagne-text);
   background: radial-gradient(circle, rgb(230 201 138 / 0.3), transparent 70%); box-shadow: 0 0 30px var(--of-wish-glow);
+}
+@container of-frame (max-height: 640px) { ${R} .of-reader-bottom .of-chapter-end-mark { display: none; } }
+/* A phone turned sideways: the header above names the chapter already. */
+@container of-frame (max-height: 420px) {
+  ${R} .of-reader-bottom .of-chapter-end { gap: 4px; padding-block: 10px; }
+  ${R} .of-reader-bottom .of-chapter-end > .of-subtitle { display: none; }
+  ${R} .of-reader-bottom .of-chapter-end > .of-grants { margin: 0; }
 }
 ${R} .of-chapter-end-title {
   font-family: var(--of-font-display); font-weight: 600; font-size: 1.85rem; line-height: 1.05; padding-bottom: 0.06em;
@@ -3165,6 +3197,45 @@ ${R} .of-reader[data-cg="shown"] .of-dialogue:is(:hover, :focus-within) { opacit
 ${R} .of-reader[data-cg] .of-reader-vignette { opacity: 0.6; }
 ${R} .of-cg-caption { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 ${R} .of-cg-quiet .of-cost { justify-content: center; }
+/* #3169: an animated scene. Its film covers the reader and is laid out as the picture under it, so it starts and ends
+   on it; Skip (and Play, when the browser held it) stays in reach at the bottom. */
+${R} .of-film { position: absolute; inset: 0; z-index: 4; overflow: clip; container: of-cg / size; }
+${R} .of-film:focus { outline: none; }
+${R} .of-film-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%;
+  transform: scale(1.04); opacity: 0; transition: opacity 500ms var(--of-ease);
+}
+${R} .of-film-video[data-on="true"] { opacity: 1; }
+@container of-cg (min-aspect-ratio: 2 / 3) {
+  ${R} .of-film-video { object-fit: contain; object-position: center; }
+}
+${R} .of-film-actions {
+  position: absolute; inset-inline: 14px; bottom: max(16px, env(safe-area-inset-bottom)); display: flex;
+  justify-content: flex-end; gap: 10px;
+}
+${R} .of-film-actions .of-button { min-width: 104px; min-height: 44px; }
+/* What is said about a film over its picture (FilmNotice.tsx): the text, its one button beside it and a retry's cost
+   under it. On a narrow screen a failure's longer text has the whole width, with the button under it. */
+${R} .of-film-notice {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 10px;
+  margin-bottom: 10px; padding: 8px 8px 8px 14px; border-radius: 18px;
+}
+${R}[dir="rtl"] .of-film-notice { padding: 8px 14px 8px 8px; }
+${R} .of-film-notice-icon { color: var(--of-champagne-text); }
+${R} .of-film-notice-text { margin: 0; font-size: 0.86rem; line-height: 1.35; overflow-wrap: anywhere; }
+${R} .of-film-notice .of-button { min-width: 104px; min-height: 40px; }
+${R} .of-film-notice[data-offer="again"] .of-button { grid-area: 1 / 3 / span 2; }
+${R} .of-film-notice .of-cost { grid-area: 2 / 2; }
+@container of-stage (max-width: 480px) {
+  ${R} .of-film-notice[data-offer="again"] .of-film-notice-text { grid-column: 2 / -1; padding-inline-end: 6px; }
+  ${R} .of-film-notice[data-offer="again"] .of-button { grid-area: 2 / 3; }
+}
+/* A phone turned sideways has room for two lines, over the end of the header's scrim. */
+@container of-frame (max-height: 420px) {
+  ${R} .of-reader-bottom:has(> .of-film-notice) { z-index: 3; }
+  ${R} .of-film-notice { padding-block: 4px; }
+  ${R} .of-film-notice-text { max-height: 2.7em; overflow-y: auto; }
+}
 /* Toasts for an unlocked CG and for audio that could not play. */
 ${R} .of-toast--cg { font-weight: 800; font-size: 0.88rem; color: var(--of-champagne-text); }
 ${R} .of-toast--cg svg { filter: drop-shadow(0 0 6px var(--of-wish-glow)); }

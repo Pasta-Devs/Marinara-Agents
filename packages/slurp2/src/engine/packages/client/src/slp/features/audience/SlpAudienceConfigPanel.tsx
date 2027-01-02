@@ -153,7 +153,7 @@ export function SlurpAudienceConfigSettings({
         ? SLURP_MODEL_BUDGET_SIZING[limit]
         : SLURP_MODEL_BUDGET_SIZING.jobs[limit];
     return sizing && sizing.perCreator > 0
-      ? t("ui.slurp.settings.aiBudget.grows", { defaultValue: "Grows with your Creators" })
+      ? t("ui.slurp.settings.aiBudget.grows", { defaultValue: "Grows with your creators" })
       : undefined;
   };
   const importConfig = async (file?: File) => {
@@ -211,17 +211,17 @@ export function SlurpAudienceConfigSettings({
               })
             : creators === 0
               ? t("ui.slurp.settings.aiBudget.outlook.none", {
-                  defaultValue: "No Creator posts on their own yet. Each day, the base budget allows about:",
+                  defaultValue: "No creator posts on their own yet. Each day, the base budget allows about:",
                 })
               : t("ui.slurp.settings.aiBudget.outlook.title", {
                   count: creators,
-                  defaultValue: "Each day, for your {{count}} Creators, about:",
+                  defaultValue: "Each day, for your {{count}} creators, about:",
                 })}
         </h3>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <BudgetStat
             value={outlook.posts}
-            label={t("ui.slurp.settings.aiBudget.outlook.posts", { defaultValue: "posts and Stories" })}
+            label={t("ui.slurp.settings.aiBudget.outlook.posts", { defaultValue: "posts and stories" })}
           />
           <BudgetStat
             value={outlook.creatorMessages}
@@ -248,7 +248,7 @@ export function SlurpAudienceConfigSettings({
         <p className="text-sm leading-6 text-[var(--muted-foreground)]">
           {t("ui.slurp.settings.aiBudget.outlook.worldHow", {
             defaultValue:
-              "Each Creator you add raises the limits a little. To spend less, lower World calls per day, or turn the world off.",
+              "Each creator you add raises the limits a little. To spend less, lower World calls per day, or turn the world off.",
           })}
         </p>
         {budget.customLimits.length > 0 && (

@@ -38,7 +38,6 @@ import {
   slpReports,
 } from "../../../db/schema/slurp.js";
 import { SLURP_CREATOR_MESSAGING_KEY } from "../../modules/messages/slp-messaging.js";
-import { now } from "../../../utils/id-generator.js";
 import { createAppSettingsStorage } from "../../../services/storage/app-settings.storage.js";
 import {
   parsePersistedSlpRefreshSchedule,
@@ -53,6 +52,9 @@ import {
   slurpViewerSettingsKey,
   slurpSettingsUpdateQueue,
   planUnusedSlurpData,
+  listSlpReferencedMediaPaths,
+  removeSlpPrunedPreparedMedia,
+  slpDiscardedPayload,
 } from "../host/slp-storage-constants.js";
 import { parseRecord } from "@helper-kit/readers";
 import type { SlurpAccount, SlurpAccountRole } from "../../modules/records/slp-storage-model.js";
@@ -85,15 +87,7 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         const posts = await tx.select().from(slpPosts);
         deletedPosts = posts.length;
         if (keepCreators) {
-          mediaPaths.push(
-            ...posts.map((post) => parseRecord(post.metadata).noodlerMediaPath),
-            ...(await tx.select().from(slpPostMedia)).map((item) => item.mediaPath),
-            ...(await tx.select().from(slurpMessages)).map((message) => parseRecord(message.metadata).noodlerMediaPath),
-            ...(await tx.select().from(slurpCommissions)).map((commission) => commission.mediaPath),
-            ...(await tx.select().from(slpCreatorPreparedPosts)).map(
-              (row) => parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath,
-            ),
-          );
+          mediaPaths.push(...(await listSlpReferencedMediaPaths(tx)));
         }
         for (const table of [
           slpActivityDigests,
@@ -181,10 +175,11 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
       let deletedImprovementJobs = 0;
       let deletedImprovementProposals = 0;
       const plan = await planUnusedSlurpData(db);
+      const preparedIds = await removeSlpPrunedPreparedMedia(db, plan.preparedIds);
       await db.transaction(async (tx) => {
-        if (plan.preparedIds.length) {
-          await tx.delete(slpCreatorPreparedPosts).where(inArray(slpCreatorPreparedPosts.id, plan.preparedIds));
-          deletedPreparedPosts = plan.preparedIds.length;
+        if (preparedIds.length) {
+          await tx.delete(slpCreatorPreparedPosts).where(inArray(slpCreatorPreparedPosts.id, preparedIds));
+          deletedPreparedPosts = preparedIds.length;
         }
         if (plan.attemptIds.length) {
           await tx.delete(slpCreatorAutomaticAttempts).where(inArray(slpCreatorAutomaticAttempts.id, plan.attemptIds));
@@ -225,23 +220,22 @@ export function createCreatorsStorage2(context: SlurpStorageContext) {
         setSlurpPaused(next.paused);
         setSlpGenerationHours(next.generationHours);
         if (!current.autoPostingScheduleEnabled && next.autoPostingScheduleEnabled) {
-          const timestamp = now();
+          const at = slurpWorldNow();
           const rows = await db.select().from(slpCreatorPreparedPosts);
-          const expired = rows.filter(
-            (row) => row.state === "prepared" && Date.parse(row.publishAt) <= Date.parse(timestamp),
-          );
+          const expired = rows.filter((row) => row.state === "prepared" && Date.parse(row.publishAt) <= at.getTime());
           if (expired.length > 0) {
-            await db.transaction(async (tx) =>
-              tx
-                .update(slpCreatorPreparedPosts)
-                .set({ state: "discarded", updatedAt: timestamp })
-                .where(
-                  inArray(
-                    slpCreatorPreparedPosts.id,
-                    expired.map((row) => row.id),
-                  ),
-                ),
-            );
+            await db.transaction(async (tx) => {
+              for (const row of expired) {
+                await tx
+                  .update(slpCreatorPreparedPosts)
+                  .set({
+                    state: "discarded",
+                    payload: slpDiscardedPayload(row.payload),
+                    updatedAt: at.toISOString(),
+                  })
+                  .where(eq(slpCreatorPreparedPosts.id, row.id));
+              }
+            });
             for (const row of expired) {
               await unlinkCreatorMedia(
                 String(parseRecord(parseRecord(row.payload).metadata).noodlerMediaPath ?? "") || null,

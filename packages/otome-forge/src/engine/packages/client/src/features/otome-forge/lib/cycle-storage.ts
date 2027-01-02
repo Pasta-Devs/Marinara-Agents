@@ -58,8 +58,21 @@ function remove(key: string, storage: StorageLike | null): boolean {
 
 // The tracker
 
+/**
+ * The page shows in the Marinara app on a phone or a tablet, whether Marinara runs there or on a computer. The app adds
+ * this name to its web view's User-Agent (isInPhoneApp in the Engine's client).
+ */
+export function isInPhoneApp(): boolean {
+  return typeof navigator !== "undefined" && /\bMarinaraEngineApp\b/u.test(navigator.userAgent ?? "");
+}
+
+/**
+ * The tracker as this browser holds it. In the Marinara app its mode is always "Keep it off the model", whatever was
+ * saved (#3121): a phone is where people keep such days, and they should not have to find a setting first.
+ */
 export function readCycle(storage: StorageLike | null = browserStorage()): CycleData {
-  return normalizeCycle(readJson(CYCLE_STORAGE_KEY, storage));
+  const cycle = normalizeCycle(readJson(CYCLE_STORAGE_KEY, storage));
+  return isInPhoneApp() ? { ...cycle, mode: "keep-off-model" } : cycle;
 }
 
 /** False when this browser would not keep it (the change then lasts only while the screen is open). */
@@ -196,6 +209,8 @@ function readCareNotes(todayKey: string, storage: StorageLike | null): Record<st
     // line that answered was kept with reason "debug". It is not today's note any more, so the next press asks.
     if (entry.reason === "debug") continue;
     const source = entry.source === "model" ? "model" : "pool";
+    // A note a model wrote about today, kept before #3121: its Play would send it to the voice provider.
+    if (source === "model" && isInPhoneApp()) continue;
     const reason: CareNoteEntry["reason"] = entry.reason === "kept-off" ? entry.reason : undefined;
     notes[key] = {
       text: entry.text,

@@ -36,7 +36,17 @@ import type { GiftId } from "../../../../../client/src/features/otome-forge/shar
 import { resolveConnectionId, runForeground } from "../generation.js";
 import { OtomeForgeError, notFound, conflict, runNotFound } from "../http.js";
 import { runDocTarget, stateId, worldId } from "../ids.js";
-import { assertNotHeld, entryOf, giveGift, partnerOf, planDate, type DateDeps } from "../minigames/date-night.js";
+import {
+  assertNotHeld,
+  datePlanLane,
+  entryOf,
+  giveGift,
+  partnerOf,
+  planDate,
+  savedDates,
+  type DateDeps,
+  type DatePlanOptions,
+} from "../minigames/date-night.js";
 import { normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
 import { normalizeWorld } from "../schemas/world.js";
 import type { OtomeStore } from "../store.js";
@@ -223,11 +233,12 @@ export interface InvitedDateInput {
  * His date invitation as the run has it now, before anything is worn, given or planned, and again inside the run's
  * queue: a love interest the story has (404), holding no grievance with her (409 `locked`), an invitation on a date
  * of his in his thread (404), still waiting (409 `conflict`), and a gift she may give (S/minigames/date-night.ts
- * giveGift). One accepted already answers with its date (`open`). `invitation` is what he wrote to ask: the messages
+ * giveGift). One accepted already answers with its date (`open`), and so does one whose date is saved but which was not
+ * settled yet (#3107: Album shows that date in between, and a restart can leave it so). `invitation` is what he wrote to ask: the messages
  * of his reply that carried it (they share its time), so the date keeps to anything he promised.
  */
 async function checkInvited(
-  store: Pick<OtomeStore, "readDoc">,
+  store: Pick<OtomeStore, "readDoc" | "listRun">,
   run: RunDocuments,
   runId: string,
   input: InvitedDateInput,
@@ -245,6 +256,10 @@ async function checkInvited(
     if (open?.date) return { unit, open, invitation: "" };
   }
   if (invite.status !== "pending") throw conflict("That invitation was answered already.");
+  const saved = (await savedDates(store, runId, run.state)).find(
+    ({ date }) => date!.li === input.li && date!.invited === input.message,
+  );
+  if (saved) return { unit, open: saved, invitation: "" };
   if (input.gift) giveGift(run.state, run.world.content, input.gift);
   const invitation = thread!.messages
     .filter((message) => message.who === "li" && message.at === asked.at)
@@ -256,7 +271,7 @@ async function checkInvited(
 
 /** POST /dates/invited's first check: a refusal before the route wears her look or anything is planned. */
 export async function checkInvitedDate(
-  store: Pick<OtomeStore, "readDoc">,
+  store: Pick<OtomeStore, "readDoc" | "listRun">,
   runId: string,
   input: InvitedDateInput,
 ): Promise<void> {
@@ -273,18 +288,19 @@ export async function startInvitedDate(
   deps: DateDeps,
   runId: string,
   input: InvitedDateInput,
-  { debugMode, signal }: { debugMode: boolean; signal?: AbortSignal },
+  { debugMode, signal, background }: DatePlanOptions,
 ): Promise<{ chapter: Chapter; date: DateEntry; resumed: boolean }> {
   const first = await readRun(deps.store, runId);
   if (!first) throw runNotFound();
   if (first.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
   const resume = async (chapter: Chapter) => {
+    await settleInvites(deps, runId, input.li, "accepted", input.message, chapter.key);
     const state = (await deps.store.readDoc(stateId(runId), normalizeState)) ?? normalizeState(undefined);
     return { chapter, date: entryOf(runId, chapter, state, null), resumed: true };
   };
   const checked = await checkInvited(deps.store, first, runId, input);
   if (checked.open) return resume(checked.open);
-  return runForeground(runId, async () => {
+  return runForeground(background ? datePlanLane(runId) : runId, async () => {
     signal?.throwIfAborted();
     // Read again inside the queue: a request queued behind the one that planned it goes on with that date.
     const run = await readRun(deps.store, runId);
@@ -302,10 +318,19 @@ export async function startInvitedDate(
         gift: input.gift,
         invited: { message: input.message, text: invitation },
       },
-      { debugMode, signal },
+      {
+        debugMode,
+        signal,
+        background,
+        // #3107: she may have declined him in Messages meanwhile.
+        beforeBackgroundSave: async (latest) => {
+          if ((await checkInvited(deps.store, latest, runId, input)).open)
+            throw conflict("That invitation was answered already.");
+        },
+      },
     );
-    // ponytail: a Decline that lands while the date is planned leaves the date planned (she still has it to read); the
-    // invitation keeps her Decline. The upgrade path is the decline waiting in the run's queue too.
+    // ponytail: a Decline that lands as the date is saved (#3107: anywhere in its plan, without `background`) leaves the
+    // date planned (she still has it to read); the invitation keeps her Decline. The upgrade path is the decline waiting in the run's queue too.
     await settleInvites(deps, runId, input.li, "accepted", input.message, planned.chapter.key);
     return { chapter: planned.chapter, date: entryOf(runId, planned.chapter, planned.state, null), resumed: false };
   });

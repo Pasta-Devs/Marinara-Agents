@@ -19,6 +19,7 @@ import {
 } from "../../../db/schema/slurp.js";
 import { NOODLER_CONTENT_HARD_MAX_LENGTH } from "../../base/prompting/slp-content-format.js";
 import { newId, now } from "../../../utils/id-generator.js";
+import { slurpWorldNow } from "../../../../../shared/src/slp/slp-world-clock.js";
 import { parseRecord, parseStringArray } from "@helper-kit/readers";
 import {
   snapshotForAccount,
@@ -41,7 +42,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
     ): Promise<SlpPost | null> {
       const account = await this.getAccountById(input.authorAccountId);
       if (!account) return null;
-      const timestamp = now();
+      const timestamp = slurpWorldNow().toISOString();
       const id = newId();
       await db.insert(slpPosts).values({
         id,
@@ -85,7 +86,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
           ...(input.metadata !== undefined && {
             metadata: JSON.stringify({ ...existing.metadata, ...input.metadata }),
           }),
-          updatedAt: now(),
+          updatedAt: slurpWorldNow().toISOString(),
         })
         .where(eq(slpPosts.id, id));
       return this.getPostById(id);
@@ -194,7 +195,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
             imageUrl,
             ...(imagePrompt !== undefined && { imagePrompt }),
             metadata: JSON.stringify(metadata),
-            updatedAt: at,
+            updatedAt: slurpWorldNow().toISOString(),
           })
           .where(eq(slpPosts.id, id));
         return true;
@@ -239,7 +240,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
             metadata: JSON.stringify(mergedMetadata),
             imageClaimToken: null,
             imageClaimLeaseUntil: null,
-            updatedAt: now(),
+            updatedAt: slurpWorldNow().toISOString(),
           })
           .where(and(eq(slpPosts.id, id), eq(slpPosts.imageClaimToken, token)));
         return true;
@@ -273,7 +274,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
             ...((input.imageCrop !== undefined || input.poll !== undefined) && {
               metadata: JSON.stringify(nextMetadata),
             }),
-            updatedAt: now(),
+            updatedAt: slurpWorldNow().toISOString(),
           })
           .where(eq(slpPosts.id, id));
         return true;
@@ -407,7 +408,7 @@ export function createFeedPostStorage2(context: SlurpStorageContext) {
             ...((imageChanged || setPosition !== null || input.imageCrop !== undefined || input.poll !== undefined) && {
               metadata: JSON.stringify(nextMetadata),
             }),
-            updatedAt: now(),
+            updatedAt: slurpWorldNow().toISOString(),
           })
           .where(eq(slpPosts.id, id));
         return true;

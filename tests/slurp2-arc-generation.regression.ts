@@ -22,7 +22,11 @@ const generationSource = slurp2Source(
     import.meta.url,
   ),
 );
-assert.match(generationSource, /input\.brief\.trim\(\)\.slice\(0, 2_000\)/u, "the AI builder sends the player's brief");
+assert.match(
+  generationSource,
+  /# Player brief\\n\$\{input\.brief\.trim\(\)\}/u,
+  "the AI builder sends the player's brief",
+);
 const routesSource = slurp2Source(
   new URL("../packages/slurp2/src/engine/packages/server/src/routes/slurp.routes.ts", import.meta.url),
 );

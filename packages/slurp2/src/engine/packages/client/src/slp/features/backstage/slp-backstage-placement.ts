@@ -166,6 +166,7 @@ export const SLP_BACKSTAGE_SETTING_PLACEMENT: Record<keyof SlurpSettings, SlpBac
   shareWithMemory: place("engine", "all-slurp", "long-term memory", "tell memory", "creator facts", "couples"),
   postPlanner: slurp("general", "post ideas", "post planner", "beats", "subjects"),
   lifeMomentRate: slurp("general", "daily life", "life moments", "everyday"),
+  lifeDetailsMax: slurp("general", "life details", "people", "friends", "always true", "list limit", "memory"),
   storyJobs: slurp("general", "story jobs", "what stories do", "countdown", "poll", "story mix"),
   sharedPreseed: slurp("storylines", "shared ideas", "world tick", "niche"),
   sharedWorldEvents: slurp("storylines", "slurp-wide events", "platform events"),

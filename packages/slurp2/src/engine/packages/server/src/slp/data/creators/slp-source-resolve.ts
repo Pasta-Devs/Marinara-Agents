@@ -25,8 +25,8 @@ function text(value: unknown): string {
  * How an invited character writes, for a direct-message prompt.
  *
  * A generated audience member gets its voice from its Fan Type. An invited character is the whole
- * point of being invited, so its own card supplies the voice instead — the same text and the same
- * budget the fan-activity cast already uses, so a character sounds the same in a DM as in a comment.
+ * point of being invited, so its own card supplies the voice instead — the same text the
+ * fan-activity cast already uses, so a character sounds the same in a DM as in a comment.
  *
  * Returns undefined for anybody who is not an invited character, or whose card is gone, which
  * leaves the existing Fan Type voice in place rather than describing nobody.
@@ -34,28 +34,25 @@ function text(value: unknown): string {
 export async function resolveSlurpCharacterFanVoice(
   db: DB,
   entityId: string | null | undefined,
-  voiceBudget: number,
 ): Promise<string | undefined> {
   const characterId = slurpCharacterIdFromFanEntityId(entityId);
   if (!characterId) return undefined;
   const card = await createCharactersStorage(db)
     .getById(characterId)
     .catch(() => null);
-  return slurpAudienceCharacterVoice(card, voiceBudget);
+  return slurpAudienceCharacterVoice(card);
 }
 
 export async function resolveCreatorCharacterCanon(
   db: DB,
   publicAccount: Pick<SlpAccount, "kind" | "entityId"> | null,
   disclosureMode: SlpIdentityDisclosure,
-  /** `SLP_CANON_READING_SCALE` for the cached card reading; a prompt keeps the default. */
-  scale = 1,
 ): Promise<string> {
   if (!publicAccount) return "";
   const characters = createCharactersStorage(db);
   if (publicAccount.kind === "character") {
     const source = await characters.getById(publicAccount.entityId);
-    return source ? slpCreatorCharacterCanonText(source.data, disclosureMode === "open", scale) : "";
+    return source ? slpCreatorCharacterCanonText(source.data, disclosureMode === "open") : "";
   }
   if (publicAccount.kind === "persona") {
     const source = await characters.getPersona(publicAccount.entityId);
@@ -70,7 +67,6 @@ export async function resolveCreatorCharacterCanon(
             backstory: source.backstory,
           },
           disclosureMode === "open",
-          scale,
         )
       : "";
   }

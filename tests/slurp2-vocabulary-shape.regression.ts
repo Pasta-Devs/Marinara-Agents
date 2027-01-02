@@ -113,7 +113,11 @@ const INTENDED_DELTAS: Record<string, [string, string][]> = {
     ['locations: z.string().trim().max(2000).default(""),', ""],
     ['clothingStyle: z.enum(SLP_CLOTHING_STYLES).default("auto"),', ""],
   ],
-  slpStageProfileDraftRequestSchema: [["z.object(noodleStageProfileShape)", "noodleStageProfileSchema"]],
+  slpStageProfileDraftRequestSchema: [
+    ["z.object(noodleStageProfileShape)", "noodleStageProfileSchema"],
+    // The guidance can be a whole sign-up chat, which goes to the model uncut.
+    ['guidance: z.string().trim().default("")', 'guidance: z.string().trim().max(2000).default("")'],
+  ],
   slpAccountProfileSettingsSchema: [
     ["page: slpCreatorPageSchema.optional(),", ""],
     ["pageWanted: z.boolean().optional(),", ""],

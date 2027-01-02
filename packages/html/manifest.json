@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "html",
   "name": "Immersive HTML",
-  "version": "1.0.3",
-  "description": "Adds HTML/CSS/JS visual effects to AI messages. Add the Agent in Chat Settings → Agents → Misc Agents for Roleplay mode.",
+  "version": "1.0.4",
+  "description": "Adds HTML/CSS/JS visual effects to AI messages. Add the agent in Chat settings → Agents → Misc agents for Roleplay mode.",
   "engine": {
     "min": "2.3.0",
     "maxExclusive": "4.0.0"

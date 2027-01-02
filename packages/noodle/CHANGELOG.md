@@ -1,5 +1,17 @@
 # Noodle release notes
 
+## 1.8.3 — 2026-12-30
+
+- A timeline refresh reads chat messages whole. Before, each one was cut after 900 characters. (#3145)
+- Lorebook context sends every matching entry within each lorebook's own token budget. Noodle's limit of 1,500 to 8,192 tokens is gone, so a refresh with much lore sends more text to your model. (#3145)
+- Carryover tells your chats the whole post or reply instead of its first 1,200 characters. How many posts it carries stays your setting. (#3145)
+- Image instructions, appearances and picture descriptions are read whole when Noodle writes an image prompt. (#3145)
+- If a refresh does not fit your model, the oldest chat messages are left out first and the instructions stay whole. (#3145)
+
+## 1.8.2 — 2026-12-29
+
+- Buttons, titles and labels use a capital only at the start and for names, as the rest of Marinara does: "Image generation", "Context size". Nothing else changes.
+
 ## 1.8.1 — 2026-12-18
 
 - Nothing changes in Noodle. Its automatic refresh now stops only through Noodle's own cleanup when you turn Noodle off or close Marinara, instead of also through a hook on the Engine's web server, another step toward a Marinara app that runs without Node.js. (#3008)

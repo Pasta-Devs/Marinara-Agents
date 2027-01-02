@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runRegressionToCompletion, runWithSafeCleanup } from "./regression-helpers.ts";
 import { ltmTestRuntime } from "./long-term-memory-package-files.ts";
+import { fittingModel } from "./fixtures/fitting-model.ts";
 
 const source = "../packages/long-term-memory/src/engine/packages/server/src/services/long-term-memory";
 
@@ -13,6 +14,8 @@ async function main() {
   const { applyLtmTidy, previewLtmTidy, scopeLtmTidy, tidyCascadeHeldIds } = await import(
     `${source}/maintenance/tidy.ts`
   );
+  const { previewLtmDuplicatePeople } = await import(`${source}/maintenance/duplicate-people.ts`);
+  const { previewLtmRelationshipLinks } = await import(`${source}/maintenance/link-relationships.ts`);
   const { readLtmDebugLog } = await import(`${source}/maintenance/debug-log.ts`);
   const { applyLtmSectionTidy, previewLtmSectionTidy, sectionTidyRevision } = await import(
     `${source}/maintenance/tidy-sections.ts`
@@ -193,6 +196,56 @@ async function main() {
       );
       assert.deepEqual(await scopeLtmTidy({ storage, scope: chatB }), { count: 2 });
       assert.equal(JSON.stringify(await storage.listNotes()), before, "a filtered preview changes nothing");
+
+      // Each check reads long memories to their end. Where they do not fit the model, the longest ones end sooner: every
+      // memory keeps its line and the instructions arrive whole.
+      const wholeRoot = join(dataDir, "whole");
+      const wholeStorage = new LongTermMemoryStorage(wholeRoot);
+      await wholeStorage.initializeLtmStore();
+      const longMemory = (name: string) => `${`${name} walks the harbor wall. `.repeat(500)}${name} hid the key.`;
+      for (const [type, title] of [
+        ["character", "Orla"],
+        ["character", "Perrin"],
+        ["relationship", "Old rivals"],
+        ["world", "Harbor wall"],
+      ] as const)
+        await wholeStorage.createNote(
+          note(type, title, longMemory(title), chatA, {
+            id: `${{ character: "char", relationship: "rel", world: "world" }[type]}_${title.toLowerCase().replace(" ", "_")}`,
+          }),
+        );
+      await wholeStorage.createNote(note("world", "Harbor key", "The harbor key is brass."));
+      const answers = '{"groups":[],"links":[]}';
+      for (const [check, titles] of [
+        [previewLtmTidy, ["Orla", "Perrin"]],
+        [previewLtmTidy, ["Harbor wall", "Harbor key"]],
+        [previewLtmDuplicatePeople, ["Orla", "Perrin"]],
+        [previewLtmRelationshipLinks, ["Orla", "Perrin", "Old rivals"]],
+      ] as const) {
+        const prompts = await Promise.all(
+          [200_000, 6_000].map(async (window) => {
+            const languageModel = { ...fittingModel(window, () => answers), name: "Fictional", model: "fictional-1" };
+            const result = await check({
+              root: wholeRoot,
+              storage: wholeStorage,
+              languageModel: languageModel as never,
+            });
+            assert.equal(result.failedChunks, 0);
+            assert.equal(languageModel.trimmed.length, 0, `${check.name} fits a window of ${window} tokens itself`);
+            return languageModel.asked.find((messages) =>
+              titles.every((title) => messages[1]!.content.includes(title)),
+            )!;
+          }),
+        );
+        const [wide, narrow] = prompts.map(([system, user]) => ({ system: system!.content, user: user!.content }));
+        for (const title of titles.filter((title) => title !== "Harbor key"))
+          assert.ok(wide!.user.includes(` | ${title} | ${longMemory(title)}`), `${check.name} reads all of ${title}`);
+        assert.equal(narrow!.system, wide!.system);
+        assert.equal(narrow!.user.split("\n").length, wide!.user.split("\n").length);
+        for (const title of titles)
+          assert.ok(narrow!.user.includes(` | ${title} | `), `${check.name} still lists ${title}`);
+        if (titles.includes("Harbor key" as never)) assert.ok(narrow!.user.includes("The harbor key is brass."));
+      }
 
       // Failures: bad JSON in one chunk and a thrown call in another are counted; all failing is an error.
       const flaky = await previewLtmTidy({

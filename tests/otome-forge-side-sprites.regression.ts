@@ -11,7 +11,7 @@
 //   paints a ready one again, keeping the old sprite on screen while it paints and if that fails.
 // - Toggle off: nothing is called, matched or painted, and the scene carries no sprite.
 // - A known character's look carries `canon` (her name with its work); her sprite's prompt names her by it, as
-//   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images turns that off. A
+//   written for a sentence model and as a lowercase tag for a tag model, unless Settings → Images & videos turns that off. A
 //   look written before 0.50.0 (no `canon`) is written again once, on the Messages connection, on the next paint tap or
 //   prompt review; two taps pay for one rewrite, and a rewrite that fails leaves the old look for the paint.
 import assert from "node:assert/strict";
@@ -273,7 +273,16 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
     ...world,
     connections: { narration: "conn-text", structured: "conn-plan", chat: "conn-chat" },
   }));
-  await t.read(await t.scene(1, [line("", "Snow on the quay."), ARLE_SAYS("FIRST-CHAPTER: Children, gather round.")]));
+  // #3146: every scene she spoke in goes whole, however long.
+  const tale = Array.from({ length: 60 }, (_, n) => ARLE_SAYS(`TALE-${n}.${" The Hearth keeps its own.".repeat(12)}`));
+  await t.read(
+    await t.scene(1, [
+      line("", "Snow on the quay."),
+      ARLE_SAYS("FIRST-CHAPTER: Children, gather round."),
+      ...tale,
+      ARLE_SAYS("FIRST-END."),
+    ]),
+  );
   await t.settle();
   assert.equal(qualifies((await t.sides()).arlecchino!), false, "one chapter is not enough");
   assert.equal(t.lookCalls().length, 0);
@@ -320,6 +329,8 @@ test("someone qualifies in a second chapter: one look call, logged, with the con
   assert.match(system!, /identityLine: English only, visual-only/u);
   assert.match(user!, /A harbour city lit by lanterns/u, "the world's setting");
   assert.match(user!, /Lady Arlecchino: FIRST-CHAPTER/u, "her lines in both chapters");
+  for (const { text } of tale) assert.ok(user!.includes(`Lady Arlecchino: ${text}\n`), text.slice(0, 8));
+  assert.match(user!, /Lady Arlecchino: FIRST-END\./u);
   assert.match(user!, /Arlecchino: SECOND-CHAPTER/u);
   assert.match(user!, /Snow on the quay\./u, "with the narration around them");
   assert.match(user!, /PICKED-BRANCH/u, "the picked option's branch");

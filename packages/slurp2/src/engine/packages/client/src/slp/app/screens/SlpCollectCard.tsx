@@ -70,7 +70,7 @@ export function SlpCollectCard({
             side="bottom"
             text={localizeUi("ui.slurp.wallet.creatorEarningsInfo", {
               defaultValue:
-                "What your Creator page earns, in dollars, after Slurp's 20% fee. Collect turns it into SlurpCoins for your Wallet. If the daily limit is on in Settings, it is shared by all your Creators.",
+                "What your creator page earns, in dollars, after Slurp's 20% fee. Collect turns it into SlurpCoins for your Wallet. If the daily limit is on in Settings, it is shared by all your creators.",
             })}
           />
         </p>

@@ -3,6 +3,9 @@
 // - A beat is written once (readOrGenerate inside the run's foreground queue): a request that lands behind the
 //   lookahead returns the stored beat. After any beat is served, the next node is queued too, unless this beat ends on
 //   a big choice. Every write runs inside the run's cancellation scope, so Cancel stops it before anything is saved.
+//   #3093: one write per scene at a time. Whoever else asks for it meanwhile gets that write's scene or its failure,
+//   and an ask sent again after its write failed gets the failure (writeOnce, keepFailure): only the player's next tap
+//   writes a failed scene again.
 // - The reply goes through the kit's forgeNormalizeChoiceBeat around Otome's own normalizeBeatBody (segments, five
 //   faces, thoughts, places, music, a CG brief); each option's `effects` are read from the raw reply by the indexes the
 //   kit numbers choices and options with (`choice-<c+1>`, `option-<o+1>`), because its normalizer drops unknown fields.
@@ -23,7 +26,7 @@
 //   (Starlight, ledgers, a gate, a repair, memory upkeep) is as for any pick. Every other choice takes only its
 //   options.
 // - Reading a beat to its end for the first time grants its Starlight; reading the chapter's last node completes it
-//   (Starlight, Lead and Foil affection, ledgers, lastLead), then starts memory upkeep in the background. The Lead
+//   (Starlight, the love interests' affection, ledgers, lastLead), then starts memory upkeep in the background. The Lead
 //   earns by how the chapter's climax ended (climaxEnding, read as its last node finishes).
 // - Ease off: no model call. The beat's canon is cut at the segment on screen and closed with EASE_OFF_MARKER, the
 //   beat counts as read, and the lookahead written from the uncut scene is removed (again on a retry, and by the
@@ -83,6 +86,8 @@
 // - #2982: a node marked `sex` may carry a key image even when its plan gave it none, while the world has an image
 //   connection (S/prompts.ts nodeCgOpen), and that key image is explicit wherever explicitCgAllowed, whatever the
 //   writer set, so the Explicit pictures connection paints it when one is chosen.
+// - #3169: the node that carries a chapter's animated scene always has a key image, the first frame of its film
+//   (S/art/film.ts): its writer places it, and one the writer left out goes on a line in the scene's last third.
 import { forgeChoiceLabel } from "@forge-kit/player-choice-text.mjs";
 import { forgeNormalizeChoiceBeat, forgePendingChoice } from "@forge-kit/player-choices-server.mjs";
 import type { ForgeStoryCancellation } from "@forge-kit/story-cancel-server.mjs";
@@ -104,6 +109,7 @@ import type {
   StanceResult,
   StateUndo,
   Unit,
+  World,
 } from "../../../../../client/src/features/otome-forge/shared/api-types.js";
 import {
   OWN_OPTION,
@@ -118,13 +124,14 @@ import {
   HIS_SIDE_MIN_STAGE,
 } from "../../../../../client/src/features/otome-forge/shared/arcs.js";
 import { heldAgainst, type DateScore } from "../../../../../client/src/features/otome-forge/shared/dates.js";
-import { placeKey } from "../../../../../client/src/features/otome-forge/shared/places.js";
+import { placeKey, roomKeys } from "../../../../../client/src/features/otome-forge/shared/places.js";
 import { SIDE_WITH_AFFECTION } from "../../../../../client/src/features/otome-forge/shared/economy.js";
 import {
   LIMIT_IDS,
   effectiveContent,
-  explicitCgAllowed,
+  explicitMarkAllowed,
   sexHandoff,
+  videosOn,
   type LimitId,
 } from "../../../../../client/src/features/otome-forge/shared/content.js";
 import {
@@ -141,13 +148,19 @@ import {
 import { hapticsOn, normalizeHapticCues } from "../../../../../client/src/features/otome-forge/shared/haptics.js";
 import { MEMORY_TOKENS_DEFAULT } from "../../../../../client/src/features/otome-forge/shared/memory.js";
 import { generateJson, readOrGenerate, runForeground, writerDeclined } from "../generation.js";
+import { lateKeyImage } from "../art/cg.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
+import { mentionsPerson } from "../names.js";
 import {
   beatMessages,
   chapterCastText,
   chapterNotebooks,
+  childNames,
+  childrenOfStory,
+  childTag,
+  childWorld,
   closerMessages,
   confrontationMessages,
   explicitBeat,
@@ -174,7 +187,7 @@ import { countedNow, gateShut, healRupture, passGate } from "../state/stages.js"
 import { arcCovering, listArcs } from "./arc.js";
 import type { ChapterDeps } from "./chapters.js";
 import { revealAlternateForm } from "../items/alternate-form.js";
-import { noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
+import { namesPerson, noteSideSpeakers, type SideCastDeps } from "./side-cast.js";
 import {
   OWN_ANSWER_LABEL,
   type StoryContext,
@@ -198,7 +211,7 @@ import {
   dressRun,
   dressed,
   lookOf,
-  offeredNames,
+  offeredLooks,
   withOutfits,
 } from "./scene-looks.js";
 import { fingerprintOf } from "../memory/recall-index.js";
@@ -260,13 +273,23 @@ const unanswered = (chapter: Chapter) => !!chapter.questions?.some((entry) => !e
 const ROUTE_LOCKED = "A rupture stands between you: this route chapter waits until it is repaired.";
 
 const str = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
-const nameKey = (value: unknown) => str(value, NAME_MAX).normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
+const nameKey = (value: unknown, saved?: World["places"]) => {
+  const name = str(value, NAME_MAX);
+  if (!name) return "";
+  // An older story may own two pictures under two spellings. Keep its exact labels distinct.
+  if (saved) {
+    const key = placeKey(name, saved);
+    if (Object.hasOwn(saved, key)) return `saved:${key}`;
+  }
+  return `room:${roomKeys(name)[0] ?? name}`;
+};
 
 // The narrator's reply
 
 /** What normalizing a reply needs to know about the node and its cast. */
 export interface BeatContext {
   node: ChapterNode;
+  savedPlaces?: World["places"];
   /** A marked scene at the current Explicit Heat, outside a retelling. */
   explicitSources?: readonly string[];
   /**
@@ -274,7 +297,7 @@ export interface BeatContext {
    * with an image connection. Absent, only while its plan gave it one.
    */
   cgOpen?: boolean;
-  /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitCgAllowed). */
+  /** The world allowed an explicit key image as the beat was written (SH/content.ts explicitMarkAllowed). */
   cgExplicit?: boolean;
   /** Every love interest, so a speaker's name can be matched to his stage. */
   units: ReadonlyArray<Pick<Unit, "id" | "name">>;
@@ -292,6 +315,8 @@ export interface BeatContext {
   pov?: LiId;
   /** The story's haptics are on (SH/haptics.ts hapticsOn): a segment keeps its haptic cues. */
   haptics?: boolean;
+  /** #3150: her child friends, by name (S/prompts.ts childNames). */
+  children?: readonly string[];
   /** The world's Emotion cues are on: a spoken line keeps its bracketed cues in `voiced`, never in `text`. */
   cues?: boolean;
   /** #2585: the world's Sound cues are on: a narration line keeps its first bracketed cue in `sound`, never in `text`. */
@@ -324,17 +349,19 @@ interface BeatBody {
   places: Array<{ name: string; tags: string }>;
   musicMood: MusicMood;
   cg?: Beat["cg"];
+  sexAt?: Beat["sexAt"];
 }
 
-/** The reply's places by name (#2710: matched by name alone; no story prompt lists the saved ones any more). */
-function declaredPlaces(raw: unknown) {
+/** The reply's places by name (#2710: matched by name alone; no story prompt lists every saved one). */
+function declaredPlaces(raw: unknown, saved?: World["places"]) {
   const declared = new Map<string, { name: string; tags: string }>();
   for (const entry of Array.isArray(raw) ? raw : []) {
     if (!entry || typeof entry !== "object") continue;
     const place = entry as Record<string, unknown>;
     const name = str(place.name, NAME_MAX);
-    const key = nameKey(name);
-    if (name && !declared.has(key)) declared.set(key, { name, tags: str(place.tags, 600) });
+    const key = nameKey(name, saved);
+    const known = declared.get(key);
+    if (name && !known?.tags) declared.set(key, { name: known?.name ?? name, tags: str(place.tags, 600) });
   }
   return declared;
 }
@@ -581,17 +608,16 @@ export function normalizeBeatBody(raw: unknown, options: NormalizeOptions): Beat
   if (!raw || typeof raw !== "object") return null;
   const reply = raw as Record<string, unknown>;
   if (!Array.isArray(reply.segments) || !reply.segments.length) return null;
-  const declared = declaredPlaces(reply.places);
+  const declared = declaredPlaces(reply.places, options.context.savedPlaces);
   const used = new Map<string, { name: string; tags: string }>();
   const resolve = (value: unknown) => {
-    const key = nameKey(value);
+    const key = nameKey(value, options.context.savedPlaces);
     if (!key) return "";
     const place = declared.get(key) ?? { name: str(value, NAME_MAX), tags: "" };
-    const canonical = nameKey(place.name);
-    const known = used.get(canonical);
+    const known = used.get(key);
     if (known) return known.name;
     if (used.size >= BEAT_PLACES_MAX) return "";
-    used.set(canonical, place);
+    used.set(key, place);
     return place.name;
   };
   // The place it opens in counts only once a line falls back to it: a scene that names its own place first never lists
@@ -773,6 +799,30 @@ function lineCount(reply: BeatReply): number {
   );
 }
 
+/**
+ * #3150: why a scene cannot be this one ("" when it can): it reaches sex, or its key image is explicit, and a child
+ * friend speaks in it, is named by a line of it or by what it offers (`offered`: a choice, a riddle), or is in that
+ * image. Any other scene a child speaks in loses its haptic cues.
+ */
+export function childSceneProblem(
+  { node, children = [] }: Pick<BeatContext, "node" | "children">,
+  lines: readonly Segment[],
+  cg: Beat["cg"],
+  offered: ReadonlyArray<string | undefined> = [],
+): string {
+  const child = (name: string) => children.find((entry) => namesPerson(name, entry));
+  const speaker = lines.map((line) => child(line.speaker)).find(Boolean);
+  if (node.sex || node.intimate || cg?.explicit) {
+    const said = [...lines.map((line) => line.text), ...offered, cg?.brief].join("\n");
+    const here =
+      speaker ?? (cg?.cast ?? []).map(child).find(Boolean) ?? children.find((name) => mentionsPerson(said, name));
+    if (here)
+      return `${here} is a child and can never be in a scene that reaches sex or has an explicit key image: write it without ${here}, who does not speak, is not there and is not spoken or thought of`;
+  }
+  if (speaker) for (const line of lines) delete line.haptic;
+  return "";
+}
+
 /** The reply as a beat body with its choices, or the reason it is refused (the repair turn names it). */
 export function normalizeBeatReply(written: BeatReply, context: BeatContext): NormalizedBeat | string {
   const reply = unmasked(written, context);
@@ -843,7 +893,19 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
   if (typeof sideWith === "string") return sideWith;
   const body: NormalizedBeat = { ...beat, choices, ...(sideWith ? { sideWith } : {}) };
   const result = context.riddle ? riddleOf(reply, body) : body;
-  if (typeof result === "string" || !marks || !context.explicitSources) return result;
+  if (typeof result === "string") return result;
+  // #3150: what the player reads: the choices a riddle left, and the riddle.
+  const branchLines = result.choices.flatMap((choice) => choice.options.flatMap((option) => option.segments));
+  const offered = result.choices.flatMap((choice) =>
+    choice.options.flatMap((option) => [option.text, option.selection?.text]),
+  );
+  const childProblem = childSceneProblem(context, [...result.segments, ...branchLines], result.cg, [
+    ...offered,
+    result.riddle?.question,
+    result.riddle?.answer,
+  ]);
+  if (childProblem) return childProblem;
+  if (!marks || !context.explicitSources) return result;
   if (hasEvidence(reply.limited)) {
     if (!matchesSceneBoundary(reply.limited, context.explicitSources)) {
       return 'for a changed plan, "limited" must quote the complete applicable limit or player decision. Respect the boundary. Do not cite unrelated details';
@@ -874,6 +936,17 @@ export function normalizeBeatReply(written: BeatReply, context: BeatContext): No
       return 'keep the planned scene on the shared path for an ordinary Date choice. If the choice decides whether to proceed, set "consent": true on it and include both an accepting and a declining path. Respect any refusal';
     }
   }
+  // #3154: a picture the player asks for is explicit only from these lines on.
+  result.sexAt = [
+    ...result.segments.flatMap((line, at) => (marks.has(line) ? [{ at }] : [])),
+    ...result.choices.flatMap((choice) =>
+      choice.options.flatMap((option) =>
+        option.segments.flatMap((line, index) =>
+          marks.has(line) ? [{ at: choice.at, branch: { choice: choice.id, option: option.id, step: index + 1 } }] : [],
+        ),
+      ),
+    ),
+  ];
   // A shared image would show the unchosen branch to players who declined.
   if (branched && result.cg?.explicit) delete result.cg;
   return result;
@@ -917,6 +990,7 @@ function wearOf(
 /** P6's segment rules, lent to P12 (S/story/confrontation.ts normalizes each of its lists with them). */
 export function segmentLists(context: BeatContext): SegmentLists {
   return {
+    nameKey: (name) => nameKey(name, context.savedPlaces),
     list: (raw, start) => normalizeBeatBody(raw, { start, context }),
     shown: (text) => (context.cues || context.sounds ? withoutCues(text) || text : text),
     thoughts: (raw, counts) => thoughtProblem(context, raw, counts),
@@ -1099,6 +1173,58 @@ async function load(deps: BeatDeps, runId: string, key: string): Promise<Loaded>
 
 const castUnits = (run: RunDocuments) =>
   Object.keys(run.state.lis).flatMap((li) => run.units.filter((unit) => unit.id === li));
+
+/** The scenes waiting to be written or being written (#3093), each by its beat id, a Rewrite's with its version. */
+const sceneWrites = new Map<string, Promise<Beat | null>>();
+
+/**
+ * Runs `work`, the write of `scene`, unless one is waiting or running already: its scene or its failure answers this
+ * call too, so nothing is written behind a write that fails. A lookahead that found nothing to write (null) answers
+ * nobody else: the first of those who waited for it writes, and the others wait again. A Cancel forgets the write at
+ * once, so an ask right after it starts its own.
+ */
+async function writeOnce<T extends Beat | null>(
+  scene: string,
+  signal: AbortSignal | undefined,
+  work: () => Promise<T>,
+): Promise<Beat | T> {
+  const running = sceneWrites.get(scene);
+  const written = running && (await running);
+  if (written) return written;
+  if (sceneWrites.has(scene)) return writeOnce(scene, signal, work);
+  const write = work();
+  const forget = () => {
+    signal?.removeEventListener("abort", forget);
+    if (sceneWrites.get(scene) === write) sceneWrites.delete(scene);
+  };
+  sceneWrites.set(scene, write);
+  signal?.addEventListener("abort", forget, { once: true });
+  write.then(forget, forget);
+  return write;
+}
+
+/** How many failed asks are kept: enough for every open page, and a page only sends its own last ask again. */
+const FAILED_ASKS_MAX = 100;
+
+/**
+ * The asks whose write failed (#3093), oldest first, by story and the id the reader sends with every send of one ask.
+ * In memory only: a restart forgets them, so an ask sent again after it writes the scene.
+ */
+const failedAsks = new Map<string, { error: unknown }>();
+
+/** Runs `write` for `ask`. The same ask sent again after it failed (the page was away) gets that failure instead. */
+async function keepFailure<T>(runId: string, ask: string | undefined, write: () => Promise<T>): Promise<T> {
+  const key = ask && `${runId}/${ask}`;
+  const failed = key && failedAsks.get(key);
+  if (failed) throw failed.error;
+  try {
+    return await write();
+  } catch (error) {
+    if (key) failedAsks.set(key, { error });
+    if (failedAsks.size > FAILED_ASKS_MAX) failedAsks.delete(failedAsks.keys().next().value!);
+    throw error;
+  }
+}
 
 /** Runs `operation` in the run's Cancel scope; a Cancel while it runs is a 409. */
 export async function cancellable<T>(
@@ -1350,6 +1476,7 @@ async function generateBeat(
       // Long-term recall: exactly the earlier chapters its plan chose, in their order (S/story/canon.ts), its Lead's
       // route and repair chapters among them (#2304).
       ...(chapter.recalled ? { recalled: chapter.recalled, recallPieces: chapter.recallPieces } : {}),
+      ...(chapter.friendStory?.kind === "hangout" ? { friends: friendly } : {}),
       ...(choosing ? { chooseBy: [chapter.title, node.guide], places: chapter.nodes.map((entry) => entry.place) } : {}),
       ...(isSoloMain(chapter)
         ? { recallLed: null }
@@ -1445,7 +1572,7 @@ async function generateBeat(
   const fitted = fitChapterMemory(memory, storySoFar, run.world.memoryTokens ?? MEMORY_TOKENS_DEFAULT);
   memory = fitted.memory;
   // #2509: what everyone wears in this node, from the chapter's wardrobe (picked and saved by its first scene, S/story/
-  // scene-looks.ts): the scene writer sees them dressed in it, and the looks they may change into, by name.
+  // scene-looks.ts): the scene writer sees them dressed in it, and the looks they may change into, each described.
   const picking = !chapter.wardrobe;
   const wardrobe = await chapterWardrobe(deps, runId, chapter, run, {
     ...(memory.previous ? { previous: memory.previous } : {}),
@@ -1462,7 +1589,7 @@ async function generateBeat(
         name: unit.name,
         person: dressed.units.find((entry) => entry.id === unit.id) ?? unit,
       })),
-    ].map((wearer) => ({ ...wearer, looks: offeredNames(wardrobe, wearer.who, wearer.person) }));
+    ].map((wearer) => ({ ...wearer, looks: offeredLooks(wardrobe, wearer.who, wearer.person) }));
   const wearers = wearersIn(dressedRun, present);
   const changing = wearers.filter((wearer) => wearer.looks.length > 1);
   const lookName = (own: ReadonlyArray<{ id: string; name: string }>, who: string, worn: typeof looksNow) =>
@@ -1483,7 +1610,7 @@ async function generateBeat(
           .map(({ who, name, looks: own }) => ({
             name,
             now: lookName(own, who, wardrobe.start),
-            can: own.map((look) => look.name),
+            can: own.map(({ name: look, outfit }) => ({ name: look, outfit })),
             underwear: own.find((look) => look.id === costumeItemId("underwear", who))?.name,
             alternateForm: who === ME ? undefined : own.find((look) => look.id === altFormItemId(who))?.name,
           })),
@@ -1524,11 +1651,14 @@ async function generateBeat(
   const last = i === chapter.nodes.length - 1;
   const mustChoose =
     chapter.kind === "route" && !!node.gate && !!chapter.stage && stageRow(chapter.stage).gate === "confrontation";
-  const cgOpen = nodeCgOpen(run.world, node);
-  const cgExplicit = explicitCgAllowed(run.world);
+  // #3150: a child friend's own story has no Heat (S/prompts.ts beatMessages), so no explicit key image or haptics.
+  const sceneWorld = childrenOfStory(chapter, run.friends).length ? childWorld(run.world) : run.world;
+  const cgOpen = nodeCgOpen(sceneWorld, node);
+  const cgExplicit = explicitMarkAllowed(sceneWorld, node.animated);
   const side = sideWithCast(chapter, node, units);
   const context: BeatContext = {
     node,
+    savedPlaces: run.world.places,
     units,
     state: run.state,
     last,
@@ -1536,7 +1666,8 @@ async function generateBeat(
     ...(last && node.riddle ? { riddle: true } : {}),
     cgOpen,
     cgExplicit,
-    ...(hapticsOn(run.world) ? { haptics: true } : {}),
+    ...(hapticsOn(sceneWorld) ? { haptics: true } : {}),
+    children: childNames(run.friends),
     ...(run.world.audio.emotionCues && run.world.audio.tts ? { cues: true } : {}),
     ...(run.world.audio.soundCues ? { sounds: true } : {}),
     ...(chapter.kind === "date" ? { date: { goesWrong: chapter.date?.goesWrong ?? false } } : {}),
@@ -1545,13 +1676,15 @@ async function generateBeat(
   };
   const opponent = confrontationOpponent(chapter, node, units);
   // Chapter 1 opens where the prologue ended, with the choices taken in it.
-  const prologue =
+  const prologueCanon =
     key === mainChapterKey(1) && i === 0
-      ? prologueEnding(
-          await readBeat(deps.store, runId, PROLOGUE_KEY, 0),
-          await chapterSoFar(deps.store, runId, PROLOGUE_KEY, 1, run.player.name),
-        )
+      ? ((await chapterSoFar(deps.store, runId, PROLOGUE_KEY, 1, run.player.name)) ?? "").trim()
       : "";
+  const prologue = prologueCanon
+    ? prologueEnding(await readBeat(deps.store, runId, PROLOGUE_KEY, 0), prologueCanon)
+    : "";
+  // In a small window the prologue starts later: this scene goes on from its end.
+  const trimmable = [{ text: prologueCanon, keep: "end" as const }];
   const input = {
     world: run.world,
     player: dressedRun.player,
@@ -1575,12 +1708,17 @@ async function generateBeat(
     // A main chapter's first scene picks up from the last Character Story, as its plan does (S/story/canon.ts).
     handOff: memory.handOff ?? "",
     ...(told ? { hisSide: told.text } : {}),
-    ...(hapticsOn(run.world) ? { toys: deps.haptics?.devicesText() ?? "" } : {}),
+    ...(hapticsOn(sceneWorld) ? { toys: deps.haptics?.devicesText() ?? "" } : {}),
     // #2458: her friends, in the chapters they come into, as its first scene told them (chapterFriends).
     friends: pov ? undefined : await chapterFriends(deps, runId, chapter, run),
+    // #3150: his side, a date and any other chapter without that block still say who is a child.
+    children: (run.friends ?? []).filter((unit) => childTag(unit)),
   };
   let body: Omit<Beat, "key" | "i" | "kind" | "choiceCanon" | "applied" | "readThrough" | "written" | "rewrites">;
   let written: { connectionId: string; model: string };
+  // #3169: a limit or a choice of the player's changed the scene from what its arc planned, or still decides it, so its
+  // film shows the scene as it was written, not the plan they may have declined.
+  let offPlan = false;
   // #2728: while the hand-off is on, a node its plan marked as reaching sex is written by the sex scene connection
   // (Settings → Connections); every other node, and every node while it is off, by the Story connection.
   const job = node.sex && sexHandoff(run.world) ? "sex" : "narration";
@@ -1590,6 +1728,13 @@ async function generateBeat(
     const lists = segmentLists(context);
     const intimateRoom = run.world.content.heat === "explicit";
     const shape = { li: opponent, node, cgOpen, cgExplicit, climax, intimateRoom } as const;
+    type Game = Exclude<ReturnType<typeof normalizeConfrontationReply>, string>;
+    // #3150: its lines, and the label and words of each move it offers.
+    const childProblemOf = (game: Game) => {
+      const options = game.confrontation.rounds.flatMap((round) => Object.values(round.options));
+      const offered = options.flatMap((option) => [option.label, option.selection.text]);
+      return childSceneProblem(context, confrontationLines(game), game.cg, offered);
+    };
     const { value, connectionId, model } = await generateJson(deps, {
       runId,
       job,
@@ -1599,18 +1744,17 @@ async function generateBeat(
       schema: ConfrontationReplySchema,
       normalize: (reply) => {
         const game = normalizeConfrontationReply(reply, shape, lists);
-        return typeof game === "string" ? game : reply;
+        return typeof game === "string" ? game : childProblemOf(game) || reply;
       },
+      trimmable,
       maxTokens: 7000,
       debugMode,
       lane: "foreground",
       signal,
     });
     signal?.throwIfAborted();
-    const game = normalizeConfrontationReply(value, shape, lists) as Exclude<
-      ReturnType<typeof normalizeConfrontationReply>,
-      string
-    >;
+    const game = normalizeConfrontationReply(value, shape, lists) as Game;
+    childProblemOf(game);
     body = {
       places: game.places,
       segments: game.segments,
@@ -1641,6 +1785,7 @@ async function generateBeat(
         if (typeof beat === "string") return beat;
         return (chapter.kind === "prologue" && prologueProblem(beat, units)) || reply;
       },
+      trimmable,
       maxTokens: 6000,
       debugMode,
       lane: "foreground",
@@ -1648,6 +1793,7 @@ async function generateBeat(
     });
     signal?.throwIfAborted();
     const scene = normalizeBeatReply(value, context) as NormalizedBeat;
+    offPlan = !!context.explicitSources && (hasEvidence(value.limited) || !!scene.sexAt?.some((mark) => mark.branch));
     body = {
       places: scene.places,
       segments: scene.segments,
@@ -1670,6 +1816,7 @@ async function generateBeat(
       })(),
       musicMood: scene.musicMood,
       ...(scene.cg ? { cg: scene.cg } : {}),
+      ...(scene.sexAt ? { sexAt: scene.sexAt } : {}),
     };
     written = { connectionId, model };
   }
@@ -1684,6 +1831,11 @@ async function generateBeat(
     written: { at: new Date().toISOString(), ...written },
     rewrites: replacing ? replacing.rewrites + 1 : 0,
   };
+  // #3169: an animated scene written without its key image still gets one, or its film would be lost.
+  if (node.animated && videosOn(sceneWorld)) {
+    const cg = beat.cg ?? lateKeyImage({ ...run, world: sceneWorld }, chapter, beat);
+    beat.cg = { ...cg, ...(offPlan ? { offPlan } : {}) };
+  }
   const basisChanged = () => conflict("The scene before this one changed while it was being written.");
   if (!sameBasis(await readBeat(deps.store, runId, key, i - 1))) throw basisChanged();
   if (replacing) {
@@ -1811,7 +1963,7 @@ function queueFaces(deps: BeatDeps, runId: string, beat: Beat, debugMode: boolea
   });
 }
 
-/** A beat that is replaced or removed lets its CG's gallery image go (unless the album keeps it). */
+/** A beat that is replaced or removed lets its CG's gallery image and film go (unless the album keeps them). */
 function releaseArt(deps: BeatDeps, runId: string, beat: Beat): void {
   const art = deps.art;
   if (art && beat.cg?.art) inBackground(deps, beat, "release", () => art.releaseBeatArt(runId, beat));
@@ -1834,18 +1986,20 @@ function queueLookahead(deps: BeatDeps, runId: string, chapter: Chapter, beat: B
   void (async () => {
     if (await readBeat(deps.store, runId, chapter.key, next)) return;
     await cancellable(deps, runId, (signal) =>
-      readOrGenerate(
-        runId,
-        () => readBeat(deps.store, runId, chapter.key, next),
-        async () => {
-          // The beat it follows may have been rewritten or eased off while this waited in the queue.
-          const current = await readBeat(deps.store, runId, chapter.key, beat.i);
-          if (!current || current.written.at !== beat.written.at || cutShort(current)) return null;
-          // A route chapter waits while a rupture stands (no beat of it opens), so nothing is paid for meanwhile.
-          if (await routeLocked(deps, runId, chapter)) return null;
-          if (unanswered(chapter)) return null;
-          return generateBeat(deps, runId, chapter.key, next, { ...mode, signal });
-        },
+      writeOnce(beatId(runId, chapter.key, next), signal, () =>
+        readOrGenerate<Beat | null>(
+          runId,
+          () => readBeat(deps.store, runId, chapter.key, next),
+          async () => {
+            // The beat it follows may have been rewritten or eased off while this waited in the queue.
+            const current = await readBeat(deps.store, runId, chapter.key, beat.i);
+            if (!current || current.written.at !== beat.written.at || cutShort(current)) return null;
+            // A route chapter waits while a rupture stands (no beat of it opens), so nothing is paid for meanwhile.
+            if (await routeLocked(deps, runId, chapter)) return null;
+            if (unanswered(chapter)) return null;
+            return generateBeat(deps, runId, chapter.key, next, { ...mode, signal });
+          },
+        ),
       ),
     );
   })().catch((error: unknown) => {
@@ -1897,16 +2051,22 @@ async function dropBeatsAfter(deps: BeatDeps, runId: string, chapter: Chapter, i
 }
 
 /**
- * POST .../beats/:i {rewrite?, rewrites?}: the stored beat, or a newly written one, then the lookahead. #3083: a
+ * POST .../beats/:i {rewrite?, rewrites?, ask?}: the stored beat, or a newly written one, then the lookahead. #3083: a
  * rewrite that names the version it replaces (`rewrites`) is answered by any other version, so a request sent again
- * after its first answer was lost gets the scene the first one wrote.
+ * after its first answer was lost gets the scene the first one wrote. #3093: or its failure, when it names its `ask`.
  */
 export async function serveBeat(
   deps: BeatDeps,
   runId: string,
   key: string,
   i: number,
-  { rewrite = false, rewrites, debugMode, review }: PaintMode & { rewrite?: boolean; rewrites?: number },
+  {
+    rewrite = false,
+    rewrites,
+    ask,
+    debugMode,
+    review,
+  }: PaintMode & { rewrite?: boolean; rewrites?: number; ask?: string },
 ): Promise<Beat> {
   const { run, chapter } = await load(deps, runId, key);
   if (run.world.forge.phase !== "ready") throw conflict("The world is still being forged.");
@@ -1919,9 +2079,10 @@ export async function serveBeat(
   const found = await readBeat(deps.store, runId, key, i);
   const stored = found && answers(found) ? found : null;
   if (await ruptureHolds(deps, runId, chapter, run.state, i, stored)) throw locked(ROUTE_LOCKED);
+  const id = beatId(runId, key, i);
   let beat: Beat | null;
   if (rewrite && !stored) {
-    beat = await cancellable(deps, runId, (signal) =>
+    const replace = (signal?: AbortSignal) =>
       runForeground(runId, async () => {
         // A Cancel while this waited in the queue: nothing is dropped and nothing is written.
         signal?.throwIfAborted();
@@ -1944,7 +2105,12 @@ export async function serveBeat(
         if (block) throw conflict(REWRITE_REFUSED[block]);
         await checkLookahead(deps, runId, key, i);
         return generateBeat(deps, runId, key, i, { debugMode, review, signal, replacing: current, readAtCheck: read });
-      }),
+      });
+    // A rewrite that names no version rewrites each time.
+    beat = await keepFailure(runId, ask, () =>
+      cancellable(deps, runId, (signal) =>
+        rewrites === undefined ? replace(signal) : writeOnce(`${id}@${rewrites}`, signal, () => replace(signal)),
+      ),
     );
   } else {
     beat = stored;
@@ -1953,11 +2119,15 @@ export async function serveBeat(
       if (run.state.ended) throw locked("This story has ended. It still opens to look at.");
       if (!writable(run, chapter, i)) throw conflict("This beat cannot be written yet.");
       if (unanswered(chapter)) throw needsAnswer();
-      beat = await cancellable(deps, runId, (signal) =>
-        readOrGenerate(
-          runId,
-          () => readBeat(deps.store, runId, key, i),
-          () => generateBeat(deps, runId, key, i, { debugMode, review, signal }),
+      beat = await keepFailure(runId, ask, () =>
+        cancellable(deps, runId, (signal) =>
+          writeOnce(id, signal, () =>
+            readOrGenerate(
+              runId,
+              () => readBeat(deps.store, runId, key, i),
+              () => generateBeat(deps, runId, key, i, { debugMode, review, signal }),
+            ),
+          ),
         ),
       );
     }
@@ -1965,7 +2135,6 @@ export async function serveBeat(
   if (!beat.shown) {
     // On screen from now on: a beat the lookahead wrote is not, until it is served. A rupture opens no route beat that
     // was never shown (ruptureHolds), and the Rewrite of the scene before it stops once it is.
-    const id = beatId(runId, key, i);
     beat = await runForeground(id, () =>
       deps.store.updateDoc(runDocTarget("beat", id), normalizeBeat, (current) =>
         current && !current.shown ? { ...current, shown: true as const } : current,
@@ -1987,7 +2156,7 @@ export async function serveBeat(
     // has been released; the reader's first art response must distinguish pending from no image/description.
     await deps.art?.prepareScenePlaces?.(runId, beat, { debugMode, review });
     beat = await prepareCg(deps, runId, beat, { debugMode, review });
-  } else if (beat.places.some((place) => !run.world.places[placeKey(place.name)])) {
+  } else if (beat.places.some((place) => !run.world.places[placeKey(place.name, run.world.places)])) {
     // A scene served long after it was written records a place the story no longer holds (a world at its place limit
     // before 0.76.2, or a registration a restart lost); Paint would answer 404 for it otherwise. An ended story
     // records it without painting, so it keeps #2459's rule that it paints nothing new but its Paint works.
@@ -2316,7 +2485,7 @@ async function climaxEnding(
 
 /**
  * Counts `beat` as read to its end, once and in order (S/state/rewards.ts readBeatToEnd: its Starlight, and on the
- * chapter's last node the chapter's Starlight, Lead and Foil affection, ledgers and lastLead), with what a route
+ * chapter's last node the chapter's Starlight, its love interests' affection, ledgers and lastLead), with what a route
  * chapter's gate or a repair's resolving node does (S/state/stages.ts), all in one write. Starts memory upkeep in the
  * background when the chapter completes.
  */
@@ -2556,6 +2725,8 @@ export async function easeOff(
     return { ...stored, easedOff: { at: cut }, readThrough: Math.max(stored.readThrough, cut) };
   });
   if (!beat) throw notFound("beat");
+  const { art } = deps;
+  if (beat.cg?.film && art?.dropFilm) inBackground(deps, beat, "release", () => art.dropFilm!(runId, beat));
   // By where the reading stands, not by whether the beat was cut before: a retry of an Ease off that stopped after
   // saving its cut still removes the lookahead written from the uncut scene. Until the beat counts as read, no beat
   // after it can hold a pick (chooseOption needs it read), so nothing canon is lost. A Confrontation past its ending

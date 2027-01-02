@@ -78,11 +78,11 @@ type Bit = { key: string; kind: string; text: string; value?: string };
 const BITS_PER_USE: Record<SlurpFlavourUse, number> = { post: 4, story: 3, dm: 3, comment: 2, delivery: 2 };
 const CORE_DESCRIPTION_MAX = 360;
 const CORE_PERSONALITY_MAX = 240;
+/** A longer piece is a one-line attribute list, not a sentence, and is split at its separators. */
 const SENTENCE_MAX = 220;
-/** A body sentence is kept whole up to this; past it the card is a wall of text, not a sentence. */
+/** The same for a piece about the body: furry and scalie cards put the whole anatomy in one comma list. */
 const BODY_SENTENCE_MAX = 900;
 const SAMPLE_MIN = 12;
-const SAMPLE_MAX = 170;
 /** Own lines this recent are already in the prompt's history; samples come from further back. */
 const SAMPLE_SKIP_NEWEST = 2;
 
@@ -135,12 +135,6 @@ function cardSentences(value: string | undefined, name: string): string[] {
       // Eight Latin letters are barely a word; four kana or hanzi are a sentence.
       .filter((sentence) => sentence.length >= (CJK.test(sentence) ? 3 : 8))
       .filter((sentence) => !/\{\{\s*user\s*\}\}|<\s*start\s*>/iu.test(sentence))
-      .map((sentence) => {
-        // A body sentence stays whole: furry and scalie cards put the whole anatomy in one comma list,
-        // and the cap cut a dragon's wings, tail and claws out of every prompt.
-        const max = SLP_BODY_WORDS.test(sentence) ? BODY_SENTENCE_MAX : SENTENCE_MAX;
-        return sentence.length > max ? `${sentence.slice(0, max - 1).trim()}…` : sentence;
-      })
   );
 }
 
@@ -217,7 +211,6 @@ function voiceSamples(source: SlurpFlavourSource): string[] {
     .filter(
       (line) =>
         line.length >= SAMPLE_MIN &&
-        line.length <= SAMPLE_MAX &&
         !/\{\{\s*user\s*\}\}|https?:\/\//iu.test(line) &&
         !seen.has(line.toLocaleLowerCase()) &&
         Boolean(seen.add(line.toLocaleLowerCase())),

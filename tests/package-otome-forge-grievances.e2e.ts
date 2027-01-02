@@ -62,6 +62,7 @@ function createStub({
   free = [KAI, MIR],
   plannedOnly = false,
   acceptPlan = false,
+  places = [],
 }: {
   images?: boolean;
   ask?: boolean;
@@ -70,6 +71,8 @@ function createStub({
   free?: string[];
   plannedOnly?: boolean;
   acceptPlan?: boolean | "synchronous";
+  /** The names of the story's painted places, oldest first. */
+  places?: string[];
 } = {}) {
   const calls: Call[] = [];
   // #2933: whom she may still invite this week, until a new week begins (monday).
@@ -100,7 +103,12 @@ function createStub({
       mystery: { question: "Who stopped the clocks?" },
       web: [],
       openingSituation: "",
-      places: {},
+      places: Object.fromEntries(
+        places.map((name) => [
+          name.toLowerCase().replace(/[^a-z0-9]+/gu, "-"),
+          { name, tags: "", art: { state: "ready", at: now(), url: `/api/global-gallery/file/${name}.png` } },
+        ]),
+      ),
       content: { heat: "sfw", darkness: "angst", limits: {}, custom: [] },
       images: { connectionId: images ? "conn-image" : null, rating: "sfw", ask, expressions: true },
       connections: { narration: "conn-text" },
@@ -524,7 +532,13 @@ async function openOtome(page: Page): Promise<Locator> {
     localStorage.setItem(
       "marinara-engine-ui",
       JSON.stringify({
-        state: { hasCompletedOnboarding: true, sidebarOpen: false, rightPanelOpen: false, appAccentPulseMode: false },
+        state: {
+          hasCompletedOnboarding: true,
+          seasonalThemesDisabled: true,
+          sidebarOpen: false,
+          rightPanelOpen: false,
+          appAccentPulseMode: false,
+        },
         version: 65,
       }),
     );
@@ -729,7 +743,9 @@ test("Otome Hearth date invitations: Accept opens the date's looks step, Begin s
   await noWider(page);
   await page.screenshot({ path: testInfo.outputPath("02-looks.png"), fullPage: true });
   await press(root.getByRole("button", { name: "Begin the date" }));
-  expect(posts(stub, "/dates/invited").map(fields)).toEqual([{ li: MIR, message: INVITE, herLook: "base" }]);
+  expect(posts(stub, "/dates/invited").map(fields)).toEqual([
+    { background: true, ask: expect.any(String), li: MIR, message: INVITE, herLook: "base" },
+  ]);
   await expect(root.getByRole("alert").first()).toBeVisible();
 
   // Back, then Back again, returns to her thread, where Decline answers it.
@@ -804,7 +820,7 @@ test("Otome Hearth grievances: one picked for a date before his grievance shows 
   expect(pageErrors).toEqual([]);
 });
 
-test("Otome Hearth #2302: an earlier evening opened at its ending comes back there after Settings → Images", async ({
+test("Otome Hearth #2302: an earlier evening opened at its ending comes back there after Settings → Images & videos", async ({
   page,
 }, testInfo) => {
   test.setTimeout(150_000);
@@ -825,11 +841,14 @@ test("Otome Hearth #2302: an earlier evening opened at its ending comes back the
   await expect(keepsake.getByRole("button", { name: "Paint the keepsake" })).toBeVisible();
   const heading = await root.getByRole("heading", { level: 1 }).textContent();
 
-  // Its keepsake can't paint here: the way to Settings → Images, and back to the same ending, not the scenes.
+  // Its keepsake can't paint here: the way to Settings → Images & videos, and back to the same ending, not the scenes.
   await press(keepsake.getByRole("button", { name: "Paint the keepsake" }));
   await expect(keepsake.getByRole("alert")).toBeVisible();
   await press(keepsake.getByRole("button", { name: "Change the image connection" }));
-  await expect(root.getByRole("tab", { name: "Images", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(root.getByRole("tab", { name: "Images & videos", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
   await noWider(page);
   await press(root.getByRole("button", { name: "Back", exact: true }));
   await expect(root.getByRole("heading", { level: 1 })).toHaveText(heading!);
@@ -885,6 +904,65 @@ test("Otome Hearth #2933: Invite on a date, above the won dates, sends whom she 
   await expect(dialog.getByRole("alert")).toContainText("No connection is set for this.");
   expect(posts(stub, "/dates/planned")).toHaveLength(1);
   expect(pageErrors).toEqual([]);
+});
+
+test("#3117: a date planned at a story place far down the list shows that place again on Try again", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const stub = createStub({
+    acceptPlan: true,
+    places: [
+      ...Array.from({ length: 60 }, (_, i) => `Lane${i + 1}`),
+      "Constructor, Bridge",
+      "Constructor, Cabin",
+      // #3123: one room under two spellings is offered once.
+      "The Constructor, the Cabin",
+      "Cafe, Bar",
+      "Cafe, Garden",
+    ],
+  });
+  await stubRoutes(page, stub);
+  await page.route("**/api/global-gallery/file/**", (route) => route.fulfill({ status: 404, body: "" }));
+  const root = await openOtome(page);
+  const dates = async () => {
+    await dock(root, "Album").click();
+    await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  };
+  await dates();
+  await root.getByRole("button", { name: "Invite on a date" }).click();
+  const dialog = root.getByRole("dialog", { name: "Invite on a date" });
+  const stories = dialog.locator('.of-date-place[data-place="story"]');
+  const aquarium = dialog.locator('.of-date-place[data-place="aquarium"]');
+  await dialog.getByRole("button", { name: /Mireille/u }).click();
+  // Date Night's own places stay above the story's, and leave the screen while a location is open.
+  await expect(aquarium).toBeVisible();
+  await expect(stories).toHaveCount(40);
+  // A location may share its name with something every object has.
+  await dialog.getByRole("button", { name: "Constructor 2 places", exact: true }).click();
+  await expect(stories).toHaveCount(2);
+  await expect(aquarium).toHaveCount(0);
+  await dialog.getByRole("button", { name: "All places", exact: true }).click();
+  await expect(aquarium).toBeVisible();
+  // Or with one of Date Night's places: the way back gives the focus to the story's cafe, not to the built-in one.
+  const cafe = dialog.getByRole("button", { name: "Cafe 2 places", exact: true });
+  await cafe.click();
+  await dialog.getByRole("button", { name: "All places", exact: true }).click();
+  await expect(cafe).toBeFocused();
+  await dialog.getByRole("button", { name: "Show more places", exact: true }).click();
+  await expect(stories).toHaveCount(62);
+  await stories.filter({ hasText: /Lane3(?!\d)/u }).click();
+  await dialog.getByRole("button", { name: "Plan the date" }).click();
+  await expect.poll(() => posts(stub, "/dates/planned").length).toBe(1);
+  expect(posts(stub, "/dates/planned")[0]!.body).toMatchObject({ place: "story", storyPlace: "lane3" });
+  await expect(dialog).toHaveCount(0);
+  await dock(root, "Story").click();
+  stub.date.state = "failed";
+  await dates();
+  await root.locator(".of-album-date-invite").getByRole("button", { name: "Try again" }).click();
+  await expect(stories).toHaveCount(62);
+  await expect(dialog.getByRole("radio", { name: /Lane3(?!\d)/u })).toBeChecked();
 });
 
 test("Otome Hearth #3034: leave while an invitation plans, retry after failure and play the ready date by hand", async ({
@@ -952,6 +1030,385 @@ test("Otome Hearth #3034: leave while an invitation plans, retry after failure a
   await press(play);
   await expect(root.locator(".of-dialogue .of-line")).toContainText("The jellyfish glow.");
   expect(errors).toEqual([]);
+});
+
+test("Otome Hearth #3107: leave a Wish date while it is planned, come back to it, retry a failure and continue the ready date", async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(120_000);
+  const mobile = testInfo.project.name.includes("mobile");
+  await page.emulateMedia({ colorScheme: mobile ? "light" : "dark", reducedMotion: "reduce" });
+  const stub = createStub();
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await stubRoutes(page, stub);
+  // What the server says of the date planned in the background (S/routes/background-plans.ts).
+  let plan: Json | undefined;
+  let plays: Json[] = [];
+  const asked: Json[] = [];
+  const cancelled: Json[] = [];
+  const base = { id: "1", cast: [MIR], open: { item: WON_DATE.id } };
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  await page.route(path(""), async (route) => {
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    const view = json as Json;
+    const pulled = view.pulled.map((entry: Json, i: number) => (i ? entry : { ...entry, plays }));
+    return route.fulfill({ json: { ...view, pulled, plan: plan ?? null } });
+  });
+  let held = Promise.resolve();
+  await page.route(path("/pulled"), async (route) => {
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    await held;
+    if (cancelled.some(({ ask }) => ask === body.ask))
+      return route.fulfill({ status: 409, json: { error: "This plan was cancelled.", code: "conflict" } });
+    plan = { ...base, ask: body.ask, state: "planning" };
+    return route.fulfill({ json: { plan } });
+  });
+  await page.route(path("/planned/cancel"), (route) => {
+    cancelled.push(route.request().postDataJSON());
+    plan = undefined;
+    return route.fulfill({ json: { ok: true } });
+  });
+  const root = await openOtome(page);
+  const press = (target: Locator) => (mobile ? target.tap() : target.click());
+  const heading = (name: string) => root.getByRole("heading", { level: 1, name });
+  await press(dock(root, "Album"));
+  await press(root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }));
+  const open = root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" });
+  const begin = async () => {
+    await press(root.locator(".of-partner").filter({ hasText: "Mireille" }));
+    await press(root.getByRole("button", { name: "Next: what you wear" }));
+    await press(root.getByRole("button", { name: "Begin the date" }));
+  };
+  await press(open);
+  await begin();
+
+  // Planning: Cancel, and a way out that leaves it going.
+  await expect(heading("Getting ready")).toBeFocused();
+  await expect(root.getByText(/You can leave meanwhile\./u)).toBeVisible();
+  const leave = root.locator(".of-writing").getByRole("button", { name: "Back to Album" });
+  await tallEnough(leave);
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("01-planning.png") });
+  await press(leave);
+  const panel = root.locator(".of-album-date-invite");
+  await expect(panel.getByRole("status")).toContainText("Planning your date with Mireille");
+  await page.screenshot({ path: testInfo.outputPath("02-album.png") });
+
+  // Opened again it is still planning, and nothing is asked twice. Another date waits for it.
+  await press(open);
+  await expect(heading("Getting ready")).toBeVisible();
+  expect(asked).toHaveLength(1);
+  expect(asked[0]).toMatchObject({ background: true, item: WON_DATE.id, cast: [MIR] });
+  await press(leave);
+  await press(root.getByRole("button", { name: `Plan a date: ${LONG_DATE.title}` }));
+  await press(root.locator(".of-partner").filter({ hasText: "Mireille" }));
+  await press(root.getByRole("button", { name: "Next: what you wear" }));
+  await expect(root.getByText(/Another date is being planned\./u)).toBeVisible();
+  // Forced, since Playwright never presses a button marked disabled; the player still can.
+  const waits = root.getByRole("button", { name: "Begin the date" });
+  await expect(waits).toHaveAttribute("aria-disabled", "true");
+  await (mobile ? waits.tap({ force: true }) : waits.click({ force: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  expect(asked).toHaveLength(1);
+
+  // It fails while she is away: the Album says so, and Try again opens its date screen.
+  plan = {
+    ...base,
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  await press(root.getByRole("button", { name: "Back", exact: true }));
+  await expect(panel.getByRole("alert")).toContainText("No connection is set for this.");
+  await press(panel.getByRole("button", { name: "Try again" }));
+  await expect(heading("Who's coming?")).toBeVisible();
+  await begin();
+  await expect(heading("Getting ready")).toBeVisible();
+  expect(asked).toHaveLength(2);
+
+  // A failure while this screen is open shows here; Cancel stops only this plan.
+  plan = {
+    ...plan!,
+    state: "failed",
+    code: "no-connection",
+    status: 503,
+    body: { error: "None.", code: "no-connection" },
+  };
+  await expect(root.getByRole("alert").first()).toBeVisible({ timeout: 15_000 });
+  await press(root.getByRole("button", { name: /Back to the looks/u }));
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await expect(heading("Getting ready")).toBeVisible();
+  await press(root.getByRole("button", { name: "Cancel", exact: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ id: "1" })]);
+
+  // So does Cancel before the request is answered.
+  let release = () => {};
+  held = new Promise<void>((done) => (release = done));
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await press(root.getByRole("button", { name: "Cancel", exact: true }));
+  await expect(heading("What will you wear?")).toBeVisible();
+  await expect.poll(() => cancelled.at(-1)!.ask).toBe(asked.at(-1)!.ask);
+  release();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  expect(plan).toBeUndefined();
+  expect(posts(stub, "/cancel"), "the story's own writing is left alone").toHaveLength(0);
+
+  // Ready while she is away: Continue on its card.
+  await press(root.getByRole("button", { name: "Begin the date" }));
+  await expect(heading("Getting ready")).toBeVisible();
+  await press(leave);
+  await expect(panel.getByRole("status")).toBeVisible();
+  plan = { ...base, state: "ready", key: "date-9" };
+  plays = [
+    { key: "date-9", li: MIR, cast: [MIR], item: WON_DATE.id, title: WON_DATE.title, state: "reading", outcome: null },
+  ];
+  const go = root.getByRole("button", { name: "Continue: An Evening at the Aquarium, Mireille" });
+  await expect(go).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole("status")).toHaveCount(0);
+  await noWider(page);
+  await page.screenshot({ path: testInfo.outputPath("03-ready.png") });
+  await press(go);
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("Otome Hearth #3107: a Wish date whose answer is lost on the way opens once it is ready, also after a cancelled request for it", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  let plan: Json | null = null;
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  let reading = Promise.resolve();
+  await page.route(path(""), async (route) => {
+    await reading;
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  const cancelled: Json[] = [];
+  await page.route(path("/planned/cancel"), (route) => {
+    const named = route.request().postDataJSON();
+    cancelled.push(named);
+    if (plan && (named.id ? plan.id === named.id : plan.ask === named.ask)) plan = null;
+    return route.fulfill({ json: { ok: true } });
+  });
+  const asks: string[] = [];
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(path("/pulled"), async (route) => {
+    const { ask } = route.request().postDataJSON();
+    // The first request fails only once the date was asked for again; the second one's plan begins.
+    if (asks.push(ask) === 1) await held;
+    else plan = { id: "2", cast: [MIR], open: { item: WON_DATE.id }, ask, state: "planning" };
+    await route.abort();
+  });
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  const begin = async () => {
+    await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
+    await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+    await root.getByRole("button", { name: "Next: what you wear" }).click();
+  };
+  const start = root.getByRole("button", { name: "Begin the date" });
+  // Cancelled before its answer: Cancel names the request.
+  await begin();
+  await start.click();
+  await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(() => cancelled).toEqual([expect.objectContaining({ ask: asks[0] })]);
+  expect(asks[0]).toBeTruthy();
+  await root.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
+  // Asked for again, and the phone was locked: the server plans the date meanwhile. Try again before the dates are read
+  // sends the same request, and once they are read the date is known, though that answer was lost too.
+  await begin();
+  let read = () => {};
+  reading = new Promise<void>((done) => (read = done));
+  await start.click();
+  await root.getByRole("alert").getByRole("button", { name: "Try again" }).click();
+  await expect.poll(() => asks.length).toBe(3);
+  expect(asks[2]).toBe(asks[1]);
+  expect(asks[1]).not.toBe(asks[0]);
+  read();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  // The first request fails only now.
+  const failed = page.waitForEvent("requestfailed", (request) => request.postDataJSON()?.ask === asks[0]);
+  release();
+  await failed;
+  await expect(root.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(root.getByRole("alert")).toHaveCount(0);
+  plan = { ...plan!, state: "ready", key: "date-9" };
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-9"))).toBe(true);
+  expect(cancelled).toHaveLength(1);
+});
+
+test("Otome Hearth #3107: the late answer of a Wish date she left shows in the Album, and never stands in for the next date", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  let plan: Json | null = null;
+  let reading = Promise.resolve();
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}/dates${suffix}`);
+  await page.route(path(""), async (route) => {
+    await reading;
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  let held = Promise.resolve();
+  let serial = 0;
+  await page.route(path("/pulled"), async (route) => {
+    const { ask, item, cast } = route.request().postDataJSON();
+    const begun = { id: String((serial += 1)), cast, open: { item }, ask, state: "planning" };
+    // The first is named only once it is answered, the later ones before that.
+    if (serial > 1) plan = begun;
+    await held;
+    plan ??= begun;
+    return route.fulfill({ json: { plan: begun } });
+  });
+  const gate = () => {
+    let open = () => {};
+    return { wait: new Promise<void>((done) => (open = done)), open: () => open() };
+  };
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  const planning = root.getByRole("heading", { level: 1, name: "Getting ready" });
+  const begin = async (title: string) => {
+    await root.getByRole("button", { name: `Plan a date: ${title}` }).click();
+    await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+    await root.getByRole("button", { name: "Next: what you wear" }).click();
+    await root.getByRole("button", { name: "Begin the date" }).click();
+    await expect(planning).toBeVisible();
+  };
+  const leave = root.locator(".of-writing").getByRole("button", { name: "Back to Album" });
+  const status = root.locator(".of-album-date-invite").getByRole("status");
+  const first = gate();
+  held = first.wait;
+  await begin("An Evening at the Aquarium");
+  await leave.click();
+  await expect(root.getByRole("tablist", { name: "Album" })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  first.open();
+  await expect(status).toBeVisible();
+
+  // The next one is ready before its answer comes, and she begins another. The answer arrives while the dates are not
+  // read again yet.
+  plan = { ...plan!, state: "ready", key: "date-9" };
+  await expect(status).toHaveCount(0, { timeout: 15_000 });
+  const answer = gate();
+  held = answer.wait;
+  await begin("An Evening at the Aquarium");
+  await leave.click();
+  await expect(status).toBeVisible();
+  plan = { ...plan!, state: "ready", key: "date-9" };
+  await expect(status).toHaveCount(0, { timeout: 15_000 });
+  held = Promise.resolve();
+  await begin(LONG_DATE.title);
+  const read = gate();
+  reading = read.wait;
+  // The screen that was left has the run read again once it has dealt with the answer.
+  const handled = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(`/runs/${RUN}`));
+  answer.open();
+  await handled;
+  await expect(planning).toBeVisible();
+  // This date is still the one waited for: it opens once it is ready.
+  plan = { ...plan!, state: "ready", key: "date-10" };
+  read.open();
+  await expect.poll(() => stub.calls.some((call) => call.path.endsWith("/chapters/date-10"))).toBe(true);
+});
+
+for (const answer of ["is late", "is lost", "comes from a server from before the update"] as const)
+  test(`Otome Hearth #3107: she is back in Messages when the answer to his date ${answer}: his thread follows the date`, async ({
+    page,
+  }) => {
+    const stub = createStub({ dateInvite: true });
+    await stubRoutes(page, stub);
+    const background = answer !== "comes from a server from before the update";
+    let plan: Json | null = null;
+    // What each view says of a date planned in the background (S/routes/runs.ts, S/routes/dates.ts).
+    const says = (end: string, more: (view: Json) => Json) =>
+      page.route(
+        (url) => url.pathname === `/api/otome-forge/runs/${RUN}${end}`,
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}${end}` });
+          return route.fulfill({ json: { ...(json as Json), ...more(json as Json) } });
+        },
+      );
+    if (background) {
+      await says("", ({ view }) => ({ view: { ...view, datePlanning: plan?.state === "planning" } }));
+      await says("/dates", () => ({ plan }));
+    }
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/dates/invited", async (route) => {
+      await held;
+      if (!background) return route.fulfill({ json: { date: { key: "date-9", li: MIR }, resumed: false } });
+      const { ask, li, message } = route.request().postDataJSON();
+      plan = { id: "1", cast: [li], open: { invite: { li, message } }, ask, state: "planning" };
+      return answer === "is lost" ? route.abort() : route.fulfill({ json: { plan } });
+    });
+    const read = (end: string) =>
+      page.waitForResponse(
+        (response) => response.request().method() === "GET" && new URL(response.url()).pathname.endsWith(end),
+      );
+    const root = await openOtome(page);
+    const inbox = root.locator(".of-home-rail").getByRole("button", { name: /Messages/u });
+    await inbox.click();
+    const mireille = root.locator(".of-threads").getByRole("button", { name: /Mireille/u });
+    await mireille.click();
+    const invite = root.getByRole("group", { name: "Mireille’s invitation" });
+    await invite.getByRole("button", { name: "Accept" }).click();
+    await root.getByRole("button", { name: "Begin the date" }).click();
+    let thread = read(`/phone/${MIR}`);
+    const back = root.locator(".of-writing").getByRole("button", { name: /^Back to/u });
+    await back.click();
+    await thread;
+    await expect(invite).toBeVisible();
+    // Her leaving read it once. The answer has it read again, and so does the saved date, which the run leads to.
+    thread = read(`/phone/${MIR}`);
+    const dates = background ? read(`/runs/${RUN}/dates`) : null;
+    release();
+    await thread;
+    if (!background) return;
+    await dates;
+    thread = read(`/phone/${MIR}`);
+    plan = { ...plan!, state: "ready", key: "date-9" };
+    await thread;
+  });
+
+test("Otome Hearth #3107: Cancel reaches a server from before the update, also beside a failed date of the Album", async ({
+  page,
+}) => {
+  const stub = createStub();
+  await stubRoutes(page, stub);
+  const path = (suffix: string) => (url: URL) => url.pathname.endsWith(`/runs/${RUN}${suffix}`);
+  await page.route(path("/dates"), async (route) => {
+    const { json } = await stub.answer({ method: "GET", path: `/api/otome-forge/runs/${RUN}/dates` });
+    const plan = { id: "1", cast: [KAI], state: "failed", code: "no-connection" };
+    return route.fulfill({ json: { ...(json as Json), plan } });
+  });
+  await page.route(path("/dates/planned/cancel"), (route) =>
+    route.request().postDataJSON().id
+      ? route.fulfill({ json: { ok: true } })
+      : route.fulfill({ status: 400, json: { error: "Invalid request: id: Required", code: "bad-request" } }),
+  );
+  // That server answers once the date is planned.
+  await page.route(path("/dates/pulled"), () => {});
+  const root = await openOtome(page);
+  await dock(root, "Album").click();
+  await root.getByRole("tablist", { name: "Album" }).getByRole("tab", { name: "Dates", exact: true }).click();
+  await root.getByRole("button", { name: "Plan a date: An Evening at the Aquarium" }).click();
+  await root.locator(".of-partner").filter({ hasText: "Mireille" }).click();
+  await root.getByRole("button", { name: "Next: what you wear" }).click();
+  await root.getByRole("button", { name: "Begin the date" }).click();
+  await root.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect.poll(() => posts(stub, "/cancel").length).toBe(1);
 });
 
 test("Otome Hearth #3034: a server that saves synchronously closes the invitation and spends its gift once", async ({
