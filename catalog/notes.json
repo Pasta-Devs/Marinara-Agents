@@ -700,6 +700,12 @@
     "long-term-memory": {
       "versions": [
         {
+          "version": "1.8.19",
+          "date": "2027-01-02",
+          "notes": "- Importing a long chat no longer fails with \"A projected section exceeds the 20,000-character text limit.\" When a memory is full, only the change that does not fit waits in Review, which tells you why. The rest of that chat piece is saved. Pieces that failed this way can be imported again.",
+          "highlight": false
+        },
+        {
           "version": "1.8.18",
           "date": "2027-01-01",
           "notes": "- Memories opens faster when you have many chats and source notes. Since 1.8.12 it collected every name in your source notes each time you opened the page or saved a memory, and the whole Engine waited for that.\n- Opening a character or relationship memory no longer holds up the Engine for as long.",
@@ -811,12 +817,6 @@
           "version": "1.8.0",
           "date": "2026-12-17",
           "notes": "- Your memories move to Long-Term Memory's own folder in Marinara's data folder, data/package-data/long-term-memory/long-term-memory. The first start after the update copies everything there from data/long-term-memory, checks every copy, and leaves the old folder as it was. Long-Term Memory no longer reads or writes the old folder, so you can delete it yourself once your memories are all there.\n- If that copy fails, 1.8.0 doesn't start, says why, and the old folder stays as it was. Marinara then goes back to the Long-Term Memory you had, or shows the reason in Agent Organizer. Updating again tries the copy again.\n- Needs a Marinara release after 2.5.3 (Capability API 1.866). Older versions of Marinara keep Long-Term Memory 1.7.0. (#2978)",
-          "highlight": true
-        },
-        {
-          "version": "1.7.0",
-          "date": "2026-12-17",
-          "notes": "- Long-Term Memory now needs the first Marinara Engine release after 2.5.3. Engine 2.5.3 and older keep the Long-Term Memory they have.\n- The last dropdowns that were still the browser's own are now the Engine's: Memories from this chat, Read from and Recall style in a chat's Long-Term Memory panel, the identity choice and Importance in Review, Mode and Branch in Sources, and Order on the Vault's Timeline. When Story date cannot be picked yet, or an identity is already chosen for another name, its line in the list says why.\n- The switches in Memory Settings and Activity, and every tab row (Memory Settings, the model guide, the workspace panes on a narrow window, Sources and its status filters, and the place lists), now use the Engine's own switch and tabs.\n- Requests now go through the Engine's own connection, so they carry the Engine's admin access the same way its own pages do.",
           "highlight": true
         }
       ]
