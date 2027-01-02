@@ -280,7 +280,7 @@ const defaultBible = (): Bible => ({
  * friend's bible, so they leave the friends until it is written again.
  */
 const FriendStepSchema = text();
-export const FriendBibleSchema: ZodType<FriendBible> = z.object({
+const FRIEND_BIBLE_FIELDS = {
   // #3150: under 18 they are a child friend.
   age: z.number().int().min(1),
   role: text(300),
@@ -314,7 +314,10 @@ export const FriendBibleSchema: ZodType<FriendBible> = z.object({
     outfitLine: text(600),
     presentation: z.enum(["man", "woman", "person"]),
   }),
-});
+};
+export const FriendBibleSchema: ZodType<FriendBible> = z.object(FRIEND_BIBLE_FIELDS);
+/** Every top-level field a friend's bible may hold (what the story's own change to one may name). */
+export const FRIEND_BIBLE_KEYS: readonly string[] = Object.keys(FRIEND_BIBLE_FIELDS);
 
 function normalizeFriendBible(data: unknown): FriendBible | undefined {
   const parsed = FriendBibleSchema.safeParse(data);

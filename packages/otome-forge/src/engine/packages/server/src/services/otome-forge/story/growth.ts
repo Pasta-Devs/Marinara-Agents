@@ -1,23 +1,27 @@
 // Otome Hearth: bible growth (#2689): what a story arc changed in the cast, written into their bibles
 // A bible is written at setup, and until this nothing but the player's own edit ever changed one, so nobody grew. When
 // an arc has ended and the player picks the next (S/story/chapters.ts startArc), ONE call on the Planning connection
-// reads the world, the arc that ended, every love interest's bible, the protagonist's when they have one, and the story
-// memory, and answers for each of them whether the arc changed them and which bible fields it rewrote, each whole
-// (S/prompts.ts bibleGrowthMessages). Her friends are not asked about, and the Engine persona is never touched.
+// reads the world, the arc that ended, every love interest's bible, every friend's (#3229), the protagonist's when they
+// have one, and the story memory, and answers for each of them whether the arc changed them and which bible fields it
+// rewrote, each whole (S/prompts.ts bibleGrowthMessages). The Engine persona is never touched.
 // The reply is checked as an edit is (growthChanges): the fields merged over the bible stored, then the editor routes'
 // own schema and checks, and for a love interest what the state holds on to by id (his secrets' ids and stages, his
-// bond reveals' ranks). #3227: `web` is merged tie by tie, so the ties a reply leaves out stay. A change that does not
-// pass gets generateJson's one repair turn, naming the character. The story
-// never waits on a bible, though: a change that still does not pass after that turn leaves the character as they are,
-// and so does one for a bible that does not pass its own checks as stored (an older story's), with no repair turn. A
-// cast whose bibles do not fit the Planning connection at all is not asked about, since asking again changes nothing.
+// bond reveals' ranks). #3227: `web` is merged tie by tie, so the ties a reply leaves out stay, and so is a friend's
+// `onLis`, view by view. A friend's `arcana` always stays: their own tarot card is given once by it
+// (S/story/friend-rewards.ts), so another would give a second. A change that does not pass gets generateJson's one
+// repair turn, naming the character. The story never waits on a bible, though: a change that still does not pass after
+// that turn leaves the character as they are, and so does one for a bible that does not pass its own checks as stored
+// (an older story's), with no repair turn. A cast whose bibles do not fit the Planning connection at all is not asked
+// about, since asking again changes nothing.
 // What is saved, in this order: the record `${R}:growth:<arc>` (S/schemas/growth.ts) with every changed field as it was
 // and as it is now, not yet applied; then each bible, through the editor routes' own write (S/setup/bible.ts saveBible,
-// S/setup/player-bible.ts savePlayerBible) onto the document as it stands then; then the record as applied. So a tap
-// that failed after the call (the arc's plan, a Cancel, a restart) never pays for the call twice: the next one finds
-// the record and at most finishes applying it. A field goes onto a bible only while it still reads as the call read it,
-// so one the player edited meanwhile keeps their words, and under the Heat the story has by then (dueFields). Nothing
-// here paints: portraits stay as they are, and a changed alternate form's item keeps its picture and its spoiler.
+// S/setup/friend-bible.ts saveFriendBible, S/setup/player-bible.ts savePlayerBible) onto the document as it stands
+// then, and onto nothing for someone who is neither a love interest nor a friend any more; then the record as applied.
+// So a tap that failed after the call (the arc's plan, a Cancel, a restart) never pays for the call twice: the next one
+// finds the record and at most finishes applying it. A field goes onto a bible only while it still reads as the call
+// read it, so one the player edited meanwhile keeps their words, and under the Heat the story has by then (dueFields).
+// Nothing here paints: portraits stay as they are, and a changed alternate form's item keeps its picture and its
+// spoiler.
 // ponytail: a field can change or be added, never taken away, so an alternate form the arc ended stays in the bible.
 // Taking one away removes its Wardrobe item and its painted picture, which nothing here may do unasked; the upgrade
 // path is a removal the reply names and the record carries, once the arc is meant to do that.
@@ -31,13 +35,21 @@ import { intimacyOpen } from "../../../../../client/src/features/otome-forge/sha
 import type { ItemArtDeps } from "../art/outfits.js";
 import { generateJson } from "../generation.js";
 import { OtomeForgeError } from "../http.js";
-import { growthId, runDocTarget, worldId } from "../ids.js";
+import { growthId, runDocTarget, unitId, worldId } from "../ids.js";
 import { GROWTH_PROTAGONIST, bibleGrowthMessages, type BibleGrowthInput } from "../prompts.js";
 import { normalizeGrowth, type GrowthChange, type GrowthRecord } from "../schemas/growth.js";
 import { PLAYER_BIBLE_KEYS, PlayerBibleSchema } from "../schemas/player.js";
-import { BIBLE_KEYS, BibleSchema, intimacyAfter } from "../schemas/unit.js";
+import {
+  BIBLE_KEYS,
+  BibleSchema,
+  FRIEND_BIBLE_KEYS,
+  FriendBibleSchema,
+  intimacyAfter,
+  normalizeUnit,
+} from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { checkBible, saveBible } from "../setup/bible.js";
+import { ageChangeProblem, friendAgeProblem, saveFriendBible, withCast } from "../setup/friend-bible.js";
 import { checkPlayerBible, savePlayerBible } from "../setup/player-bible.js";
 import { BIBLE_GROWTH_TOKENS, type ArcDeps } from "./arc.js";
 
@@ -75,15 +87,16 @@ const secretsOf = (bible: Bible) => bible.secrets.map((secret) => `${secret.id} 
 const bondRanksOf = (bible: Bible) => bible.bond?.map((entry) => entry.level).sort((a, b) => a - b) ?? null;
 
 /**
- * What the reply changes: one entry for each character the call was given (the love interests in cast order, then the
- * protagonist), or the first rule it breaks (the repair turn's text). An entry for anyone else is ignored. Someone with
- * no entry, with `changed` false, or with no fields in `bible`, is unchanged, and so is someone whose checked bible is
- * the one they have, and a field given as null is one not given. With `lenient` (the reply to the repair turn) nothing is refused: a change that does not pass
- * leaves that character unchanged, and `skipped` hears why. So does one for a bible that does not pass as stored.
+ * What the reply changes: one entry for each character the call was given (the love interests in cast order, her
+ * friends, then the protagonist), or the first rule it breaks (the repair turn's text). An entry for anyone else is
+ * ignored. Someone with no entry, with `changed` false, or with no fields in `bible`, is unchanged, and so is someone
+ * whose checked bible is the one they have, and a field given as null is one not given. With `lenient` (the reply to the
+ * repair turn) nothing is refused: a change that does not pass leaves that character unchanged, and `skipped` hears why.
+ * So does one for a bible that does not pass as stored.
  */
 export function growthChanges(
   reply: GrowthReply,
-  { world, units, player }: Pick<BibleGrowthInput, "world" | "units" | "player">,
+  { world, units, friends = [], player }: Pick<BibleGrowthInput, "world" | "units" | "friends" | "player">,
   { lenient = false, skipped }: { lenient?: boolean; skipped?: (why: string) => void } = {},
 ): GrowthChange[] | string {
   const open = intimacyOpen(world.content);
@@ -139,6 +152,21 @@ export function growthChanges(
     if (typeof entry === "string") return entry;
     changes.push(entry);
   }
+  for (const { unit } of friends) {
+    const current = unit.friend;
+    if (!current) continue;
+    const entry = entryOf(unit.id, `${unit.name} (id ${unit.id})`, current, FRIEND_BIBLE_KEYS, (bible) => {
+      // As POST /runs/:run/friends/:li/bible checks an edit, with their card kept whatever the reply says of it.
+      const parsed = FriendBibleSchema.safeParse({ ...(bible as Fields), arcana: current.arcana });
+      if (!parsed.success) return issuesOf(parsed.error);
+      const problem = ageChangeProblem(current.age, parsed.data) || friendAgeProblem(parsed.data);
+      if (problem) return problem;
+      const checked = withCast(parsed.data, units);
+      return { ...checked, onLis: { ...current.onLis, ...checked.onLis } };
+    });
+    if (typeof entry === "string") return entry;
+    changes.push(entry);
+  }
   if (player.bible) {
     const current = player.bible;
     const who = `${player.name || "The protagonist"} (id ${GROWTH_PROTAGONIST})`;
@@ -188,7 +216,7 @@ export async function growBibles(
   let record = await deps.store.readDoc(target.id, normalizeGrowth);
   if (record?.applied) return;
   if (!record) {
-    if (!input.units.some((unit) => unit.bible) && !input.player.bible) return;
+    if (!input.units.some((unit) => unit.bible) && !input.friends?.length && !input.player.bible) return;
     const skipped = (why: string) =>
       deps.runtime.logger.warn("[otome-forge] bible growth, arc %d: left as they are: %s", input.arc.number, why);
     // A change that does not pass is refused on the first reply, for the repair turn; that turn's own reply is taken as
@@ -236,9 +264,12 @@ export async function growBibles(
     const write = <T extends object>(current: T): T => ({ ...current, ...dueFields(current, change, open) });
     if (change.id === GROWTH_PROTAGONIST) {
       await savePlayerBible(deps.store, runId, write, { edited: false });
-    } else {
-      await saveBible(deps, runId, change.id, write);
+      continue;
     }
+    // Who they are by now decides how; someone who is neither a friend nor a love interest any more is skipped.
+    const unit = await deps.store.readDoc(unitId(runId, change.id), normalizeUnit);
+    if (unit?.friend) await saveFriendBible(deps.store, runId, change.id, write);
+    else if (unit?.bible) await saveBible(deps, runId, change.id, write);
   }
   await deps.store.updateDoc(target, normalizeGrowth, (current) => (current ? { ...current, applied: true } : current));
 }
