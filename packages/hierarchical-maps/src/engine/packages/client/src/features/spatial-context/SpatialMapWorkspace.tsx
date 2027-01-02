@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import {
   AlertCircle,
   ArrowLeft,
+  BookOpen,
   Check,
   CircleHelp,
   ChevronDown,
@@ -19,6 +20,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Settings2,
   Sparkles,
   Trash2,
   Upload,
@@ -66,7 +68,11 @@ import {
   locationArtworkContext,
   LocationInspector,
 } from "./components/LocationInspector";
+import { SpatialAiToolPicker, type SpatialAiTool } from "./components/SpatialAiToolPicker";
 import { SpatialMapAiBuilder, type SpatialMapAiBuilderSession } from "./components/SpatialMapAiBuilder";
+import { SpatialMapLoreLinker } from "./components/SpatialMapLoreLinker";
+import { SpatialMapLoreTidy } from "./components/SpatialMapLoreTidy";
+import { SpatialMapPlaceEditor } from "./components/SpatialMapPlaceEditor";
 import { SpatialLocationIcon } from "./components/SpatialLocationIcon";
 import { PortableLoreImportDialog } from "./components/PortableLoreImportDialog";
 import { useModalKeyboardNavigation } from "./components/use-modal-keyboard-navigation";
@@ -115,6 +121,7 @@ import {
   planPortableLoreImport,
   portableLoreApproximateBytes,
   portableLoreImportResultMessage,
+  remapPortableLoreInside,
   remapPortableLoreReferences,
   unresolvedPortableLoreReferences,
   type PortableLoreBundle,
@@ -123,7 +130,9 @@ import {
   type PortableLoreImportStrategy,
   type PortableLoreReference,
 } from "./portable-lore";
+import { pruneLoreInside, withLoreInside } from "../../../../maps-shared/src/lore-inside";
 import {
+  copyHierarchyProfileLocations,
   defaultGenerationPreferences,
   defaultHierarchyProfile,
   globalGallerySpatialReferenceId,
@@ -371,6 +380,7 @@ interface SpatialMapWorkspaceProps {
   onOpenLorebook?: (lorebookId: string) => void;
   onLorebooksChanged?: () => void | Promise<void>;
   onOpenTemplates?: (options?: { startOver?: boolean }) => void;
+  onOpenSettings?: () => void;
   onClose: () => void;
 }
 
@@ -435,6 +445,7 @@ export function SpatialMapWorkspace({
   onOpenLorebook,
   onLorebooksChanged,
   onOpenTemplates,
+  onOpenSettings,
   onClose,
 }: SpatialMapWorkspaceProps) {
   const sharedWorldMode = sharedWorld !== undefined;
@@ -506,6 +517,8 @@ export function SpatialMapWorkspace({
   const [replaceMapOpen, setReplaceMapOpen] = useState(false);
   const [aiBuilderOpen, setAiBuilderOpen] = useState(false);
   const [aiBuilderStartOver, setAiBuilderStartOver] = useState(false);
+  const [aiTool, setAiTool] = useState<SpatialAiTool>("add");
+  const [loreTidyOpen, setLoreTidyOpen] = useState(false);
   const [startOverPending, setStartOverPending] = useState(false);
   const [layoutEditingMode, setLayoutEditingMode] = useState<LayoutEditingMode>(null);
   const [importIdReport, setImportIdReport] = useState<ImportIdReport | null>(null);
@@ -941,6 +954,10 @@ export function SpatialMapWorkspace({
     (next: SpatialContextDefinition) => {
       invalidateArtworkGeneration();
       setDraft(next);
+      // A link that was removed takes its "Everywhere inside" along, so linking the entry again starts without it.
+      setDraftHierarchyProfile((profile) =>
+        profile.loreInside ? withLoreInside(profile, pruneLoreInside(profile.loreInside, next)) : profile,
+      );
       setServerIssues([]);
       setSavedFlash(false);
       setFirstSaveResult(null);
@@ -1185,6 +1202,9 @@ export function SpatialMapWorkspace({
       const result = duplicateSpatialSubtree(draft, locationId);
       if (!result) return;
       applyDraft(result.definition);
+      setDraftHierarchyProfile((profile) =>
+        copyHierarchyProfileLocations(profile, result.copyIdByOriginalId, result.definition),
+      );
       selectLocation(result.rootId);
       toast.success("Location subtree duplicated.");
     },
@@ -1595,7 +1615,12 @@ export function SpatialMapWorkspace({
       if (!templateMode && startOverReplacement) {
         setReplacementCurrentLocationId(imported.startingLocationId ?? imported.locations[0]?.id ?? null);
       }
-      const importedProfile = normalizeHierarchyProfile(rawRecord?.hierarchyProfile, imported);
+      const importedProfile = normalizeHierarchyProfile(
+        portableLore
+          ? remapPortableLoreInside(rawRecord?.hierarchyProfile, portableLore, entryIdMap)
+          : rawRecord?.hierarchyProfile,
+        imported,
+      );
       applyDraft(imported);
       onDraftApplied?.();
       setDraftHierarchyProfile(importedProfile);
@@ -2033,6 +2058,19 @@ export function SpatialMapWorkspace({
     onClose();
   }, [confirmAction, dirty, onClose, sharedWorldMode, templateMode]);
 
+  const handleOpenSettings = useCallback(async () => {
+    if (dirty) {
+      const discard = await confirmAction({
+        title: "Discard map changes?",
+        message: "You have unsaved world map changes. Open the World Maps settings and discard them?",
+        confirmLabel: "Discard changes",
+        tone: "destructive",
+      });
+      if (!discard) return;
+    }
+    onOpenSettings?.();
+  }, [confirmAction, dirty, onOpenSettings]);
+
   const handleSave = useCallback(
     async (enableForFirstSave = false) => {
       if (!draft || !dirty || issues.length > 0) return;
@@ -2290,6 +2328,16 @@ export function SpatialMapWorkspace({
     toast.info("Generated map draft discarded.");
   }, [applyDraft, confirmAction, draft, firstMapGenerationSession, ownerMode]);
 
+  const applyAiSuggestions = useCallback(
+    (next: SpatialContextDefinition, message: string, hierarchyProfile?: SpatialHierarchyProfile) => {
+      applyDraft(next);
+      if (hierarchyProfile) setDraftHierarchyProfile(hierarchyProfile);
+      setAiBuilderOpen(false);
+      toast.success(`${message} Review the map, then Save.`);
+    },
+    [applyDraft],
+  );
+
   const closeAiBuilder = useCallback(() => {
     if (pendingSetupReview) {
       onClearPendingDraftReview?.();
@@ -2371,6 +2419,15 @@ export function SpatialMapWorkspace({
       : isFirstMapDraft
         ? "Enable and save map"
         : "Save";
+  // The other AI tools need a chat's map with places in it. A map that is still being drafted or restarted is built first.
+  const canUseAiTools =
+    !templateMode &&
+    draft.locations.length > 0 &&
+    !aiBuilderStartOver &&
+    !pendingSetupReview &&
+    !firstMapGenerationSession;
+  const activeAiTool = canUseAiTools ? aiTool : "add";
+  const aiToolPicker = canUseAiTools ? <SpatialAiToolPicker tool={aiTool} onChange={setAiTool} /> : null;
   const localChildren = sortedChildren(draft, enteredParentId);
   const localMapBackgroundPosition = currentContext?.mapBackgroundPosition ?? {
     x: 50,
@@ -2489,19 +2546,27 @@ export function SpatialMapWorkspace({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {localPresentation === "map" ? (
-          <LocalMapCanvas
-            locations={localChildren}
-            selectedId={selectedId}
-            onSelect={(locationId) => selectLocation(locationId, effectiveLayoutEditingMode === null)}
-            onEnter={enterLocation}
-            backgroundImageUrl={localMapBackgroundImageUrl}
-            backgroundPosition={localMapBackgroundPosition}
-            backgroundEditing={effectiveLayoutEditingMode === "background"}
-            onBackgroundMove={queueBackgroundMove}
-            hierarchyProfile={draftHierarchyProfile}
-            editing={effectiveLayoutEditingMode === "places"}
-            onMove={(locationId, placement) => applyDraft(updateSpatialLocation(draft, locationId, { placement }))}
-          />
+          // The canvas stays square (node positions are percentages over the picture), so cap it by the visible height.
+          <div className="flex h-full justify-center" style={{ containerType: "size", minHeight: "16rem" }}>
+            <div className="self-start" style={{ width: "min(100cqw, 100cqh)" }}>
+              <LocalMapCanvas
+                locations={localChildren}
+                selectedId={selectedId}
+                // On a phone the first tap stays on the map, where the marker then shows Enter. A second tap opens Details.
+                onSelect={(locationId) =>
+                  selectLocation(locationId, effectiveLayoutEditingMode === null && locationId === selectedId)
+                }
+                onEnter={enterLocation}
+                backgroundImageUrl={localMapBackgroundImageUrl}
+                backgroundPosition={localMapBackgroundPosition}
+                backgroundEditing={effectiveLayoutEditingMode === "background"}
+                onBackgroundMove={queueBackgroundMove}
+                hierarchyProfile={draftHierarchyProfile}
+                editing={effectiveLayoutEditingMode === "places"}
+                onMove={(locationId, placement) => applyDraft(updateSpatialLocation(draft, locationId, { placement }))}
+              />
+            </div>
+          </div>
         ) : localPresentation === "layers" ? (
           <LayerSelector
             locations={localChildren}
@@ -2683,6 +2748,25 @@ export function SpatialMapWorkspace({
             </div>
           </div>
         </div>
+      )}
+
+      {loreTidyOpen && (
+        <SpatialMapLoreTidy
+          definition={draft}
+          hierarchyProfile={draftHierarchyProfile}
+          lorebooks={lorebooks}
+          excludedLorebookIds={excludedLorebookIds}
+          lorebookEntries={lorebookEntriesQuery.entries}
+          onClose={() => setLoreTidyOpen(false)}
+          onApply={(next, hierarchyProfile, removedLinkCount) => {
+            setLoreTidyOpen(false);
+            applyDraft(next);
+            setDraftHierarchyProfile(hierarchyProfile);
+            toast.success(
+              `${removedLinkCount} ${removedLinkCount === 1 ? "link" : "links"} removed from the working map. Review it, then Save.`,
+            );
+          }}
+        />
       )}
 
       {pendingPortableLoreImport && (
@@ -3035,7 +3119,7 @@ export function SpatialMapWorkspace({
                 {firstMapGenerationSession
                   ? "Regenerate with AI"
                   : draft.locations.length > 0
-                    ? "Expand with AI"
+                    ? "AI tools"
                     : "Build with AI"}
               </button>
             )}
@@ -3271,7 +3355,7 @@ export function SpatialMapWorkspace({
                 {firstMapGenerationSession
                   ? "Regenerate with AI"
                   : draft.locations.length > 0
-                    ? "Expand with AI"
+                    ? "AI tools"
                     : "Build with AI"}
               </button>
             )}
@@ -3302,6 +3386,26 @@ export function SpatialMapWorkspace({
               {isImporting ? <Loader2 size="0.8125rem" className="animate-spin" /> : <Download size="0.8125rem" />}{" "}
               Import
             </button>
+            {draft.locations.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileActionsOpen(false);
+                  setLoreTidyOpen(true);
+                }}
+                disabled={
+                  aiBuilderOpen ||
+                  conflict ||
+                  spatialUpdatePending ||
+                  updateTemplate.isPending ||
+                  updateSharedWorld.isPending ||
+                  isImporting
+                }
+                className="mari-editor-action inline-flex min-h-11 w-full justify-center px-3 text-xs disabled:opacity-45"
+              >
+                <BookOpen size="0.8125rem" /> Tidy links
+              </button>
+            )}
             {!templateMode && onOpenTemplates && (
               <button
                 type="button"
@@ -3336,6 +3440,20 @@ export function SpatialMapWorkspace({
               >
                 <Link2 size="0.8125rem" />{" "}
                 {createSharedWorld.isPending || linkSharedWorld.isPending ? "Creating shared world" : "Make shared"}
+              </button>
+            )}
+            {!templateMode && onOpenSettings && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileActionsOpen(false);
+                  void handleOpenSettings();
+                }}
+                disabled={aiBuilderOpen || spatialUpdatePending}
+                className="mari-editor-action inline-flex min-h-11 w-full justify-center px-3 text-xs disabled:opacity-45"
+                aria-label="Open World Maps settings"
+              >
+                <Settings2 size="0.8125rem" /> Settings
               </button>
             )}
             {!templateMode && !isFirstMapDraft && (
@@ -3512,33 +3630,81 @@ export function SpatialMapWorkspace({
         </section>
       )}
 
-      <SpatialMapAiBuilder
-        chatId={chatId ?? ""}
-        chatConnectionId={chat?.connectionId ?? null}
-        standalone={templateMode}
-        debugMode={debugMode}
-        ownerMode={ownerMode}
-        open={aiBuilderOpen}
-        definition={aiBuilderDefinition ?? startOverBuilderDefinition}
-        hierarchyProfile={aiBuilderStartOver ? startOverBuilderProfile : draftHierarchyProfile}
-        generationPreferences={spatial.data?.generationPreferences ?? defaultGenerationPreferences(ownerMode)}
-        currentLocationId={aiBuilderStartOver ? null : currentLocationId}
-        preferredTargetLocationId={aiBuilderStartOver ? null : (selected?.id ?? null)}
-        hasCommittedSpatialHistory={spatial.data?.hasCommittedSpatialHistory ?? false}
-        dirty={dirty}
-        initialResult={pendingSetupReview?.result}
-        initialSession={firstMapGenerationSession}
-        regenerateRequestId={regenerateRequestId}
-        allowDirtyGeneratedReplacement={
-          aiBuilderStartOver || (baseDefinition === null && firstMapGenerationSession !== null)
-        }
-        startOver={aiBuilderStartOver}
-        setupReview={Boolean(pendingSetupReview)}
-        lorebooks={lorebooks}
-        excludedLorebookIds={excludedLorebookIds}
-        onClose={closeAiBuilder}
-        onApply={applyGeneratedDraft}
-      />
+      {/* The tools stay mounted while the panel is open, so switching never drops a running request or a review. */}
+      {aiBuilderOpen && aiToolPicker}
+      {aiBuilderOpen && canUseAiTools && (
+        <div style={{ display: activeAiTool === "edit" ? "contents" : "none" }}>
+          <SpatialMapPlaceEditor
+            chatId={chatId ?? ""}
+            chatConnectionId={chat?.connectionId ?? null}
+            definition={draft}
+            preferredLocationId={selected?.status === "active" ? selected.id : null}
+            debugMode={debugMode}
+            onClose={closeAiBuilder}
+            onApply={(next, appliedCount) =>
+              applyAiSuggestions(
+                next,
+                `${appliedCount} ${appliedCount === 1 ? "change" : "changes"} added to the working map.`,
+              )
+            }
+          />
+        </div>
+      )}
+
+      {aiBuilderOpen && canUseAiTools && (
+        <div style={{ display: activeAiTool === "lore" ? "contents" : "none" }}>
+          <SpatialMapLoreLinker
+            chatId={chatId ?? ""}
+            chatConnectionId={chat?.connectionId ?? null}
+            definition={draft}
+            hierarchyProfile={draftHierarchyProfile}
+            preferredLocationId={selected?.status === "active" ? selected.id : null}
+            lorebooks={lorebooks}
+            lorebookEntries={lorebookEntriesQuery.entries}
+            lorebookEntriesFailed={lorebookEntriesQuery.isError}
+            excludedLorebookIds={excludedLorebookIds}
+            debugMode={debugMode}
+            onClose={closeAiBuilder}
+            onApply={(next, hierarchyProfile, linkCount) =>
+              applyAiSuggestions(
+                next,
+                `${linkCount} link ${linkCount === 1 ? "suggestion" : "suggestions"} applied to the working map.`,
+                hierarchyProfile,
+              )
+            }
+          />
+        </div>
+      )}
+
+      <div style={{ display: activeAiTool === "add" ? "contents" : "none" }}>
+        <SpatialMapAiBuilder
+          chatId={chatId ?? ""}
+          chatConnectionId={chat?.connectionId ?? null}
+          standalone={templateMode}
+          debugMode={debugMode}
+          ownerMode={ownerMode}
+          open={aiBuilderOpen}
+          definition={aiBuilderDefinition ?? startOverBuilderDefinition}
+          hierarchyProfile={aiBuilderStartOver ? startOverBuilderProfile : draftHierarchyProfile}
+          generationPreferences={spatial.data?.generationPreferences ?? defaultGenerationPreferences(ownerMode)}
+          currentLocationId={aiBuilderStartOver ? null : currentLocationId}
+          preferredTargetLocationId={aiBuilderStartOver ? null : (selected?.id ?? null)}
+          hasCommittedSpatialHistory={spatial.data?.hasCommittedSpatialHistory ?? false}
+          dirty={dirty}
+          initialResult={pendingSetupReview?.result}
+          initialSession={firstMapGenerationSession}
+          regenerateRequestId={regenerateRequestId}
+          allowDirtyGeneratedReplacement={
+            aiBuilderStartOver || (baseDefinition === null && firstMapGenerationSession !== null)
+          }
+          startOver={aiBuilderStartOver}
+          setupReview={Boolean(pendingSetupReview)}
+          lorebooks={lorebooks}
+          excludedLorebookIds={excludedLorebookIds}
+          onClose={closeAiBuilder}
+          onApply={applyGeneratedDraft}
+        />
+      </div>
 
       {!templateMode &&
         !aiBuilderOpen &&

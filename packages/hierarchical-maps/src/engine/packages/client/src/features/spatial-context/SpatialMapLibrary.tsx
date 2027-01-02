@@ -61,6 +61,7 @@ import {
   importPortableLoreBundle,
   parsePortableLoreBundle,
   planPortableLoreImport,
+  remapPortableLoreInside,
   remapPortableLoreReferences,
   unresolvedPortableLoreReferences,
   type PortableLoreBundle,
@@ -275,7 +276,12 @@ export function SpatialMapLibrary({
     }
     if (sharedArtworkAdded > 0) await globalGalleryImages.refetch();
     const importedDefinition = remapArtworkReferences(loreRemappedDefinition, artworkIdMap);
-    const hierarchyProfile = normalizeHierarchyProfile(options.data?.hierarchyProfile, importedDefinition);
+    const hierarchyProfile = normalizeHierarchyProfile(
+      options.portableLore
+        ? remapPortableLoreInside(options.data?.hierarchyProfile, options.portableLore, options.entryIdMap)
+        : options.data?.hierarchyProfile,
+      importedDefinition,
+    );
     const createInput = {
       name:
         typeof options.record?.name === "string" && options.record.name.trim()

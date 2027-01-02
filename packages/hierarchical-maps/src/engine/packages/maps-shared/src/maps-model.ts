@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  SPATIAL_CONTEXT_LIMITS,
   spatialContextDefinitionSchema,
   spatialLocationSchema,
   updateSpatialContextRequestSchema,
@@ -11,6 +12,7 @@ import {
   type SpatialLocationKind,
   type SpatialOwnerMode,
 } from "@marinara-engine/shared";
+import { pruneLoreInside, withLoreInside, type SpatialLoreInside } from "./lore-inside.js";
 
 export const HIERARCHY_PROFILE_VERSION = 1 as const;
 export const GENERATION_PREFERENCES_VERSION = 3 as const;
@@ -268,6 +270,8 @@ export interface SpatialHierarchyProfile {
   locationTypeIds: Record<string, string>;
   showConnections: boolean;
   linkPresentations: Record<string, SpatialLinkPresentation>;
+  /** Lore links that also count for the places inside, as entry IDs per location ID. */
+  loreInside?: SpatialLoreInside;
 }
 
 /** Reusable hierarchy content. Campaign state and chat-only artwork are excluded; Global Gallery references remain shared. */
@@ -417,8 +421,13 @@ const spatialHierarchyProfileBaseSchema = z
     locationTypeIds: z.record(z.string(), hierarchyIdSchema).default({}),
     showConnections: z.boolean().default(true),
     linkPresentations: z.record(z.string(), spatialLinkPresentationSchema).default({}),
+    /** Lore links that also count for the places inside, as entry IDs per location ID. Absent when no link does. */
+    loreInside: z
+      .record(z.string(), z.array(z.string()).max(SPATIAL_CONTEXT_LIMITS.maxLorebookEntryIdsPerLocation))
+      .optional(),
   })
-  .strict();
+  // Unknown fields are dropped, not refused: refusing one would cost the whole profile, or the whole shared world.
+  .strip();
 
 export const spatialHierarchyProfileSchema = spatialHierarchyProfileBaseSchema.superRefine((profile, context) => {
   const ids = new Set<string>();
@@ -934,7 +943,35 @@ export function normalizeHierarchyProfile(
   const linkPresentations = Object.fromEntries(
     Object.entries(parsed.data.linkPresentations).filter(([key]) => !linkKeys || linkKeys.has(key)),
   );
-  return { ...parsed.data, locationTypeIds, linkPresentations };
+  return withLoreInside(
+    { ...parsed.data, locationTypeIds, linkPresentations },
+    definition ? pruneLoreInside(parsed.data.loreInside, definition) : parsed.data.loreInside,
+  );
+}
+
+/** Gives copied places what the profile holds for the originals: their type and their "Everywhere inside" links. */
+export function copyHierarchyProfileLocations(
+  profile: SpatialHierarchyProfile,
+  copyIdByOriginalId: ReadonlyMap<string, string>,
+  definition: SpatialContextDefinition,
+): SpatialHierarchyProfile {
+  const withCopies = <T>(byLocationId: Record<string, T>): Record<string, T> => ({
+    ...byLocationId,
+    ...Object.fromEntries(
+      Object.entries(byLocationId).flatMap(([locationId, value]) => {
+        const copyId = copyIdByOriginalId.get(locationId);
+        return copyId ? [[copyId, value]] : [];
+      }),
+    ),
+  });
+  return normalizeHierarchyProfile(
+    {
+      ...profile,
+      locationTypeIds: withCopies(profile.locationTypeIds),
+      ...(profile.loreInside ? { loreInside: withCopies(profile.loreInside) } : {}),
+    },
+    definition,
+  );
 }
 
 export function createSpatialMapTemplateData(

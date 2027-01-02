@@ -333,7 +333,7 @@ export function reparentSpatialLocation(
 export function duplicateSpatialSubtree(
   definition: SpatialContextDefinition,
   locationId: string,
-): { definition: SpatialContextDefinition; rootId: string } | null {
+): { definition: SpatialContextDefinition; rootId: string; copyIdByOriginalId: ReadonlyMap<string, string> } | null {
   const byId = buildSpatialLocationIndex(definition);
   const source = byId.get(locationId);
   if (!source) return null;
@@ -365,6 +365,7 @@ export function duplicateSpatialSubtree(
   return {
     definition: { ...definition, locations: [...definition.locations, ...copies] },
     rootId: idMap.get(locationId)!,
+    copyIdByOriginalId: idMap,
   };
 }
 

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   GenerateSpatialMapDraftRequest,
   GenerateSpatialMapDraftResponse,
@@ -11,6 +11,12 @@ import type {
 import { isRecord } from "@helper-kit/readers";
 import { PackageApiError, packageApi } from "../features/spatial-context/package-api";
 import { spatialResourceKeys } from "../features/spatial-context/use-spatial-resources";
+import type {
+  SpatialLoreLinkRequest,
+  SpatialLoreLinkResponse,
+  SpatialPlaceEditRequest,
+  SpatialPlaceEditResponse,
+} from "../../../maps-shared/src/ai-suggestions";
 import type {
   MapsSpatialContextResponse,
   SpatialGenerationPreferences,
@@ -253,6 +259,7 @@ export function useSpatialConnections() {
 export function useUpdateSpatialAgentConfiguration() {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: spatialContextKeys.agentConfiguration,
     mutationFn: (patch: {
       description: string;
       phase: "pre_generation";
@@ -269,6 +276,11 @@ export function useUpdateSpatialAgentConfiguration() {
       });
     },
   });
+}
+
+/** True while any part of World Maps saves the agent configuration, also one that closed in the meantime. */
+export function useSpatialAgentConfigurationSaving(): boolean {
+  return useIsMutating({ mutationKey: spatialContextKeys.agentConfiguration, exact: true }) > 0;
 }
 
 export function useUpdateSpatialContext() {
@@ -345,6 +357,20 @@ export function useGenerateSpatialMapTemplateDraft() {
   return useMutation({
     mutationFn: (request: Omit<GenerateSpatialMapDraftInput, "chatId">) =>
       packageApi.post<MapsGenerateSpatialMapDraftResponse>("/chats/spatial-context/templates/generate", request),
+  });
+}
+
+export function useSuggestSpatialLoreLinks() {
+  return useMutation({
+    mutationFn: ({ chatId, ...request }: SpatialLoreLinkRequest & { chatId: string }) =>
+      packageApi.post<SpatialLoreLinkResponse>(`/chats/${chatId}/spatial-context/lore-links/suggest`, request),
+  });
+}
+
+export function useSuggestSpatialPlaceEdits() {
+  return useMutation({
+    mutationFn: ({ chatId, ...request }: SpatialPlaceEditRequest & { chatId: string }) =>
+      packageApi.post<SpatialPlaceEditResponse>(`/chats/${chatId}/spatial-context/place-edits/suggest`, request),
   });
 }
 

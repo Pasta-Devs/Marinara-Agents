@@ -8,12 +8,20 @@ import {
   type SpatialContextDefinition,
   type SpatialTravelPromptSummary,
 } from "@marinara-engine/shared";
-import { defaultSpatialTurnPromptTemplates, renderSpatialPromptTemplate } from "./maps-model.js";
+import { createSpatialLoreResolver } from "./lore-inside.js";
+import {
+  defaultSpatialTurnPromptTemplates,
+  renderSpatialPromptTemplate,
+  type SpatialHierarchyProfile,
+} from "./maps-model.js";
 
 const MAX_PROMPT_BREADCRUMB_NODES = 20;
-const MAX_PROMPT_KNOWN_LOCATIONS = 50;
+const MAX_PROMPT_KNOWN_LOCATIONS = 100;
 
-type ResolvedOwnerSpatialProjectionWithKnownLocationLimit = ResolvedOwnerSpatialProjection & {
+type KnownSpatialLocation = { id: string; path: string; name?: string; parentId?: string | null };
+
+type ResolvedOwnerSpatialProjectionWithKnownLocationLimit = Omit<ResolvedOwnerSpatialProjection, "knownLocations"> & {
+  knownLocations?: KnownSpatialLocation[];
   omittedKnownLocationCount?: number;
 };
 
@@ -25,11 +33,49 @@ function escapeXmlText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 }
 
+/**
+ * Lists each place under the one that contains it, so parent names are not repeated on every line. A place whose
+ * parent is not listed starts at the top level with its full path.
+ */
+function formatKnownLocationTree(locations: KnownSpatialLocation[]): string[] {
+  const listedIds = new Set(locations.map(({ id }) => id));
+  const childrenByParentId = new Map<string, KnownSpatialLocation[]>();
+  const roots: KnownSpatialLocation[] = [];
+  for (const location of locations) {
+    if (location.parentId && listedIds.has(location.parentId)) {
+      const siblings = childrenByParentId.get(location.parentId);
+      if (siblings) siblings.push(location);
+      else childrenByParentId.set(location.parentId, [location]);
+    } else {
+      roots.push(location);
+    }
+  }
+  const lines: string[] = [];
+  const visitedIds = new Set<string>();
+  // A cyclic parent chain has no root, so the second pass over every location picks its members up.
+  for (const start of [...roots, ...locations]) {
+    const stack = [{ location: start, depth: 0 }];
+    while (stack.length) {
+      const { location, depth } = stack.pop()!;
+      if (visitedIds.has(location.id)) continue;
+      visitedIds.add(location.id);
+      const text = depth > 0 ? (location.name ?? location.path) : location.path;
+      lines.push(`${"  ".repeat(depth)}- ${escapeXmlText(text)} [${escapeXmlText(location.id)}]`);
+      const children = childrenByParentId.get(location.id) ?? [];
+      for (let index = children.length - 1; index >= 0; index -= 1) {
+        stack.push({ location: children[index]!, depth: depth + 1 });
+      }
+    }
+  }
+  return lines;
+}
+
 export function buildOwnerSpatialProjection(
   chatId: string,
   definition: SpatialContextDefinition | null,
   currentLocationId: string | null,
   acceptedTravel?: ResolvedSpatialTravel | null,
+  hierarchyProfile?: Pick<SpatialHierarchyProfile, "loreInside"> | null,
 ): ResolvedOwnerSpatialProjectionWithKnownLocationLimit | null {
   if (!definition?.enabled || !currentLocationId) return null;
 
@@ -41,6 +87,8 @@ export function buildOwnerSpatialProjection(
   const allKnownLocations = definition.locations.filter((location) => location.status === "active");
   const knownLocations = allKnownLocations.slice(0, MAX_PROMPT_KNOWN_LOCATIONS).map((location) => ({
     id: location.id,
+    name: boundedText(location.name, SPATIAL_CONTEXT_LIMITS.maxNameLength),
+    parentId: location.parentId,
     path: resolveSpatialBreadcrumb(definition, location.id)
       .slice(-MAX_PROMPT_BREADCRUMB_NODES)
       .map(({ name }) => boundedText(name, SPATIAL_CONTEXT_LIMITS.maxNameLength))
@@ -90,7 +138,7 @@ export function buildOwnerSpatialProjection(
     destinations,
     knownLocations,
     omittedKnownLocationCount: Math.max(0, allKnownLocations.length - knownLocations.length),
-    lorebookEntryIds: current.lorebookEntryIds,
+    lorebookEntryIds: createSpatialLoreResolver(definition, hierarchyProfile).entryIds(currentLocationId),
     omittedDestinationCount: Math.max(0, allDestinations.length - destinations.length),
     ...(acceptedTravel ? { travel: acceptedTravel } : {}),
     ...(travelSummary ? { travelSummary } : {}),
@@ -119,16 +167,14 @@ export function formatOwnerSpatialPrompt(projection: ResolvedOwnerSpatialProject
   if (projection.omittedDestinationCount > 0) {
     destinationLines.push(`- ${projection.omittedDestinationCount} additional destinations omitted.`);
   }
-  const knownLocationLines = projection.knownLocations?.length
-    ? projection.knownLocations.map(({ id, path }) => `- ${escapeXmlText(path)} [${escapeXmlText(id)}]`)
-    : ["- None"];
-  const omittedKnownLocationCount =
-    (projection as ResolvedOwnerSpatialProjectionWithKnownLocationLimit).omittedKnownLocationCount ?? 0;
+  const { knownLocations, omittedKnownLocationCount = 0 } =
+    projection as ResolvedOwnerSpatialProjectionWithKnownLocationLimit;
+  const knownLocationLines = knownLocations?.length ? formatKnownLocationTree(knownLocations) : ["- None"];
   if (omittedKnownLocationCount > 0) {
     knownLocationLines.push(`- ${omittedKnownLocationCount} additional known locations omitted.`);
   }
   const knownLocationIndex = [
-    "Known map locations (active breadcrumb names and exact IDs only):",
+    "Known map locations (indented under the place that contains them; exact IDs in brackets):",
     ...knownLocationLines,
     "",
   ].join("\n");

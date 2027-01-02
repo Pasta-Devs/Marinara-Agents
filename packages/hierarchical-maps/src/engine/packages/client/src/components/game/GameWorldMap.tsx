@@ -21,6 +21,7 @@ import {
 } from "@marinara-engine/shared";
 import { cn, generateClientId } from "../../features/spatial-context/package-utils";
 import { SpatialLocationIcon } from "../../features/spatial-context/components/SpatialLocationIcon";
+import { SPATIAL_MARKER_TRANSFORM, SpatialMapMarker } from "../../features/spatial-context/components/SpatialMapMarker";
 import {
   resolveSpatialArtworkImage,
   useSpatialGalleryImages,
@@ -197,7 +198,6 @@ export function GameWorldMap({
           ...(selectedRoute.steps.at(-1)?.label ? { label: selectedRoute.steps.at(-1)!.label } : {}),
         }
       : null);
-  const selectedHasChildren = selected ? activeLocations.some((location) => location.parentId === selected.id) : false;
   const viewBreadcrumb = definition ? resolveSpatialBreadcrumb(definition, viewLocation?.id ?? null) : [];
   const currentBreadcrumb = spatial.breadcrumb.map((crumb) => crumb.name).join(" › ");
   const presentation = viewLocation?.childPresentation ?? "map";
@@ -244,16 +244,23 @@ export function GameWorldMap({
     onDestinationQueued?.();
   };
 
+  const canExplore = (location: SpatialLocation) =>
+    location.id !== viewLocation?.id && activeLocations.some((candidate) => candidate.parentId === location.id);
+  // The first click of the pair selects the place; the second one does what its Explore inside button does.
+  const exploreOnDoubleClick = (location: SpatialLocation) =>
+    canExplore(location) ? () => browseTo(location.id) : undefined;
+
   const renderLocationRow = (location: SpatialLocation, layer = false) => {
     const isCurrent = location.id === spatial.currentLocationId;
     const isPending = location.id === pending?.transition.destinationId;
     const isSelected = location.id === selectedId;
-    const hasChildren = activeLocations.some((candidate) => candidate.parentId === location.id);
     return (
       <button
         key={location.id}
         type="button"
         onClick={() => setSelectedId(location.id)}
+        onDoubleClick={exploreOnDoubleClick(location)}
+        style={{ touchAction: "manipulation" }}
         className={cn(
           "flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]",
           isSelected
@@ -277,7 +284,7 @@ export function GameWorldMap({
             {isCurrent ? " · You are here" : isPending ? " · Pending" : ""}
           </span>
         </span>
-        {hasChildren && (
+        {canExplore(location) && (
           <ChevronRight size="0.875rem" className="shrink-0 text-[var(--marinara-chat-chrome-panel-muted)]" />
         )}
       </button>
@@ -408,10 +415,10 @@ export function GameWorldMap({
         data-marinara-maps-world-scroll={useParentScroll ? "parent" : "self"}
         className={cn(
           "min-h-0 py-2",
-          useParentScroll
-            ? "max-h-none overflow-visible"
-            : cn("overflow-auto overscroll-contain", compact ? "max-h-[40dvh]" : "max-h-80"),
+          useParentScroll ? "max-h-none overflow-visible" : "overflow-auto overscroll-contain",
         )}
+        // Inline: the package ships no stylesheet, and the Engine does not generate these arbitrary heights.
+        style={useParentScroll ? undefined : { maxHeight: compact ? "40dvh" : "min(60dvh, 32rem)" }}
       >
         {visibleLocations.length === 0 ? (
           <div className="flex min-h-36 flex-col items-center justify-center px-5 text-center">
@@ -424,10 +431,19 @@ export function GameWorldMap({
             </p>
           </div>
         ) : presentation === "map" && !showListView ? (
+          // Square canvas, capped by the height of the scroll box minus its py-2 so it shows without scrolling.
           <div
             data-marinara-maps-world-canvas
             data-compact={compact ? "true" : "false"}
-            className="relative aspect-square w-full overflow-hidden rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)]"
+            style={{
+              maxWidth: useParentScroll
+                ? // The story window's own height (SpatialContextRuntimeBar) less the headings above the map.
+                  "max(14rem, calc(min(70dvh, 42rem) - 12.5rem))"
+                : compact
+                  ? "calc(40dvh - 1rem)"
+                  : "calc(min(60dvh, 32rem) - 1rem)",
+            }}
+            className="relative mx-auto aspect-square w-full overflow-hidden rounded-lg border border-[var(--marinara-chat-chrome-panel-border)] bg-[var(--background)]"
           >
             {mapBackgroundImageUrl && (
               <img
@@ -496,35 +512,35 @@ export function GameWorldMap({
                   key={location.id}
                   type="button"
                   onClick={() => setSelectedId(location.id)}
-                  className="absolute z-10 flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
-                  style={{ left: `${placement.x}%`, top: `${placement.y}%` }}
+                  onDoubleClick={exploreOnDoubleClick(location)}
+                  className="absolute z-10 flex w-24 flex-col items-center rounded-lg hover:z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--marinara-chat-chrome-focus-ring)]"
+                  style={{
+                    left: `${placement.x}%`,
+                    top: `${placement.y}%`,
+                    transform: SPATIAL_MARKER_TRANSFORM,
+                    touchAction: "manipulation",
+                  }}
                   aria-label={`Inspect ${location.name}${isCurrent ? ", current story location" : ""}${isPending ? ", pending destination" : ""}`}
                   aria-pressed={isSelected}
                 >
-                  <span
-                    className={cn(
-                      "relative flex h-11 w-11 items-center justify-center rounded-full border bg-[var(--marinara-chat-chrome-panel-bg)] text-xl shadow-md transition-[border-color,transform,background-color] duration-200",
-                      isSelected
-                        ? "scale-105 border-[var(--marinara-chat-chrome-button-border-active)] bg-[var(--background)]"
-                        : "border-[var(--marinara-chat-chrome-panel-border)] hover:border-[var(--marinara-chat-chrome-button-border-hover)]",
+                  <SpatialMapMarker
+                    icon={location.icon}
+                    name={location.name}
+                    selected={isSelected}
+                    circleClassName={cn(
                       isCurrent &&
                         "ring-2 ring-[var(--marinara-chat-chrome-focus-ring)] ring-offset-1 ring-offset-[var(--background)]",
                     )}
-                    data-marinara-map-selected-location={isSelected ? "true" : undefined}
-                    aria-hidden="true"
-                  >
-                    <SpatialLocationIcon icon={location.icon} className="max-w-9" />
-                    {isPending && (
-                      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
-                        <Route size="0.5625rem" />
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-1 block w-full truncate rounded bg-[var(--marinara-chat-chrome-panel-bg)]/90 px-1 text-center text-[0.625rem] font-semibold text-[var(--marinara-chat-chrome-panel-title)]">
-                    {location.name}
-                  </span>
+                    badge={
+                      isPending && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
+                          <Route size="0.5625rem" />
+                        </span>
+                      )
+                    }
+                  />
                   {isCurrent && (
-                    <span className="text-[0.5625rem] font-semibold text-[var(--marinara-chat-chrome-accent)]">
+                    <span className="mt-0.5 rounded bg-[var(--marinara-chat-chrome-panel-bg)] px-1 text-[0.5625rem] font-semibold text-[var(--marinara-chat-chrome-accent)]">
                       You are here
                     </span>
                   )}
@@ -611,7 +627,7 @@ export function GameWorldMap({
               </div>
             )}
             <div className="mt-2 flex flex-wrap justify-end gap-1.5">
-              {selectedHasChildren && selected.id !== viewLocation?.id && (
+              {canExplore(selected) && (
                 <button
                   type="button"
                   onClick={() => browseTo(selected.id)}

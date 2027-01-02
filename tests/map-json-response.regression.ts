@@ -3,6 +3,7 @@ import {
   buildSpatialMapJsonRepairMessages,
   classifySpatialMapJsonParseFailure,
   hasIncompleteJsonStructure,
+  isCutOffJsonAnswer,
   parseSpatialMapJsonWithRepair,
   spatialMapJsonErrorPayload,
 } from "../packages/hierarchical-maps/src/engine/packages/server/src/services/spatial-context/map-json-response";
@@ -23,6 +24,39 @@ async function main() {
   assert.equal(hasIncompleteJsonStructure('{"description": "unfinished'), true);
   assert.equal(hasIncompleteJsonStructure('{"locations": ]}'), false);
   assert.equal(hasIncompleteJsonStructure('{"locations": []}\nTrailing [text'), false);
+  // An answer that stopped halfway must never be taken for a finished one, fenced or not.
+  assert.equal(isCutOffJsonAnswer('{"places":[{"place":"place_1","description":"The west door is', "stop"), true);
+  assert.equal(isCutOffJsonAnswer('```json\n{"places":[{"place":"place_1"},', undefined), true);
+  assert.equal(isCutOffJsonAnswer('{"places":[]}', "MAX_TOKENS"), true);
+  assert.equal(isCutOffJsonAnswer('[{"place":"place_1","description":"The west door is', "stop"), true);
+  assert.equal(isCutOffJsonAnswer('Here is the JSON:\n{"places":[{"place":"place_1"', "stop"), true);
+  for (const sentence of [
+    'Here are the edits: {"edits":[{"place":"place_1","text":"Snow falls on the',
+    'Here are the edits: {"edits":[\n{"place":"place_1"},\n{"place":"place_2","text":"Snow falls on the',
+    'I answer {"edits":[]} when nothing fits.\n{"edits":[{"place":"place_1","text":"Snow falls on the',
+    "Here are the edits: {",
+    '[null,{"place":"place_1","description":"Snow falls."},',
+    '[0, {"place":"place_1"}',
+  ])
+    assert.equal(isCutOffJsonAnswer(sentence, "stop"), true, sentence);
+  assert.equal(
+    isCutOffJsonAnswer(
+      'For {{user}} [see below: {"edits":[{"text":"{{user}} waits [here."}]}\n[Note: names stay, part [2 of 3',
+      "stop",
+    ),
+    false,
+  );
+  // A numbered remark in a sentence is no list, before or after the answer.
+  for (const whole of [
+    'Here are the places [1, and the map: {"places":[]}',
+    '{"places":[]}\nNote [2, see above',
+    '{"places":[]}\n  As asked [null, nothing else',
+  ])
+    assert.equal(isCutOffJsonAnswer(whole, "stop"), false, whole);
+  for (const fenced of ['```json\n[0, {"place":"place_1"}', '{"places":[]}\n  [1, 2,'])
+    assert.equal(isCutOffJsonAnswer(fenced, "stop"), true, fenced);
+  assert.equal(isCutOffJsonAnswer('[{"place":"place_1"}]\nDone.', "stop"), false);
+  assert.equal(isCutOffJsonAnswer('```json\n{"places":[]}\n```', "stop"), false);
   const prefixedBalancedMalformed = `Model note [unfinished\n${balancedMalformed}`;
   const bracePrefixedBalancedMalformed = `Model note {unfinished\n${balancedMalformed}`;
   assert.equal(

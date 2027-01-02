@@ -27,11 +27,20 @@ import {
   SPATIAL_CUSTOM_TARGET_LOCATION_LIMIT,
 } from "../services/spatial-context/ai-draft.js";
 import {
+  buildSpatialLoreLinkPrompt,
+  buildSpatialPlaceEditPrompt,
+  readSpatialLoreLinkSuggestions,
+  readSpatialPlaceEdits,
+  SPATIAL_LORE_LINK_ANSWER_TOKENS,
+  type SpatialSuggestionPrompt,
+} from "../services/spatial-context/ai-suggest.js";
+import {
   createSpatialContextService,
   SpatialContextServiceError,
 } from "../services/spatial-context/definition.service.js";
 import {
   buildSpatialMapJsonRepairMessages,
+  isCutOffJsonAnswer,
   parseSpatialMapJsonWithRepair,
   spatialMapJsonErrorPayload,
 } from "../services/spatial-context/map-json-response.js";
@@ -87,6 +96,12 @@ import {
   spatialMapDefinitionSchema,
   updateSpatialMapRequestSchema,
 } from "../../../maps-shared/src/maps-model.js";
+import {
+  spatialLoreLinkRequestSchema,
+  spatialPlaceEditRequestSchema,
+  type SpatialLoreLinkResponse,
+  type SpatialPlaceEditResponse,
+} from "../../../maps-shared/src/ai-suggestions.js";
 import { resolveEffectiveSpatialState } from "../services/spatial-context/state-resolution.js";
 import {
   SPATIAL_HIERARCHY_PROFILE_METADATA_KEY,
@@ -320,6 +335,9 @@ function trimmedText(value: unknown): string | undefined {
 const SPATIAL_LORE_CATALOG_ENTRY_LIMIT = 100;
 /** How much of a lore entry the answer quotes beside each location made from it. */
 const SPATIAL_PROVENANCE_EXCERPT_LENGTH = 1_000;
+const SPATIAL_LORE_LINK_ENTRY_LIMIT = 400;
+
+const HOST_LORE_ENTRY_BATCH = 100;
 
 interface SpatialLoreCatalogItem {
   sourceKey: string;
@@ -358,6 +376,29 @@ class SpatialMapPromptRequestError extends Error {
   }
 }
 
+/** The host answers for at most 100 entries per call and drops the rest without a word, so longer lists go in batches. */
+async function listEligibleEntries(
+  resources: CapabilityResourceHost,
+  lorebookIds: string[],
+  entryIds: string[],
+  exclusions: { excludedLorebookIds: string[]; excludedSourceAgentIds: string[] },
+) {
+  const entries = await resources.listEligibleLorebookEntries({
+    lorebookIds,
+    entryIds: entryIds.slice(0, HOST_LORE_ENTRY_BATCH),
+    ...exclusions,
+  });
+  for (let start = HOST_LORE_ENTRY_BATCH; start < entryIds.length; start += HOST_LORE_ENTRY_BATCH) {
+    const batch = await resources.listEligibleLorebookEntries({
+      lorebookIds: [],
+      entryIds: entryIds.slice(start, start + HOST_LORE_ENTRY_BATCH),
+      ...exclusions,
+    });
+    entries.push(...batch);
+  }
+  return Array.from(new Map(entries.map((entry) => [entry.id, entry])).values());
+}
+
 async function selectSpatialLore(
   resources: CapabilityResourceHost,
   mode: SpatialMapGroundingMode,
@@ -367,14 +408,15 @@ async function selectSpatialLore(
     excludedLorebookIds: string[];
     excludedSourceAgentIds: string[];
   },
+  entryLimit = SPATIAL_LORE_CATALOG_ENTRY_LIMIT,
 ): Promise<SpatialLoreSelection> {
   if (mode === "setup") {
     return { mode, items: [], selectedLorebookCount: 0, selectedEntryCount: 0, omittedEntryCount: 0 };
   }
   const lorebookIds = Array.from(new Set(sourceLorebookIds));
   const entryIds = Array.from(new Set(sourceEntryIds));
-  const entries = await resources.listEligibleLorebookEntries({ lorebookIds, entryIds, ...exclusions });
-  const items = entries.slice(0, SPATIAL_LORE_CATALOG_ENTRY_LIMIT).map((entry, index) => ({
+  const entries = await listEligibleEntries(resources, lorebookIds, entryIds, exclusions);
+  const items = entries.slice(0, entryLimit).map((entry, index) => ({
     sourceKey: `source_${index + 1}`,
     entryId: entry.id,
     lorebookId: entry.lorebookId,
@@ -437,14 +479,14 @@ function fitSpatialMapPrompt(
   maxTokens: number,
   lore: SpatialLoreSelection,
   source: SpatialDraftSource,
-  write: (loreCatalog: string, sourceContext: string) => SpatialMapPrompt,
+  write: (loreCatalog: string, sourceContext: string, built: BuiltSpatialLoreCatalog) => SpatialMapPrompt,
   wholeReply = false,
 ): { prompt: SpatialMapPrompt; loreCatalog: BuiltSpatialLoreCatalog } {
   const longest = lore.items.reduce((most, { content }) => (content.length > most.length ? content : most), "");
   const parts = [source.characters, longest, lore.items.slice(1), source.setup] as const;
   const build = ([characters, content, afterFirst, setup]: typeof parts) => {
     const loreCatalog = buildSpatialLoreCatalog(lore, afterFirst.length + 1, content.length);
-    return { prompt: write(loreCatalog.prompt, setup + characters), loreCatalog };
+    return { prompt: write(loreCatalog.prompt, setup + characters, loreCatalog), loreCatalog };
   };
   if (!wholeReply) return build(partsThatFit(model, maxTokens, parts, (tried) => build(tried).prompt.messages));
   return build(
@@ -1351,6 +1393,102 @@ export async function spatialContextRoutes(app: FastifyInstance) {
     }
   });
 
+  /** The model for suggestions about existing places. Throws an error the route can send as it is. */
+  const resolveSuggestionModel = async (chat: CapabilityChatRecord): Promise<CapabilityResolvedLanguageModel> => {
+    try {
+      const agentConnectionId = await getPackageAgentConnectionId("hierarchical-maps").catch(() => null);
+      return await languageModels.resolve(agentConnectionId ?? chat.connectionId);
+    } catch (error) {
+      throw new SpatialMapPromptRequestError(
+        400,
+        "spatial_ai_connection_invalid",
+        error instanceof Error ? error.message : "A language model connection is required.",
+      );
+    }
+  };
+
+  const suggestionAnswerTokens = (model: CapabilityResolvedLanguageModel, wanted: number): number => {
+    const outputCap = model.maxOutputTokens;
+    return typeof outputCap === "number" && Number.isSafeInteger(outputCap) && outputCap > 0
+      ? Math.min(wanted, outputCap)
+      : wanted;
+  };
+
+  /** One request for suggestions about existing places. Throws an error the route can send as it is. */
+  const requestSuggestions = async <T>(
+    chat: CapabilityChatRecord,
+    resolved: CapabilityResolvedLanguageModel,
+    prompt: SpatialSuggestionPrompt,
+    debugMode: boolean,
+    read: (value: unknown) => T,
+  ): Promise<T> => {
+    const requestedTokens = suggestionAnswerTokens(resolved, prompt.maxTokens);
+    // A small context leaves less room for the answer without counting as trimmed.
+    const fitted = resolved.fitContext(prompt.messages, { maxTokens: requestedTokens });
+    const maxTokens = fitted.maxTokens ?? requestedTokens;
+    if (fitted.trimmed) {
+      throw new SpatialMapPromptRequestError(
+        400,
+        "spatial_ai_context_too_large",
+        "The request does not fit the selected model's context. Choose fewer places or lorebooks, or a connection with a larger context.",
+      );
+    }
+    const debugEnabled = debugMode || isDebugAgentsEnabled();
+    logDebugOverride(
+      debugEnabled,
+      "[debug/spatial/suggest] final prompt chatId=%s model=%s:\n%s",
+      chat.id,
+      resolved.model,
+      JSON.stringify(prompt.messages, null, 2),
+    );
+    try {
+      const result = await resolved.chatComplete(prompt.messages, {
+        temperature: 0.3,
+        maxTokens,
+        debugMode: debugEnabled,
+      });
+      const raw = result.content?.trim() ?? "";
+      logDebugOverride(debugEnabled, "[debug/spatial/suggest] raw response chatId=%s:\n%s", chat.id, raw);
+      if (!raw) throw new Error("The model returned an empty response.");
+      const cutOff = () =>
+        new SpatialMapPromptRequestError(
+          502,
+          "spatial_ai_generation_failed",
+          "The model's answer was cut off. Choose fewer places, or raise the connection's Max output tokens.",
+        );
+      if (isCutOffJsonAnswer(raw, result.finishReason)) throw cutOff();
+      const repair = spatialMapJsonRepairRequest(resolved, maxTokens, debugEnabled);
+      let repairCutOff = false;
+      const parsed = await parseSpatialMapJsonWithRepair({
+        raw,
+        finishReason: result.finishReason,
+        parse: json.parseJsonish,
+        repair: async (malformed) => {
+          const repaired = await repair(malformed);
+          repairCutOff = isCutOffJsonAnswer(repaired.content ?? "", repaired.finishReason);
+          return repaired;
+        },
+      });
+      if (repairCutOff) throw cutOff();
+      if (!parsed.ok) {
+        throw new SpatialMapPromptRequestError(
+          502,
+          "spatial_ai_generation_failed",
+          "The model's answer could not be read. Try again.",
+        );
+      }
+      return read(parsed.value);
+    } catch (error) {
+      if (error instanceof SpatialMapPromptRequestError) throw error;
+      logger.error(error, "[spatial/suggest] Request failed for chat %s", chat.id);
+      throw new SpatialMapPromptRequestError(
+        502,
+        "spatial_ai_generation_failed",
+        "The AI could not make suggestions. Try again, or check that the selected connection is working.",
+      );
+    }
+  };
+
   const prepareSpatialMapPrompt = async (
     chatId: string,
     requestBody: unknown,
@@ -1386,8 +1524,17 @@ export async function spatialContextRoutes(app: FastifyInstance) {
         "generationPreferencesOverride",
         "targetLocationCount",
         "breakHistoryContinuity",
+        "expansionPlacement",
       ]),
     );
+    const expansionPlacement = z.enum(["inside", "beside"]).safeParse(body.expansionPlacement ?? "inside");
+    if (!expansionPlacement.success) {
+      throw new SpatialMapPromptRequestError(
+        400,
+        "spatial_ai_request_invalid",
+        "Choose whether the new places go inside or next to the location.",
+      );
+    }
     if (!parsed.success) {
       throw new SpatialMapPromptRequestError(
         400,
@@ -1528,6 +1675,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
           ? buildSpatialMapExpansionPrompt({
               definition: existingDefinition!,
               targetLocationId: parsed.data.targetLocationId!,
+              placement: expansionPlacement.data,
               size: parsed.data.size,
               targetLocations: targetLocationCount,
               groundingMode,
@@ -1575,6 +1723,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
 
     return {
       request: parsed.data,
+      expansionPlacement: expansionPlacement.data,
       ...(targetLocationCount === undefined ? {} : { targetLocationCount }),
       spatial,
       chat,
@@ -1874,6 +2023,95 @@ export async function spatialContextRoutes(app: FastifyInstance) {
     }
   });
 
+  app.post<{ Params: ChatSpatialParams }>("/:chatId/spatial-context/lore-links/suggest", async (req, reply) => {
+    try {
+      const parsed = spatialLoreLinkRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new SpatialMapPromptRequestError(
+          400,
+          "spatial_ai_request_invalid",
+          "Choose places and lorebooks to link.",
+          parsed.error.issues,
+        );
+      }
+      const chat = await persistence.getChat(req.params.chatId);
+      if (!chat) throw new SpatialMapPromptRequestError(404, "spatial_chat_missing", "Chat not found.");
+      const { places, entryIds, debugMode = false } = parsed.data;
+      const lore = await selectSpatialLore(
+        resources,
+        "lore_strict",
+        [],
+        entryIds,
+        resolveLorebookScopeExclusions(chat.mode, parseSpatialMetadata(chat.metadata)),
+        SPATIAL_LORE_LINK_ENTRY_LIMIT,
+      );
+      if (lore.items.length === 0) {
+        throw new SpatialMapPromptRequestError(
+          400,
+          "spatial_ai_lore_sources_unavailable",
+          "None of the selected lore entries are available. Check disabled books, entries, folders, or chat exclusions.",
+        );
+      }
+      const model = await resolveSuggestionModel(chat);
+      const { prompt, loreCatalog: catalog } = fitSpatialMapPrompt(
+        model,
+        suggestionAnswerTokens(model, SPATIAL_LORE_LINK_ANSWER_TOKENS),
+        lore,
+        { setup: "", characters: "" },
+        (loreCatalog, _sourceContext, { sourceEntryIdsByKey }) =>
+          buildSpatialLoreLinkPrompt({
+            places,
+            loreCatalog,
+            sourceKeysByEntryId: new Map(Array.from(sourceEntryIdsByKey, ([key, entryId]) => [entryId, key])),
+          }),
+      );
+      const suggestions = await requestSuggestions(chat, model, prompt, debugMode, (value) =>
+        readSpatialLoreLinkSuggestions(value, { places, entryIdsBySourceKey: catalog.sourceEntryIdsByKey }),
+      );
+      logger.info(
+        "[spatial/suggest] %d lore links for %d places in chat %s",
+        suggestions.length,
+        places.length,
+        chat.id,
+      );
+      return {
+        suggestions,
+        consideredEntryCount: catalog.grounding.consideredEntryCount,
+        omittedEntryCount: catalog.grounding.omittedEntryCount,
+      } satisfies SpatialLoreLinkResponse;
+    } catch (error) {
+      return sendPromptRequestError(reply, error);
+    }
+  });
+
+  app.post<{ Params: ChatSpatialParams }>("/:chatId/spatial-context/place-edits/suggest", async (req, reply) => {
+    try {
+      const parsed = spatialPlaceEditRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new SpatialMapPromptRequestError(
+          400,
+          "spatial_ai_request_invalid",
+          "Choose places and fields, and say what should change.",
+          parsed.error.issues,
+        );
+      }
+      const chat = await persistence.getChat(req.params.chatId);
+      if (!chat) throw new SpatialMapPromptRequestError(404, "spatial_chat_missing", "Chat not found.");
+      const { places, fields, request, debugMode = false } = parsed.data;
+      const edits = await requestSuggestions(
+        chat,
+        await resolveSuggestionModel(chat),
+        buildSpatialPlaceEditPrompt({ places, fields, request }),
+        debugMode,
+        (value) => readSpatialPlaceEdits(value, { places, fields }),
+      );
+      logger.info("[spatial/suggest] %d edits for %d places in chat %s", edits.length, places.length, chat.id);
+      return { edits } satisfies SpatialPlaceEditResponse;
+    } catch (error) {
+      return sendPromptRequestError(reply, error);
+    }
+  });
+
   app.post<{ Params: ChatSpatialParams }>("/:chatId/spatial-context/generation-prompt/preview", async (req, reply) => {
     try {
       const prepared = await prepareSpatialMapPrompt(req.params.chatId, req.body, {
@@ -1902,6 +2140,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
     }
     const {
       request: parsed,
+      expansionPlacement,
       targetLocationCount,
       spatial,
       chat,
@@ -2014,6 +2253,7 @@ export async function spatialContextRoutes(app: FastifyInstance) {
             ? normalizeSpatialMapExpansionPlan(parsedPlan, {
                 definition: existingDefinition!,
                 targetLocationId: parsed.targetLocationId!,
+                placement: expansionPlacement,
                 sourceEntryIdsByKey: loreCatalog.sourceEntryIdsByKey,
                 requireLoreSource: groundingMode === "lore_strict",
                 size: parsed.size,
