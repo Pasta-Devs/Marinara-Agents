@@ -593,14 +593,17 @@ export interface BibleSecret {
 }
 
 /**
- * A love interest's own tastes in sex and intimacy (#1936), for NSFW stories only: short labels the story draws on now
- * and then. They set no limits; the player's content settings decide what a scene may hold.
+ * Someone's own tastes in sex and intimacy (#1936), for NSFW stories only: short labels the story draws on now and
+ * then, and how they are in every such scene (#3222). They set no limits; the player's content settings decide what a
+ * scene may hold.
  */
 export interface BibleIntimacy {
   /** What they are into, kinks included. */
   preferences: string[];
   /** Physical traits or moments that draw them. */
   attractions: string[];
+  /** #3222: how they are when intimate. Absent until it is written (S/intimacy.ts); "" once the player emptied it. */
+  whenIntimate?: string;
 }
 
 /**
@@ -2381,7 +2384,7 @@ export interface RunLiView {
   art?: Paint;
   /** Which of this view's images are cut-outs (no backdrop): shown whole rather than cropped and faded. */
   cut?: string[];
-  /** His bible has its intimacy block (#1936): only that it exists, never its text. */
+  /** His bible lists his tastes (#1936): only that it does, never its text. */
   intimacy?: true;
   /** 1–20: route chapters gate levels through 10, then bond stories gate the higher ranks. */
   level: number;

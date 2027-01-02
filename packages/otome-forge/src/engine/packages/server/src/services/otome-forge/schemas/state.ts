@@ -158,7 +158,7 @@ import { PaintSchema, field, readFields, validItems, wornLookUrl } from "./commo
 import { normalizePlayer, toPlayerView } from "./player.js";
 import { ARCS_MAX, normalizeArc } from "./story-arc.js";
 import { HisSideNoteSchema } from "./story.js";
-import { normalizeUnit } from "./unit.js";
+import { hasTastes, normalizeUnit } from "./unit.js";
 import { PhoneDailySchema, normalizeWorld, toWorldView } from "./world.js";
 
 export { FIRST_STAGE, LAST_STAGE };
@@ -1030,7 +1030,7 @@ export function toRunView(
         const { expressions, worn, cut, ...looks } = looksOf(world, unit);
         return {
           ...looks,
-          ...(unit.bible?.intimacy ? { intimacy: true as const } : {}),
+          ...(hasTastes(unit.bible?.intimacy) ? { intimacy: true as const } : {}),
           ...bondView(unit.id, progress.points, progress.stage, state),
           stage: progress.stage,
           ...(expressions ? { expressions } : {}),

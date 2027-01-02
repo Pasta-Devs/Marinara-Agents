@@ -41,7 +41,10 @@ export interface PlayerBibleContext {
   intimacy?: boolean;
   /** The age the player set for a new protagonist: the bible carries exactly it. */
   age?: number;
-  /** A model's reply: a list longer than it may be is cut to its most lines; an edit that long is refused. */
+  /**
+   * A model's reply: a list longer than it may be is cut to its most lines (an edit that long is refused), and an empty
+   * `whenIntimate` is one not written (#3222).
+   */
   reply?: boolean;
 }
 
@@ -79,7 +82,7 @@ export function checkPlayerBible(
     return `${LIST_PATHS[problem] ?? problem} must hold ${fewest} to ${most} non-blank lines`;
   }
   // Intimacy is optional: kept trimmed where the story may have it, dropped where it may not, or when nothing is left.
-  const kept = intimacy && written ? normalizeIntimacy(written) : null;
+  const kept = intimacy && written ? normalizeIntimacy(written, { reply }) : null;
   return { ...clean, ...(kept && typeof kept !== "string" ? { intimacy: kept } : {}) };
 }
 

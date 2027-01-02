@@ -4,6 +4,8 @@
 // - A new NSFW bible is asked for the block; an older one gains it only through the Cast's explicit action, which writes
 //   that block alone (1 call), keeps everything else, and is never repeated. The run view says only that it exists.
 // - Scenes and banner stories get the block beside the scene card, told to draw on it only now and then.
+// - #3222: how each of them is when intimate is part of the block. An NSFW story whose bibles do not say it gains it in
+//   one call before its next scene, the protagonist too; a text the player wrote or emptied is never asked for again.
 // - #2570: the protagonist's own tastes, from their bible, follow the PROTAGONIST block of the same prompts under NSFW
 //   Heat only, and never reach Home's line packs.
 import assert from "node:assert/strict";
@@ -18,12 +20,18 @@ import {
 import {
   bannerPlanMessages,
   bibleMessages,
+  cgWriterMessages,
+  chatReplyMessages,
+  goodnightMessages,
+  groupChatMessages,
   linePackMessages,
   otomeContentContract,
+  playerBibleMessages,
   protagonistIntimacyLine,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/prompts.ts";
 import { createHandle } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/http.ts";
 import {
+  chapterId,
   playerId,
   runDocTarget,
   unitId,
@@ -37,9 +45,11 @@ import {
   normalizeUnit,
 } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/unit.ts";
 import { readRun } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/state.ts";
+import { normalizeChapter } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/story.ts";
 import { normalizeWorld } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/schemas/world.ts";
+import { growthChanges } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/story/growth.ts";
 import { checkBible } from "../packages/otome-forge/src/engine/packages/server/src/services/otome-forge/setup/bible.ts";
-import { fakePlayerBible } from "./fixtures/otome-forge-fakes.ts";
+import { fakePlayerBible, isWhenIntimateCall } from "./fixtures/otome-forge-fakes.ts";
 import { KAI, MIR, bible, beatReply, json, planReply, storyWorld } from "./fixtures/otome-forge-story.ts";
 
 const text = (messages: CapabilityLanguageModelMessage[]) => messages.map((message) => message.content).join("\n");
@@ -120,10 +130,15 @@ test("a new bible is asked for intimacy only in an NSFW story, and checkBible ke
   const player = { personaId: "", name: "Ines", pronouns: unit.pronouns, traits: [], goal: "" } as never;
   const ask = (content: ContentSettings) =>
     text(bibleMessages({ world: { ...world, content }, player, member: { unit }, others: [] }));
-  assert.match(ask(nsfw()), /"intimacy": \{"preferences": \[""\], "attractions": \[""\]\}\n\}/);
+  assert.match(ask(nsfw()), /"intimacy": \{"preferences": \[""\], "attractions": \[""\], "whenIntimate": ""\}\n\}/);
   assert.match(ask(nsfw()), /kinks and tastes, named plainly\)\. attractions: 2 to 4/);
   assert.doesNotMatch(ask(nsfw()), /non-graphic|never described|with consent/, "it sets no limits of its own");
-  assert.doesNotMatch(ask(defaultContent()), /intimacy/i, "an SFW story never asks");
+  assert.match(ask(nsfw()), /whenIntimate: two or three sentences on how they are during sex and intimacy/);
+  assert.doesNotMatch(ask(defaultContent()), /intimacy|intimate/i, "an SFW story never asks");
+  const askPlayer = (content: ContentSettings) =>
+    text(playerBibleMessages({ world: { ...world, content }, player, source: "persona", persona: "Ines, a keeper." }));
+  assert.match(askPlayer(nsfw()), /whenIntimate: two or three sentences on how they are during sex and intimacy/);
+  assert.doesNotMatch(askPlayer(defaultContent()), /whenIntimate/);
 
   const written = bible({ intimacy: { preferences: ["  being praised  ", ""], attractions: [] } });
   const kept = checkBible(written, { intimacy: true });
@@ -134,6 +149,13 @@ test("a new bible is asked for intimacy only in an NSFW story, and checkBible ke
   assert.equal(dropped.intimacy, undefined);
   const empty = checkBible(bible({ intimacy: { preferences: [" "], attractions: [] } }), { intimacy: true });
   assert.ok(typeof empty !== "string" && empty.intimacy === undefined, "nothing usable is no block");
+  // #3222: an edit that empties how they are when intimate keeps it empty; a reply that leaves it empty wrote nothing.
+  const emptied = bible({ intimacy: { preferences: ["teasing"], attractions: [], whenIntimate: " " } });
+  for (const reply of [false, true]) {
+    const checked = checkBible(emptied, { intimacy: true, reply });
+    assert.ok(typeof checked !== "string");
+    assert.equal(checked.intimacy!.whenIntimate, reply ? undefined : "");
+  }
 
   // The bible step's schema lets an overshoot through, and checkBible trims it to the handful.
   const many = bible({
@@ -334,5 +356,276 @@ test("#2570: the protagonist's own tastes follow the PROTAGONIST block under NSF
       assert.equal(protagonistIntimacyLine(run.world, { name: "Ines", bible: fakePlayerBible() }), "");
       assert.equal(protagonistIntimacyLine(run.world, { name: "Ines" }), "");
     }
+  }
+});
+
+const WHEN = { [KAI]: "WHEN-KAI: quiet, slow, always watching her face", [MIR]: "WHEN-MIR: loud and laughing." };
+const WHEN_INES = "WHEN-INES: shy, lets others lead.";
+
+/** A story whose bibles do not say how anyone is when intimate (but for `given`), answering that call with `reply`. */
+async function unsaidStory(
+  runKey: string,
+  reply: (messages: CapabilityLanguageModelMessage[]) => string,
+  { content = nsfw(), given = {} }: { content?: ContentSettings; given?: Record<string, string> } = {},
+) {
+  const replies = Array.from({ length: 40 }, () => (messages: CapabilityLanguageModelMessage[]) => {
+    if (isWhenIntimateCall(messages)) return reply(messages);
+    return messages.some((message) => message.content.includes("chapter planner"))
+      ? json(planReply())
+      : json(beatReply());
+  });
+  const t = await storyWorld({ runKey, replies, content });
+  for (const li of [KAI, MIR]) {
+    await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, li)), normalizeUnit, (unit) => {
+      const { intimacy: _emptied, ...rest } = unit.bible!;
+      return {
+        ...unit,
+        bible: given[li] === undefined ? rest : { ...rest, intimacy: { ...INTIMACY, whenIntimate: given[li] } },
+      };
+    });
+  }
+  await t.store.updateDoc(runDocTarget("player", playerId(t.runId)), normalizePlayer, (player) => ({
+    ...player,
+    bible: fakePlayerBible({ intimacy: { preferences: ["being praised"], attractions: [] } }),
+  }));
+  const asked = () => t.calls.filter((entry) => isWhenIntimateCall(entry.messages));
+  const beat = (i: number) => t.call("POST", "/runs/:run/chapters/:key/beats/:i", {}, { key: "main-1", i: String(i) });
+  const unit = async (li: string) => (await t.store.readDoc(unitId(t.runId, li), normalizeUnit))!.bible!;
+  const ines = async () => (await t.store.readDoc(playerId(t.runId), normalizePlayer))!.bible!;
+  const scene = () => text(t.calls.find((entry) => text(entry.messages).includes("Narrate node 1 of"))!.messages);
+  assert.equal((await t.call("POST", "/runs/:run/chapters/next", { lead: KAI })).status, 200);
+  return { ...t, asked, beat, unit, ines, scene };
+}
+const whenReply = (entries: Record<string, string>) =>
+  json({ characters: Object.entries(entries).map(([id, whenIntimate]) => ({ id, whenIntimate })) });
+
+test("#3222: an older NSFW story gains how everyone is when intimate in one call, before its next scene", async () => {
+  const t = await unsaidStory("r-when-aaaaaa", () => whenReply({ ...WHEN, protagonist: WHEN_INES }));
+  const before = { kai: await t.unit(KAI), ines: await t.ines() };
+  assert.equal(t.asked().length, 0, "nothing is asked before a scene is written");
+  assert.equal((await t.beat(0)).status, 200);
+  assert.equal(t.asked().length, 1);
+  const prompt = text(t.asked()[0]!.messages);
+  for (const id of [KAI, MIR, "protagonist"]) assert.ok(prompt.includes(`id ${id}: `), id);
+  assert.ok(!prompt.includes('"identityLine"'), "the drawing fields are left out");
+
+  // Only that text is added: someone with no tastes written has none afterwards either.
+  assert.deepEqual(await t.unit(KAI), {
+    ...before.kai,
+    intimacy: { preferences: [], attractions: [], whenIntimate: WHEN[KAI] },
+  });
+  assert.deepEqual(await t.ines(), { ...before.ines, intimacy: { ...before.ines.intimacy!, whenIntimate: WHEN_INES } });
+
+  // The very scene it was asked for is written with it.
+  const scene = t.scene();
+  assert.ok(
+    scene.includes(`How Kai is during sex and intimacy: ${WHEN[KAI]}. Every intimate scene shows it, in new ways.`),
+  );
+  assert.ok(
+    scene.includes(`How Ines is during sex and intimacy: ${WHEN_INES} Every intimate scene shows it, in new ways.\n`),
+  );
+  assert.ok(!scene.includes("Kai's tastes in sex and intimacy"), "no tastes, no line for them");
+
+  await t.settle();
+  assert.equal((await t.beat(1)).status < 500, true);
+  await t.settle();
+  assert.equal(t.asked().length, 1, "never asked again");
+});
+
+test("#3222: a text the player wrote or emptied stays, and an SFW story is never asked for one", async () => {
+  const t = await unsaidStory("r-when-bbbbbb", () => whenReply({ protagonist: WHEN_INES }), {
+    given: { [KAI]: "MINE: hers alone.", [MIR]: "" },
+  });
+  assert.equal((await t.beat(0)).status, 200);
+  assert.equal(t.asked().length, 1);
+  const prompt = text(t.asked()[0]!.messages);
+  assert.ok(!prompt.includes(`id ${KAI}: `) && !prompt.includes(`id ${MIR}: `), "only who it is missing for");
+  assert.deepEqual((await t.unit(KAI)).intimacy, { ...INTIMACY, whenIntimate: "MINE: hers alone." });
+  assert.deepEqual((await t.unit(MIR)).intimacy, { ...INTIMACY, whenIntimate: "" });
+  const scene = t.scene();
+  assert.match(scene, /How Kai is during sex and intimacy: MINE: hers alone\. Every intimate/);
+  assert.match(scene, /Kai's tastes in sex and intimacy: into PREF-MARK/);
+
+  const sfw = await unsaidStory("r-when-sfw000", () => whenReply({ ...WHEN }), { content: defaultContent() });
+  assert.equal((await sfw.beat(0)).status, 200);
+  assert.equal(sfw.asked().length, 0);
+  assert.ok(!/during sex and intimacy/.test(sfw.scene()));
+});
+
+test("#3222: a call that fails never holds up the story, and is asked again only in another chapter", async () => {
+  const t = await unsaidStory("r-when-cccccc", () => "not JSON");
+  assert.equal((await t.beat(0)).status, 200);
+  const first = t.asked().length;
+  assert.ok(first >= 1 && first <= 2, "one call and at most its repair turn");
+  assert.equal((await t.unit(KAI)).intimacy, undefined);
+  await t.settle();
+  await t.beat(1);
+  await t.settle();
+  assert.equal(t.asked().length, first, "not before every scene of the chapter");
+
+  // A save that fails after another went through: the scene still sends what was saved.
+  const half = await unsaidStory("r-when-hhhhhh", () => whenReply({ ...WHEN, protagonist: WHEN_INES }));
+  const update = half.store.updateDoc.bind(half.store);
+  half.store.updateDoc = (async (target: { id: string }, ...rest: unknown[]) => {
+    if (target.id === unitId(half.runId, MIR)) throw new Error("disk full");
+    return (update as (...args: unknown[]) => unknown)(target, ...rest);
+  }) as never;
+  assert.equal((await half.beat(0)).status, 200);
+  assert.ok(half.scene().includes("WHEN-KAI") && !half.scene().includes("WHEN-MIR"));
+
+  // The repair turn's reply is taken as far as it goes: whoever it names gains it, the others are asked for later.
+  const partly = await unsaidStory("r-when-dddddd", () => whenReply({ [KAI]: WHEN[KAI]! }));
+  assert.equal((await partly.beat(0)).status, 200);
+  assert.equal(partly.asked().length, 2);
+  assert.equal((await partly.unit(KAI)).intimacy!.whenIntimate, WHEN[KAI]);
+  assert.equal((await partly.unit(MIR)).intimacy, undefined);
+});
+
+test("#3222: adding tastes keeps how they are when intimate, and an edit or a grown bible that leaves it out does too", async () => {
+  const runKey = "r-when-eeeeee";
+  const t = await storyWorld({ runKey, content: nsfw(), replies: [json({ intimacy: INTIMACY })] });
+  const set = (whenIntimate: string) =>
+    t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+      ...unit,
+      bible: { ...unit.bible!, intimacy: { preferences: [], attractions: [], whenIntimate } },
+    }));
+  await set("KEPT: gentle.");
+  const call = runRoutes(t, runKey);
+  const kai = async () => (await t.store.readDoc(unitId(t.runId, KAI), normalizeUnit))!.bible!;
+  const offered = async () =>
+    (await call("GET", "/runs/:run")).body.view.lis.find((li: { id: string }) => li.id === KAI).intimacy;
+  assert.equal(await offered(), undefined, "the cast still offers to add the tastes");
+  assert.equal((await call("POST", "/runs/:run/lis/:li/intimacy", {}, { li: KAI })).status, 200);
+  assert.deepEqual((await kai()).intimacy, { ...INTIMACY, whenIntimate: "KEPT: gentle." });
+  assert.equal(await offered(), true);
+
+  // A page opened before it was written sends the tastes alone; a new text or an emptied one is the player's.
+  const save = (intimacy: object) =>
+    call("POST", "/runs/:run/lis/:li/bible", { bible: { ...bible(), intimacy } }, { li: KAI });
+  for (const [sent, kept] of [
+    [{ preferences: ["new"], attractions: [] }, "KEPT: gentle."],
+    [{ preferences: ["new"], attractions: [], whenIntimate: "Mine." }, "Mine."],
+    [{ preferences: ["new"], attractions: [], whenIntimate: "" }, ""],
+  ] as const) {
+    assert.equal((await save(sent)).status, 200);
+    assert.deepEqual((await kai()).intimacy, { preferences: ["new"], attractions: [], whenIntimate: kept });
+  }
+
+  await set("KEPT: gentle.");
+  const run = (await readRun(t.store, t.runId))!;
+  const grown = (intimacy: object) => {
+    const changes = growthChanges(
+      { characters: [{ id: KAI, changed: true, bible: { intimacy } }] },
+      { world: run.world, units: run.units, player: run.player },
+    );
+    assert.ok(typeof changes !== "string", String(changes));
+    return (changes[0]!.after as { intimacy: object }).intimacy;
+  };
+  assert.deepEqual(grown({ preferences: ["bolder"], attractions: [] }), {
+    preferences: ["bolder"],
+    attractions: [],
+    whenIntimate: "KEPT: gentle.",
+  });
+  assert.deepEqual(grown({ preferences: [], attractions: [], whenIntimate: "Surer now." }), {
+    preferences: [],
+    attractions: [],
+    whenIntimate: "Surer now.",
+  });
+});
+
+test("#3222: a chapter begun before it was written sends it too, whichever chapter it was written in", async () => {
+  const t = await unsaidStory("r-when-ffffff", () => whenReply({ ...WHEN, protagonist: WHEN_INES }));
+  assert.equal((await t.beat(0)).status, 200);
+  await t.settle();
+  const cards = async () => (await t.store.readDoc(chapterId(t.runId, "main-1"), normalizeChapter))!.cards!;
+  assert.ok((await cards()).includes("WHEN-KAI"));
+  // Another chapter's fill changes only the bible; the cards this one keeps (#2710) still say what they said.
+  await t.store.updateDoc(runDocTarget("unit", unitId(t.runId, KAI)), normalizeUnit, (unit) => ({
+    ...unit,
+    bible: { ...unit.bible!, intimacy: { ...unit.bible!.intimacy!, whenIntimate: "REWRITTEN-KAI: bolder." } },
+  }));
+  const before = t.calls.length;
+  const again = await t.call("POST", "/runs/:run/chapters/:key/beats/:i", { rewrite: true }, { key: "main-1", i: "0" });
+  assert.equal(again.status, 200, JSON.stringify(again.body));
+  const scene = text(t.calls.slice(before).flatMap((entry) => entry.messages));
+  assert.ok(scene.includes("REWRITTEN-KAI") && !scene.includes("WHEN-KAI"));
+  assert.ok((await cards()).includes("REWRITTEN-KAI"));
+});
+
+test("#3222: Messages, the group chat and Goodnight carry it with the tastes under NSFW Heat only", async () => {
+  const t = await storyWorld({ runKey: "r-when-gggggg", content: nsfw() });
+  const run = (await readRun(t.store, t.runId))!;
+  const kai = {
+    ...run.units.find((unit) => unit.id === KAI)!,
+    bible: bible({ intimacy: { ...INTIMACY, whenIntimate: WHEN[KAI] } }),
+  };
+  const player = { ...run.player, bible: fakePlayerBible({ intimacy: { ...INTIMACY, whenIntimate: WHEN_INES } }) };
+  const liState = run.state.lis[KAI]!;
+  const prompts = (content: ContentSettings) => {
+    const world = { ...run.world, content };
+    const chat = { world, player, tail: [], memories: [], story: "" };
+    return {
+      messages: text(chatReplyMessages({ ...chat, unit: kai, liState })),
+      group: text(groupChatMessages({ ...chat, members: [{ unit: kai, liState, stickers: [] }], yours: [] })),
+      goodnight: text(
+        goodnightMessages({
+          world,
+          player,
+          unit: kai,
+          liState,
+          today: { weekday: "Monday", hour: 22, special: [] },
+          recalled: "",
+          offscreen: "",
+          recent: [],
+        }),
+      ),
+    };
+  };
+  const open = prompts(nsfw());
+  for (const [where, prompt] of Object.entries(open)) {
+    assert.equal(prompt.split(`How Kai is during sex and intimacy: ${WHEN[KAI]}`).length, 2, where);
+    assert.equal(prompt.split("Kai's tastes in sex and intimacy: into PREF-MARK").length, 2, where);
+  }
+  // The player writes their own messages, so only Goodnight, which they never speak in, says how they are.
+  assert.ok(open.goodnight.includes(`How Ines is during sex and intimacy: ${WHEN_INES}`));
+  assert.ok(!open.messages.includes("WHEN-INES") && !open.group.includes("WHEN-INES"));
+  for (const prompt of Object.values(prompts(defaultContent()))) {
+    assert.doesNotMatch(prompt, /during sex and intimacy|tastes in sex|WHEN-/);
+  }
+});
+
+test("#3225: on NovelAI, an explicit picture's writer knows what each person usually wears, for the others' negatives alone", async () => {
+  const t = await storyWorld({ runKey: "r-worn-aaaaaa", content: nsfw({ heat: "explicit" }) });
+  const { world } = (await readRun(t.store, t.runId))!;
+  const person = (name: string, outfitLine: string) => ({
+    name,
+    identityLine: `${name}-HAIR`,
+    outfitLine,
+    presentation: "person" as const,
+  });
+  const write = (people: ReturnType<typeof person>[], { explicit = true, captions = true } = {}) =>
+    cgWriterMessages({
+      world: { ...world, images: { ...world.images, rating: "explicit" } },
+      style: { tagged: true, captions: true } as never,
+      people: people as never,
+      lines: ["They kiss."],
+      at: 0,
+      explicit,
+      captions,
+    }).map((message) => message.content);
+  const two = [person("Ines", "grey coat"), person("Kai", "silver earring, brass loupe")];
+  const [system, user] = write(two);
+  assert.match(system!, /\(hair, eyes, clothing, accessories\) that must not show on this person/);
+  assert.match(
+    user!,
+    /THE PEOPLE IN THE FRAME\nInes: Ines-HAIR\nKai: Kai-HAIR\n\nWHAT EACH OF THEM USUALLY WEARS \(only for the others' "negativePrompt"; never draw it from here\)\nInes: grey coat\nKai: silver earring, brass loupe\n/,
+  );
+  // Their clothes are beside their look already when the moment is not explicit, and without captions nobody has a list.
+  for (const prompt of [
+    write(two, { explicit: false })[1]!,
+    write(two, { captions: false })[1]!,
+    write([two[1]!])[1]!,
+  ]) {
+    assert.ok(!prompt.includes("USUALLY WEARS"));
   }
 });

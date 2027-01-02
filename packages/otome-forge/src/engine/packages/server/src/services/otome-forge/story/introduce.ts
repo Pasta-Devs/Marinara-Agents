@@ -152,6 +152,7 @@ export async function introduceLoveInterest(
           pronouns: unit.pronouns,
           others: others.map(({ id, name: otherName }) => ({ id, name: otherName })),
           intimacy: intimacyOpen(worldHost.content),
+          reply: true,
         }),
       maxTokens: 5000,
       debugMode: !!debugMode,

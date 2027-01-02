@@ -274,6 +274,10 @@ export function fakeArcReply(prompt = ""): string {
 export const isGrowthCall = (messages: ReadonlyArray<{ content: string }>) =>
   !!messages[0]?.content.startsWith("You keep the character bibles of an otome visual novel");
 
+/** True for the call that writes how the cast are when intimate (#3222, S/intimacy.ts fillWhenIntimate). */
+export const isWhenIntimateCall = (messages: ReadonlyArray<{ content: string }>) =>
+  !!messages[0]?.content.startsWith("You add one part to the character bibles of an adult otome story");
+
 /** The key image prompt writer's calls (S/art/cg.ts writeCgPrompt), in order: its system and user messages. */
 export function cgWriterCalls(calls: ReadonlyArray<{ messages: CapabilityLanguageModelMessage[] }>) {
   return calls

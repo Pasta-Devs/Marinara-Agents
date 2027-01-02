@@ -420,6 +420,7 @@ async function writeBible(deps: ForgeDeps, runId: string, li: LiId, debugMode: b
     pronouns: unit.pronouns,
     others: others.map(({ id, name }) => ({ id, name })),
     intimacy: intimacyOpen(world.content),
+    reply: true,
   };
   const { value } = await generateJson(deps, {
     runId,

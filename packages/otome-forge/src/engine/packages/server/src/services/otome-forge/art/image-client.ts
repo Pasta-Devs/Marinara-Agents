@@ -563,9 +563,9 @@ export function createImageClient({
     }) {
       // #2465: every prompt here names what people wear, so on NovelAI the prompt dresses them rather than the
       // reference (the Engine's preferReferenceOutfit, which an Engine before it ignores). NovelAI got only the
-      // picture's focus, and drew everyone in a picture of two with that one face; V5 tells several character
-      // references apart, so it gets one per person in the picture, as NovelAI's own client
-      // sends them.
+      // picture's focus, and drew everyone in a picture of two with that one face, so it gets one per person in the
+      // picture, as NovelAI's own client sends them. NovelAI still blends several references together (#3225); the
+      // people's captions and negatives are what tell them apart.
       const novelai = !!referenceImages?.length && !!(await client.novelAi?.(connectionId));
       if (novelai) referenceImages = referenceImages!.slice(0, characters);
       const result = (await request("/api/characters/avatar-generation", {

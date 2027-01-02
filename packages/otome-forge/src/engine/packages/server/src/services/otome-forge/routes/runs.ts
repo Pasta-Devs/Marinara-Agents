@@ -156,7 +156,7 @@ import {
   type RunDocuments,
   stageArtUrls,
 } from "../schemas/state.js";
-import { ACCENT_PATTERN, BibleSchema, LI_NOTES_MAX, normalizeUnit } from "../schemas/unit.js";
+import { ACCENT_PATTERN, BibleSchema, LI_NOTES_MAX, intimacyAfter, normalizeUnit } from "../schemas/unit.js";
 import { ensureFinaleRewards } from "../story/friend-rewards.js";
 import {
   ConnectionsSchema,
@@ -1153,8 +1153,7 @@ export const registerRunRoutes: RegisterRoutes = (router, deps) => {
         runId,
         li,
         // An edit that does not carry his intimacy block (#1936), or any edit in an SFW story, keeps the one he has.
-        (current) =>
-          bible.intimacy || cleared || !current.intimacy ? bible : { ...bible, intimacy: current.intimacy },
+        (current) => intimacyAfter(bible, current.intimacy, cleared),
         { debugMode: debugModeOf(request), review: reviewModeOf(request) },
       );
       if (!unit) throw liNotFound();

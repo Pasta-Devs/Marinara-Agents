@@ -35,6 +35,7 @@
 //   playerBibleMessages: the protagonist's own bible, #2570 (S/setup/player-bible.ts), from their persona or from
 //     the quiz and the sheet (SH/mc-quiz.ts)
 //   intimacyMessages: an older bible's missing intimacy block (S/intimacy.ts)
+//   whenIntimateMessages: how the cast of an older NSFW story are when intimate (#3222, S/intimacy.ts)
 //   musicScenario: what P14, the music brief per cue, describes (the premise, then the setting). P14 itself is the
 //     kit's forgeMusicBriefMessages, sent by the kit's createForgeMusicPromptService from S/audio/music.ts
 //     createMusicBriefs with SH/cues.ts MUSIC_SCENES and MUSIC_MEDIUM. musicBriefMessages builds that same prompt for
@@ -1228,10 +1229,17 @@ export function cardTexts(messages: readonly OtomeMessage[]): CarriedText[] {
 
 // Intimacy (#1936)
 
+/** #3222: how someone is when intimate, as their bible has it ("" when it says nothing). Scenes show it every time. */
+function whenIntimateLine(name: string, intimacy: BibleIntimacy): string {
+  const how = intimacy.whenIntimate?.replace(/\s+/g, " ").trim();
+  if (!how) return "";
+  return `How ${name} is during sex and intimacy: ${how}${/[.!?…。！？]["'”’)]*$/u.test(how) ? "" : "."} Every intimate scene shows it, in new ways.`;
+}
+
 /**
- * His preferences beside his scene card ("" for an SFW story, or one he has none in). He acts on them whenever
- * a scene turns intimate, one or two at a time and different ones from scene to
- * scene, within the content contract (whose Lines win only inside the contract, so this line names it).
+ * How he is when intimate (#3222) and his preferences, beside his scene card ("" for an SFW story, or one he has
+ * neither in). He acts on his preferences whenever a scene turns intimate, one or two at a time and different ones from
+ * scene to scene, within the content contract (whose Lines win only inside the contract, so this line names it).
  */
 export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "name" | "bible">): string {
   const intimacy = unit.bible?.intimacy;
@@ -1240,12 +1248,19 @@ export function intimacyLine(world: Pick<World, "content">, unit: Pick<Unit, "na
     intimacy.preferences.length ? `into ${intimacy.preferences.join("; ")}` : "",
     intimacy.attractions.length ? `drawn to ${intimacy.attractions.join("; ")}` : "",
   ].filter(Boolean);
-  if (!parts.length) return "";
-  return `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, ${unit.name} acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; ${unit.name} can want other things too.`;
+  return [
+    whenIntimateLine(unit.name, intimacy),
+    parts.length
+      ? `${unit.name}'s tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, ${unit.name} acts on them, steering the scene toward them, one or two at a time and different ones from scene to scene, within the content contract; ${unit.name} can want other things too.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 /**
- * #2570: the protagonist's own tastes, from their bible ("" for an SFW story, or with none written). It follows the
+ * #2570: the protagonist's own tastes, and how they are when intimate (#3222), from their bible ("" for an SFW story, or
+ * with neither written). It follows the
  * PROTAGONIST block of every prompt that carries a love interest's intimacyLine or bibleBlock, but P15's line packs.
  */
 export function protagonistIntimacyLine(world: Pick<World, "content">, player: Pick<Player, "name" | "bible">): string {
@@ -1255,12 +1270,18 @@ export function protagonistIntimacyLine(world: Pick<World, "content">, player: P
     intimacy.preferences.length ? `into ${intimacy.preferences.join("; ")}` : "",
     intimacy.attractions.length ? `drawn to ${intimacy.attractions.join("; ")}` : "",
   ].filter(Boolean);
-  if (!parts.length) return "";
   const name = player.name || "the protagonist";
-  return `${player.name || "The protagonist"}'s own tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, they show in what ${name} wants, asks for and enjoys, within the content contract; ${name} can want other things too.`;
+  return [
+    whenIntimateLine(name, intimacy),
+    parts.length
+      ? `${player.name || "The protagonist"}'s own tastes in sex and intimacy: ${parts.join("; ")}. When a scene turns intimate, they show in what ${name} wants, asks for and enjoys, within the content contract; ${name} can want other things too.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
-/** That line as a prompt's lines: one, right after the PROTAGONIST block, or none at all. */
+/** That as a prompt's lines, right after the PROTAGONIST block, or none at all. */
 const protagonistTastes = (world: Pick<World, "content">, player: Pick<Player, "name" | "bible">): string[] => {
   const line = protagonistIntimacyLine(world, player);
   return line ? [line] : [];
@@ -1623,11 +1644,16 @@ export function worldPlanMessages({
 // P3: one bible per love interest (structured, 0.8, planner contract)
 
 /** The intimacy block as the bible prompt's JSON shape shows it (only for a story that may have it, #1936). */
-export const INTIMACY_SHAPE = '"intimacy": {"preferences": [""], "attractions": [""]}';
+export const INTIMACY_SHAPE = '"intimacy": {"preferences": [""], "attractions": [""], "whenIntimate": ""}';
+
+/** What `whenIntimate` (#3222) is, in every prompt that asks for it. */
+const WHEN_INTIMATE_FIELD =
+  "whenIntimate: two or three sentences on how they are during sex and intimacy: how gentle, how loud, how talkative, playful or self-conscious, who leads, and whose pleasure they put first. Say what is most like them, not every point.";
 
 /** The bible prompt's line for the block. */
 export const INTIMACY_FIELD =
-  "- intimacy: this love interest's own tastes in sex and intimacy. preferences: 2 to 5 short labels for what they are into (kinks and tastes, named plainly). attractions: 2 to 4 physical traits or moments that draw them. Tastes, not a checklist: they can want other things too. Fit them to who this character is.";
+  "- intimacy: this love interest's own tastes in sex and intimacy. preferences: 2 to 5 short labels for what they are into (kinks and tastes, named plainly). attractions: 2 to 4 physical traits or moments that draw them. Tastes, not a checklist: they can want other things too. Fit them to who this character is. " +
+  WHEN_INTIMATE_FIELD;
 
 const BIBLE_SHAPE = `{
   "age": 0, "pronouns": {"subject": "", "object": "", "possessive": ""}, "birthday": "MM-DD",
@@ -1847,7 +1873,7 @@ export function playerBibleMessages({
     "- look: English only, visual-only comma-separated tags. identityLine: face, hair, eyes, build, skin, marks, with adult features. outfitLine: their everyday clothing in this world. presentation: how to draw them, man, woman or person.",
     ...(intimacy
       ? [
-          "- intimacy: their own tastes in sex and intimacy. preferences: 2 to 5 short labels for what they are into (kinks and tastes, named plainly). attractions: 2 to 4 physical traits or moments that draw them.",
+          `- intimacy: their own tastes in sex and intimacy. preferences: 2 to 5 short labels for what they are into (kinks and tastes, named plainly). attractions: 2 to 4 physical traits or moments that draw them. ${WHEN_INTIMATE_FIELD}`,
         ]
       : []),
     "RULES",
@@ -2033,6 +2059,62 @@ export function intimacyMessages({
   ]
     .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
     .join("\n");
+  return [
+    { role: "system", content: system },
+    { role: "user", content: user },
+  ];
+}
+
+// How an older story's cast are when intimate (#3222; structured, 0.8, planner contract)
+
+export interface WhenIntimateInput {
+  world: World;
+  /** The love interests whose bibles do not say it yet; each has a bible. */
+  units: readonly Unit[];
+  /** The protagonist, when their bible does not say it yet. */
+  player?: Player;
+}
+
+/** The one call that writes it for everyone in the story who has a bible without it (S/intimacy.ts). */
+export function whenIntimateMessages({ world, units, player }: WhenIntimateInput): OtomeMessage[] {
+  const bibleText = <T extends { look: unknown; play?: unknown }>({ look: _look, play: _play, ...bible }: T) =>
+    `BIBLE: ${JSON.stringify(bible)}`;
+  const system = [
+    "You add one part to the character bibles of an adult otome story: how each person below is when intimate. Every other part of their bibles stays as it is.",
+    "Reply with ONLY a JSON object of this shape:",
+    '{"characters": [{"id": "<the id given with their bible>", "whenIntimate": ""}]}',
+    "FIELDS",
+    `- ${WHEN_INTIMATE_FIELD}`,
+    "RULES",
+    "- One entry for each person below, drawn from who they already are; never contradict their bible.",
+    `- Write it in ${world.language}.`,
+    "",
+    otomeContentContract({ world, lis: units.map((unit) => ({ name: unit.name })), kind: "planner" }),
+  ].join("\n");
+  const user = [
+    ...(player?.bible
+      ? [
+          "PROTAGONIST",
+          `id ${GROWTH_PROTAGONIST}: ${player.name || "The protagonist"} (${pronounText(player.pronouns)}).\n${bibleText(player.bible)}`,
+          "",
+        ]
+      : []),
+    ...(units.length
+      ? [
+          "THE LOVE INTERESTS",
+          units
+            .flatMap((unit) =>
+              unit.bible
+                ? [`id ${unit.id}: ${unit.name} (${pronounText(unit.pronouns)}).\n${bibleText(unit.bible)}`]
+                : [],
+            )
+            .join("\n\n"),
+          "",
+        ]
+      : []),
+    "Write how each of them is when intimate now.",
+    otomeContractReminder("planner"),
+  ].join("\n");
   return [
     { role: "system", content: system },
     { role: "user", content: user },
@@ -5601,6 +5683,8 @@ export function chatReplyMessages({
           otomeSceneCard(unit, { ...liState, bondPlayed }),
           betweenYou(unit, { ...liState, bondPlayed }),
           upsetLine(unit, liState),
+          // #3222: how he is when intimate and his tastes, under NSFW Heat only.
+          ...[intimacyLine(world, unit)].filter(Boolean),
           // An empty notebook adds no line (a "" here would leave a blank one before the off-screen line).
           ...(known ? [known] : []),
         ]),
@@ -5814,7 +5898,11 @@ export function groupChatMessages({
     "WHO IS IN IT",
     members
       .map(({ unit, liState, bondPlayed }) =>
-        [otomeSceneCard(unit, { ...liState, bondPlayed }), betweenYou(unit, { ...liState, bondPlayed })].join("\n"),
+        [
+          otomeSceneCard(unit, { ...liState, bondPlayed }),
+          betweenYou(unit, { ...liState, bondPlayed }),
+          ...[intimacyLine(world, unit)].filter(Boolean),
+        ].join("\n"),
       )
       .join("\n\n"),
     "",
@@ -6134,7 +6222,15 @@ function noteUserTurn(
     task,
     kind,
     before = [],
-  }: { earlier: string; task: string; kind: ContractKind; before?: readonly string[] },
+    intimate = false,
+  }: {
+    earlier: string;
+    task: string;
+    kind: ContractKind;
+    before?: readonly string[];
+    /** #3222: how the two of them are when intimate, and their tastes, go beside them (under NSFW Heat only). */
+    intimate?: boolean;
+  },
 ): string {
   const name = unit.name;
   const known = privateNotebook(unit, liState, savedPreferences);
@@ -6144,10 +6240,12 @@ function noteUserTurn(
     "",
     "PROTAGONIST",
     protagonistLine(player),
+    ...(intimate ? protagonistTastes(world, player) : []),
     "",
     "LOVE INTEREST",
     otomeSceneCard(unit, { ...liState, bondPlayed }),
     betweenYou(unit, { ...liState, bondPlayed }),
+    ...(intimate ? [intimacyLine(world, unit)].filter(Boolean) : []),
     ...(known ? [known] : []),
     knownPast(player, unit, liState),
     "",
@@ -6345,6 +6443,7 @@ export function goodnightMessages(input: GoodnightInput): OtomeMessage[] {
     before: toysLines(world, toys),
     task: `Write ${name}'s goodnight for tonight now.`,
     kind: "scene",
+    intimate: true,
   });
   return [
     { role: "system", content: system },
@@ -7225,6 +7324,9 @@ function quizCharacter(world: Pick<World, "content">, unit: Unit): string {
     `${unit.name} (${pronounText(unit.pronouns)})`,
     `BIBLE: ${JSON.stringify(bible)}`,
     tastes.length ? `${unit.name}'s tastes in sex and intimacy: ${tastes.join("; ")}.` : "",
+    intimacyOpen(world.content) && intimacy?.whenIntimate?.trim()
+      ? `${unit.name} during sex and intimacy: ${intimacy.whenIntimate.trim()}`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -9273,7 +9375,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
     ? [
         '- "prompt" is the shared scene, as English tags: the interaction, the place and light, the framing. Never anyone\'s looks; the counts are added for you.',
         '- "characters" has one entry per person in the frame, by the name given below. Its "prompt" is that person\'s expression, gaze, pose and what their hands do, as English tags; their look is added for you. For what one does to another, use NovelAI\'s action tags: source#hug on the one who hugs, target#hug on the one hugged, mutual#hug when both do.',
-        '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing) that must not show on this person, or "".',
+        '- "negativePrompt" names traits of only the others in the frame (hair, eyes, clothing, accessories) that must not show on this person, or "".',
         '- "position" is where their center is: x from 0 (left) to 1 (right), y from 0 (top) to 1 (bottom), matching who is where.',
       ]
     : [
@@ -9288,6 +9390,16 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
         `THE ILLUSTRATOR'S PROMPT MODE (${input.illustration.name})`,
         input.illustration.text.trim(),
         "Follow its visual instructions: format, framing, style and what to leave out. Ignore its rules on whether to draw, its background choice and its JSON shape; reply in the JSON above.",
+      ]
+    : [];
+  // #3225: an explicit moment leaves everyone's clothes out above, so what only one of them wears is named apart, for the
+  // others' negativePrompt: their reference pictures show it, and NovelAI blends several of them.
+  const worn = captions && bare ? people.map((person) => oneLine(person.outfitLine)) : [];
+  const usualWear = worn.some(Boolean)
+    ? [
+        "",
+        'WHAT EACH OF THEM USUALLY WEARS (only for the others\' "negativePrompt"; never draw it from here)',
+        ...worn.flatMap((line, index) => (line ? [`${names[index]}: ${line}`] : [])),
       ]
     : [];
   const system = [
@@ -9305,6 +9417,7 @@ export function cgWriterMessages(input: CgWriterInput): OtomeMessage[] {
   const user = [
     "THE PEOPLE IN THE FRAME",
     ...framePeople(people, bare),
+    ...usualWear,
     "",
     "THE SCENE (the moment is marked >>>)",
     ...markedLines(input.lines, input.at),

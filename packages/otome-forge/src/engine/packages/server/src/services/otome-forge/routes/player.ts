@@ -53,6 +53,7 @@ import {
   normalizePlayer,
   toPlayerView,
 } from "../schemas/player.js";
+import { intimacyAfter } from "../schemas/unit.js";
 import { normalizeWorld } from "../schemas/world.js";
 import { settlePlayerPaint } from "../setup/forge.js";
 import { checkPlayerBible, savePlayerBible, writePlayerBible } from "../setup/player-bible.js";
@@ -153,8 +154,7 @@ export const registerPlayerRoutes: RegisterRoutes = (router, deps) => {
         store,
         runId,
         // An edit that does not carry the intimacy block, or any edit in an SFW story, keeps the one they have.
-        (current) =>
-          bible.intimacy || cleared || !current.intimacy ? bible : { ...bible, intimacy: current.intimacy },
+        (current) => intimacyAfter(bible, current.intimacy, cleared),
         { edited: true },
       );
       if (!player?.bible) throw runNotFound();

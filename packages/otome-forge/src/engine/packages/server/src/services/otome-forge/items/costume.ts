@@ -40,6 +40,7 @@ import { notFound, locked } from "../http.js";
 import { itemId, runDocTarget, stateId } from "../ids.js";
 import { costumeMessages } from "../prompts.js";
 import { levelIn, normalizeState, readRun, type RunDocuments } from "../schemas/state.js";
+import { hasTastes } from "../schemas/unit.js";
 import { ITEM_LIMITS, normalizeItem } from "../schemas/wish.js";
 import type { OtomeStore } from "../store.js";
 
@@ -95,7 +96,7 @@ export async function saveCostume(
 export function tastesOf(run: Pick<RunDocuments, "units" | "player">, owner: CostumeOwner): BibleIntimacy | null {
   const bible = owner === COSTUME_ME ? run.player.bible : run.units.find((unit) => unit.id === owner)?.bible;
   const intimacy = bible?.intimacy;
-  return intimacy && (intimacy.preferences.length || intimacy.attractions.length) ? intimacy : null;
+  return intimacy && hasTastes(intimacy) ? intimacy : null;
 }
 
 /** Who wears `owner`'s costume, as its look call reads them: the protagonist, or a love interest of the cast. */

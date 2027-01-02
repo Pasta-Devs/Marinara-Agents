@@ -130,6 +130,7 @@ import {
   LIMIT_IDS,
   effectiveContent,
   explicitMarkAllowed,
+  intimacyOpen,
   sexHandoff,
   videosOn,
   type LimitId,
@@ -152,6 +153,7 @@ import { lateKeyImage } from "../art/cg.js";
 import type { OtomeArt } from "../art/expressions.js";
 import type { OtomeHaptics } from "../haptics.js";
 import { friendCards, friendsHeard } from "./friends.js";
+import { fillWhenIntimate } from "../intimacy.js";
 import { mentionsPerson } from "../names.js";
 import {
   beatMessages,
@@ -1398,7 +1400,11 @@ async function generateBeat(
   },
 ): Promise<Beat> {
   signal?.throwIfAborted();
-  const { run, chapter } = await load(deps, runId, key);
+  let { run, chapter } = await load(deps, runId, key);
+  // #3222: an older NSFW story's bibles gain how each of them is when intimate before the scene reads them.
+  if (await fillWhenIntimate(deps, runId, run, key, { debugMode, signal })) {
+    ({ run, chapter } = await load(deps, runId, key));
+  }
   const node = chapter.nodes[i];
   if (!node) throw notFound("beat");
   // The beat this one follows, as it was written from: a rewrite, an Ease off or (#2924) an edit of its lines while
@@ -1626,8 +1632,16 @@ async function generateBeat(
   // #2710: every love interest's card and what everyone wears are picked once per
   // chapter: its first scene writes them and the chapter keeps them (the first save wins), so each of its scenes sends
   // the same text in its cached part. The notebooks are the player's to edit or delete (a delete is final), so a
-  // change to them since writes the cards again, from the chapter's opening looks and the state now.
-  const notebooks = fingerprintOf(chapterNotebooks({ units: castUnits(startRun), state, chapter }));
+  // change to them since writes the cards again, from the chapter's opening looks and the state now. So does a change to
+  // how one of them is when intimate (#3222): a chapter begun before it was written has cards that do not say it.
+  const notebooks = fingerprintOf(
+    [
+      chapterNotebooks({ units: castUnits(startRun), state, chapter }),
+      ...(intimacyOpen(run.world.content)
+        ? castUnits(startRun).flatMap((unit) => unit.bible?.intimacy?.whenIntimate || [])
+        : []),
+    ].join("\n"),
+  );
   let cards = chapter.cardsNotebooks === notebooks ? chapter.cards : undefined;
   if (cards === undefined) {
     const written = chapterCastText({
