@@ -88,7 +88,7 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
         );
         const added = more.items.filter((item) => !page.items.some((known) => known.post.id === item.post.id));
         page.items.push(...added);
-        noteSlpFeedWalk(walk, added, pages);
+        noteSlpFeedWalk(walk, added, pages, more.nextCursor);
         next = page.nextCursor = more.nextCursor;
       }
       const postsByCreator = new Map<string, SlurpViewerScope["creators"][number]["posts"]>();
@@ -106,7 +106,11 @@ export function useCreatorViewer(personaId: string | null, enabled = true) {
       };
       // The pages the reader loaded stay, fresh posts merge in at their sort position (newer ones
       // wait behind the pill), and posts inside the fetched range the server dropped are removed.
-      return refreshSlpFeedLoadedPosts(cached as typeof fresh | undefined, fresh, walk);
+      // Read the cache again: a "Load more" that finished during the walk stays.
+      const latest = qc.getQueryData<SlurpViewerScope & { nextCursor?: SlurpPageCursor | null }>(
+        slpKeys.viewer(personaId ?? "none"),
+      );
+      return refreshSlpFeedLoadedPosts(latest as typeof fresh | undefined, fresh, walk);
     },
     enabled: enabled && Boolean(personaId),
     staleTime: 30_000,

@@ -58,6 +58,7 @@ export type SlpFeedWalk = {
   itemCount: number;
   oldestFetchedAt: number | null;
   atEnd: boolean;
+  storiesFetched: boolean;
 };
 
 /** What a walk has covered so far (read from the hook, written by `noteSlpFeedWalk`). */
@@ -79,10 +80,11 @@ export function startSlpFeedWalk(cached: FeedScope | undefined): SlpFeedWalk {
     itemCount: 0,
     oldestFetchedAt: null,
     atEnd: false,
+    storiesFetched: false,
   };
 }
 
-/** Notes a fetched page. Shelf Stories only ride along with page one and are not counted. */
+/** Notes a fetched page. Page one carries the complete active Story list, so it marks it as sent. */
 export function noteSlpFeedWalk<Item extends WalkItem>(
   walk: SlpFeedWalk,
   items: readonly Item[],
@@ -90,13 +92,14 @@ export function noteSlpFeedWalk<Item extends WalkItem>(
   next?: unknown,
 ): void {
   for (const item of items) {
-    if (page === 0 && isShelfStory(item.post)) continue;
+    if (isShelfStory(item.post)) continue;
     walk.itemCount += 1;
     walk.seenIds.add(item.post.id);
     const at = time(item.post.createdAt);
     if (walk.oldestFetchedAt === null || at < walk.oldestFetchedAt) walk.oldestFetchedAt = at;
   }
-  if (page === 0 && next === null) walk.atEnd = true;
+  if (page === 0) walk.storiesFetched = true;
+  if (!next) walk.atEnd = true;
 }
 
 /**
@@ -128,12 +131,12 @@ export function slpFeedWalkWantsMore(walk: SlpFeedWalk, next: unknown, deep: boo
  * fresh copies of loaded posts replace their cached copies. Every fresh post is admitted, newer
  * ones included; `holdNewSlpFeedPosts` then shows the reader's own posts and holds the rest behind
  * the "New posts" pill. After a walk (`walk` present) cached timeline posts the server no longer
- * returned inside the range the walk covered are dropped; pages the walk did not reach stay. Shelf
- * Stories ride along with page one outside the cursor, so a walk neither expects them back nor
- * treats them as covered; a page-one poll cannot tell an expired Story from a deleted post and
- * keeps cached ones. A Creator that left the shell is dropped from the feed, and a fresh page with
- * no posts clears the loaded backlog. The reader's cursor stays once any page was loaded, so the
- * backlog never shrinks.
+ * returned inside the range the walk covered are dropped, or every missing cached timeline post
+ * once the walk reached the end of the feed; pages the walk did not reach stay. Shelf Stories ride
+ * along with page one outside the cursor, so the walk never expects them back; page one carries the
+ * complete active Story list, so stale cached Stories are dropped once that list was fetched. A
+ * Creator that left the shell is dropped from the feed, and a fresh page with no posts clears the
+ * loaded backlog. The reader's cursor stays once any page was loaded, so the backlog never shrinks.
  */
 export function refreshSlpFeedLoadedPosts<Scope extends FeedScope>(
   current: Scope | undefined,
@@ -156,12 +159,13 @@ export function refreshSlpFeedLoadedPosts<Scope extends FeedScope>(
   const walked = walk !== undefined && (walk.oldestFetchedAt !== null || walk.atEnd);
   const walkedAll = walk !== undefined && walk.atEnd;
   const oldestFetchedAt = walk?.oldestFetchedAt ?? null;
-  // A shelf Story old enough to sit below the fetched range is not inside it. The walk never
-  // fetches Stories, so one riding along on page one is kept whatever its time.
-  const covered = (post: FeedPost) =>
-    walked &&
-    !isShelfStory(post) &&
-    (walkedAll || (oldestFetchedAt !== null && time(post.createdAt) >= oldestFetchedAt));
+  // A shelf Story is matched against page one's active Story list, never the timeline range: an
+  // expired Story is gone from that list, while a poll without page-one Story data keeps cached ones.
+  const storiesFetched = walk !== undefined && walk.storiesFetched;
+  const covered = (post: FeedPost) => {
+    if (isShelfStory(post)) return storiesFetched;
+    return walked && (walkedAll || (oldestFetchedAt !== null && time(post.createdAt) >= oldestFetchedAt));
+  };
   const creators: FeedCreator[] = [];
   for (let index = 0; index < fresh.creators.length; index += 1) {
     const freshCreator = fresh.creators[index]!;

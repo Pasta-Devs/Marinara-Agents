@@ -255,6 +255,50 @@ assert.deepEqual(
   ["a1"],
   "a walk that reaches the end removes every missing cached post",
 );
+// A walk that reaches the end on a later page removes a deleted post older than anything returned.
+const twoPageEnd = startSlpFeedWalk(
+  scope(
+    {
+      a: [
+        ["a1", 10],
+        ["a-gone", 50],
+        ["a-old", 90],
+      ],
+    },
+    "cursor-3",
+  ),
+);
+noteSlpFeedWalk(twoPageEnd, pageItems([["a1", 10]]), 0, "cursor-1");
+noteSlpFeedWalk(twoPageEnd, pageItems([["a2", 20]]), 1, null);
+assert.equal(twoPageEnd.atEnd, true, "the end of the feed is recorded on a later page too");
+assert.equal(slpFeedWalkWantsMore(twoPageEnd, null, true), false);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(
+    scope(
+      {
+        a: [
+          ["a1", 10],
+          ["a2", 20],
+          ["a-gone", 50],
+          ["a-old", 90],
+        ],
+      },
+      "cursor-3",
+    ),
+    scope(
+      {
+        a: [
+          ["a1", 10],
+          ["a2", 20],
+        ],
+      },
+      null,
+    ),
+    twoPageEnd,
+  ).creators[0]!.posts.map((post) => post.id),
+  ["a1", "a2"],
+  "a two-page walk that reaches the end removes every missing cached post",
+);
 const storyCached = {
   creators: [
     {
@@ -285,8 +329,15 @@ assert.equal(
 const storyWalked = refreshSlpFeedLoadedPosts(storyCached, scope({ a: [["s1", 50]] }, "cursor-5"), storyWalk);
 assert.deepEqual(
   storyWalked.creators[0]!.posts.map((post) => post.id),
+  ["s1"],
+  "a shelf Story page one no longer sends is dropped after a walk",
+);
+assert.deepEqual(
+  refreshSlpFeedLoadedPosts(storyCached, scope({ a: [["s1", 50]] }, "cursor-5")).creators[0]!.posts.map(
+    (post) => post.id,
+  ),
   ["s1", "old"],
-  "a shelf Story the server stopped sending is not removed as a deleted timeline post",
+  "a poll without page-one Story data keeps a cached shelf Story",
 );
 const metaStory = {
   creators: [
@@ -633,13 +684,16 @@ assert.match(
 );
 assert.match(hub, /const newestFeedAt = newestSlpFeedTime\(fullFeed\);/u);
 // A page-one poll merges into the loaded feed; a deep reload walks the loaded pages and merges too.
-assert.match(viewerHooks, /return refreshSlpFeedLoadedPosts\(cached as typeof fresh \| undefined, fresh, walk\);/u);
+assert.match(viewerHooks, /noteSlpFeedWalk\(walk, added, pages, more\.nextCursor\);/u);
+assert.match(
+  viewerHooks,
+  /const latest = qc\.getQueryData<[\s\S]{0,160}?\(\s*slpKeys\.viewer\(personaId \?\? "none"\),\s*\);\s*return refreshSlpFeedLoadedPosts\(latest as typeof fresh \| undefined, fresh, walk\);/u,
+);
 assert.match(
   viewerHooks,
   /for \(let next = page\.nextCursor; slpFeedWalkWantsMore\(walk, next, deep\); pages \+= 1\)/u,
 );
 assert.match(viewerHooks, /noteSlpFeedWalk\(walk, page\.items, 0, page\.nextCursor\);/u);
-assert.match(viewerHooks, /noteSlpFeedWalk\(walk, added, pages\);/u);
 assert.match(
   hub,
   /if \(searchTerm\) return;\s*setSeen\(\(current\) => seenSlpFeedState\(current, feedMarkKey, feed, visibleFeedCount, isOwnSlpPost\)\);/u,

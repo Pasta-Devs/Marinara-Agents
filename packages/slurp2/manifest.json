@@ -84,8 +84,8 @@
     },
     {
       "path": "client.js",
-      "sha256": "1e6e1f5e02e0677303247af930bced1ab01fb4323e2eac598b9ed434d6c228bd",
-      "bytes": 3072294
+      "sha256": "1ce4fdcfd5e7ca5fb59263d06e92c06b32b81adbe6bc66a713dd93b5ae4e59db",
+      "bytes": 3072402
     },
     {
       "path": "slurp2-logo.png",

@@ -17,7 +17,7 @@ assert.match(refresh, /slpFeedDeepReload\.add\(personaId\);\s*markSlpProfilePost
 assert.match(refresh, /queryKey: \[\.\.\.slpKeys\.noodlerRoot\(\), "posts"\]/u);
 assert.match(refresh, /queryKey: \[\.\.\.slpKeys\.noodlerRoot\(\), "viewer-wallets"\]/u);
 assert.match(viewerHooks, /const deep = slpFeedDeepReload\.delete\(personaId!\) && Boolean\(cached\);/u);
-assert.match(viewerHooks, /return refreshSlpFeedLoadedPosts\(cached as typeof fresh \| undefined, fresh, walk\);/u);
+assert.match(viewerHooks, /return refreshSlpFeedLoadedPosts\(latest as typeof fresh \| undefined, fresh, walk\);/u);
 // Every post action uses it: unlock, gamble, like, unlike, reply, creator reply, edit, delete.
 assert.ok((viewerHooks.match(/refreshSlpPostViews\(qc, input\.personaId\)/gu) ?? []).length >= 7);
 assert.doesNotMatch(
